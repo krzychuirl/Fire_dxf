@@ -5546,6 +5546,8 @@ const EXTRA_EN = {
   "Czy jesteś pewien, że chcesz usunąć na stałe?": "Are you sure you want to delete permanently?",
   "Tego nie da się cofnąć. Projekt zniknie na zawsze.":
     "This cannot be undone. The project will be gone for good.",
+  "Baza nie ma jeszcze funkcji cnc_delete_project_open(), więc usunięcie nie dochodzi do bazy. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "The database does not have the cnc_delete_project_open() function yet, so deletions do not reach the database. The owner must run the SQL with this function in Supabase.",
   "Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
     "The database does not have the cnc_purge_project_open() function yet, so permanent deletion does not work. The owner must run the SQL with this function in Supabase.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
@@ -5633,6 +5635,8 @@ const EXTRA_MD = {
   "Czy jesteś pewien, że chcesz usunąć na stałe?": "Ești sigur că vrei să ștergi definitiv?",
   "Tego nie da się cofnąć. Projekt zniknie na zawsze.":
     "Nu se poate anula. Proiectul va dispărea pentru totdeauna.",
+  "Baza nie ma jeszcze funkcji cnc_delete_project_open(), więc usunięcie nie dochodzi do bazy. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "Baza nu are încă funcția cnc_delete_project_open(), așa că ștergerea nu ajunge în bază. Proprietarul trebuie să execute în Supabase SQL-ul cu această funcție.",
   "Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
     "Baza nu are încă funcția cnc_purge_project_open(), așa că ștergerea definitivă nu funcționează. Proprietarul trebuie să execute în Supabase SQL-ul cu această funcție.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
@@ -5822,16 +5826,25 @@ async function checkCompanyCode(code) {
 }
 /**
  * Zapis jednego projektu do wspólnej bazy — bez upsertu i bez zwrotu
- * wiersza (return=minimal). Upsert (INSERT ... ON CONFLICT DO UPDATE)
- * przy regułach RLS, które ukrywają usunięte projekty przed zwykłym
- * zapytaniem, kończył się błędem przy zapisie deletedAt: usunięcie
- * nie dochodziło do bazy, a aktywny projekt wracał po synchronizacji.
- * Dlatego istniejący wiersz aktualizujemy zwykłym PATCH-em (reguła
- * cnc_update widzi aktywny wiersz, a jej WITH CHECK pozwala zapisać
- * deletedAt; zwrotu wiersza nie żądamy, więc to, że po zapisie wiersz
- * znika ze zwykłego zapytania, nie jest błędem), a INSERT robimy tylko
- * dla projektu, którego w bazie jeszcze nie ma. count=exact mówi
- * w nagłówku Content-Range, czy PATCH trafił w istniejący wiersz.
+ * wiersza (return=minimal).
+ *
+ * Aktywny projekt: istniejący wiersz aktualizujemy zwykłym PATCH-em,
+ * a INSERT robimy tylko dla projektu, którego w bazie jeszcze nie ma.
+ * count=exact mówi w nagłówku Content-Range, czy PATCH trafił
+ * w istniejący wiersz.
+ *
+ * Usunięty projekt (deletedAt): PATCH-em się nie da. Reguła cnc_select
+ * ukrywa usunięte wiersze przed zwykłym zapytaniem, a Postgres przy
+ * UPDATE wymaga, żeby nowy wiersz był widoczny dla reguły SELECT —
+ * PATCH ustawiający deletedAt dostawał więc 401 RLS, usunięcie nie
+ * dochodziło do bazy (projekt wisiał jako „Waiting to send”),
+ * a aktywna kopia wracała po synchronizacji. Dlatego przeniesienie
+ * do Historii robi funkcja cnc_delete_project_open (security definer,
+ * za samym kodem firmy) z SETUP_SQL: ustawia deletedAt i updatedAt
+ * w data. Funkcja zwraca true, gdy zaktualizowała wiersz; false,
+ * gdy kodu firmy nie przyjęła albo wiersza jeszcze nie ma w bazie
+ * (projekt utworzony offline i od razu usunięty) — wtedy wstawiamy
+ * usunięty wiersz INSERT-em, żeby projekt był w Historii w bazie.
  */
 async function pushProject(p) {
   const { pendingSync, ...data } = p;
@@ -5840,6 +5853,27 @@ async function pushProject(p) {
     data,
     updated_at: new Date(p.updatedAt).toISOString(),
   };
+  if (p.deletedAt) {
+    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_delete_project_open"), {
+      method: "POST",
+      headers: sbHeaders(),
+      body: JSON.stringify({ p_id: p.id, p_deleted_at: Math.round(p.deletedAt) }),
+    });
+    if (res.status === 404) {
+      const err = new Error("cnc_delete_project_open: baza nie ma jeszcze tej funkcji (404).");
+      err.missingDeleteFn = true;
+      throw err;
+    }
+    if (!res.ok) throw await supabaseHttpError("cnc_delete_project_open", res);
+    if ((await res.json()) === true) { p.pendingSync = false; return; }
+    const insertRes = await fetch(sbUrl("/rest/v1/projects"), {
+      method: "POST",
+      headers: sbHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify([Object.assign({ id: p.id }, payload)]),
+    });
+    if (insertRes.ok) { p.pendingSync = false; return; }
+    throw await supabaseHttpError("INSERT projects (usunięty)", insertRes);
+  }
   const patchRes = await fetch(
     sbUrl("/rest/v1/projects?id=eq." + encodeURIComponent(p.id)),
     {
@@ -5860,12 +5894,12 @@ async function pushProject(p) {
     body: JSON.stringify([Object.assign({ id: p.id }, payload)]),
   });
   if (insertRes.ok) { p.pendingSync = false; return; }
-  // Konflikt klucza: wiersz już jest w bazie. Dla usuniętego projektu
-  // znaczy to, że usunięcie już tam doszło (np. poprzednia próba
-  // zapisała się, a odpowiedź zginęła) — nie wysyłamy go w kółko
-  // i nie przywracamy aktywnej kopii. Brak nagłówka Content-Range
+  // Konflikt klucza: wiersz już jest w bazie, ale PATCH go nie widział,
+  // bo jest już usunięty (ktoś przeniósł go do Historii na innym
+  // urządzeniu) — nie wysyłamy aktywnej kopii w kółko, synchronizacja
+  // pobierze go z Historii. Brak nagłówka Content-Range
   // (affected = NaN) też kończy się tutaj, gdy PATCH jednak zapisał.
-  if (insertRes.status === 409 && (p.deletedAt || !Number.isFinite(affected))) {
+  if (insertRes.status === 409) {
     p.pendingSync = false;
     return;
   }
@@ -6004,12 +6038,14 @@ async function moveProjectsToHistory(list) {
     // a do tego czasu nie wraca na listę główną), reszta dochodzi
     // do bazy od razu.
     let failed = 0;
+    let missingDeleteFn = false;
     for (const u of updated) {
       try {
         await pushProject(u);
         if (state.historyRemoteCount !== null) state.historyRemoteCount += 1;
       } catch (err) {
         failed += 1;
+        if (err && err.missingDeleteFn) missingDeleteFn = true;
         console.error("[CNC Dxf] Przeniesienie do Historii: wysyłka usunięcia projektu " + u.id + " nie powiodła się.", err);
       }
     }
@@ -6019,6 +6055,7 @@ async function moveProjectsToHistory(list) {
     await fetchHistoryCount();
     state.sync.status = failed ? "error" : "ok";
     if (!failed) state.sync.lastSync = Date.now();
+    else if (missingDeleteFn) state.actionError = t("Baza nie ma jeszcze funkcji cnc_delete_project_open(), więc usunięcie nie dochodzi do bazy. Właściciel musi wykonać w Supabase SQL z tą funkcją.");
     else state.actionError = t("Zapisano lokalnie — wyśle się po połączeniu z bazą.");
   }
   state.bulkBusy = false;
@@ -6626,8 +6663,9 @@ const SETUP_SQL = [
   "  with check (company_code = 'ZMIEN-TEN-KOD-FIRMY');",
   "-- Usunięte projekty (folder Historia) nie wychodzą zwykłym",
   "-- zapytaniem ani zwykłą aktualizacją: cnc_select i cnc_update",
-  "-- widzą tylko aktywne projekty. Historię zwracają, przywracają",
-  "-- i na stałe usuwają funkcje za samym kodem firmy poniżej.",
+  "-- widzą tylko aktywne projekty. Do Historii przenoszą, Historię",
+  "-- zwracają, przywracają i na stałe usuwają funkcje za samym",
+  "-- kodem firmy poniżej.",
   "-- Brak polityki DELETE: nikt nie usuwa wierszy bezpośrednio.",
   "grant select, insert, update on public.projects to anon;",
   "revoke delete on public.projects from anon;",
@@ -6683,6 +6721,30 @@ const SETUP_SQL = [
   "end;",
   "$$;",
   "grant execute on function public.cnc_restore_project_open(text) to anon;",
+  "-- Przeniesienie do Historii za samym kodem firmy. Zwykły PATCH",
+  "-- ustawiający deletedAt dostaje 401 RLS: cnc_select ukrywa usunięte",
+  "-- wiersze, a Postgres przy UPDATE wymaga, żeby nowy wiersz był",
+  "-- widoczny dla reguły SELECT. Ta funkcja (security definer)",
+  "-- ustawia deletedAt i updatedAt w data i zwraca true, gdy",
+  "-- zaktualizowała wiersz (false: zły kod firmy albo wiersza",
+  "-- jeszcze nie ma w bazie — strona wstawia go wtedy INSERT-em).",
+  "create or replace function public.cnc_delete_project_open(p_id text, p_deleted_at bigint)",
+  "returns boolean language plpgsql security definer set search_path = public as $$",
+  "begin",
+  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY'",
+  "     or p_deleted_at is null then",
+  "    perform pg_sleep(1);",
+  "    return false;",
+  "  end if;",
+  "  update public.projects",
+  "     set data = jsonb_set(jsonb_set(data, '{deletedAt}', to_jsonb(p_deleted_at)),",
+  "                          '{updatedAt}', to_jsonb(p_deleted_at)),",
+  "         updated_at = to_timestamp(p_deleted_at / 1000.0)",
+  "   where id = p_id and company_code = 'ZMIEN-TEN-KOD-FIRMY';",
+  "  return found;",
+  "end;",
+  "$$;",
+  "grant execute on function public.cnc_delete_project_open(text, bigint) to anon;",
   "-- Stare funkcje Historii już nie są potrzebne.",
   "drop function if exists public.cnc_history_projects(text);",
   "drop function if exists public.cnc_restore_project(text, text);",

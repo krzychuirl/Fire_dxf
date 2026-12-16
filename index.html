@@ -5812,14 +5812,56 @@ async function checkCompanyCode(code) {
   if (!res.ok) throw new Error("Supabase " + res.status);
   return (await res.json()) === true;
 }
+/**
+ * Zapis jednego projektu do wspólnej bazy — bez upsertu i bez zwrotu
+ * wiersza (return=minimal). Upsert (INSERT ... ON CONFLICT DO UPDATE)
+ * przy regułach RLS, które ukrywają usunięte projekty przed zwykłym
+ * zapytaniem, kończył się błędem przy zapisie deletedAt: usunięcie
+ * nie dochodziło do bazy, a aktywny projekt wracał po synchronizacji.
+ * Dlatego istniejący wiersz aktualizujemy zwykłym PATCH-em (reguła
+ * cnc_update widzi aktywny wiersz, a jej WITH CHECK pozwala zapisać
+ * deletedAt; zwrotu wiersza nie żądamy, więc to, że po zapisie wiersz
+ * znika ze zwykłego zapytania, nie jest błędem), a INSERT robimy tylko
+ * dla projektu, którego w bazie jeszcze nie ma. count=exact mówi
+ * w nagłówku Content-Range, czy PATCH trafił w istniejący wiersz.
+ */
 async function pushProject(p) {
   const { pendingSync, ...data } = p;
-  await sbFetch("/rest/v1/projects?on_conflict=id", {
+  const payload = {
+    company_code: state.companyCode,
+    data,
+    updated_at: new Date(p.updatedAt).toISOString(),
+  };
+  const patchRes = await fetch(
+    sbUrl("/rest/v1/projects?id=eq." + encodeURIComponent(p.id)),
+    {
+      method: "PATCH",
+      headers: sbHeaders({ Prefer: "return=minimal,count=exact" }),
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!patchRes.ok) throw new Error("Supabase " + patchRes.status);
+  const range = patchRes.headers.get("content-range") || "";
+  const affected = Number(range.split("/")[1]);
+  if (affected >= 1) { p.pendingSync = false; return; }
+  // PATCH nie trafił w żaden wiersz: nowy projekt albo wiersz już
+  // usunięty (niewidoczny dla reguły cnc_update). Próbujemy INSERT.
+  const insertRes = await fetch(sbUrl("/rest/v1/projects"), {
     method: "POST",
-    headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
-    body: JSON.stringify([{ id: p.id, company_code: state.companyCode, data, updated_at: new Date(p.updatedAt).toISOString() }]),
+    headers: sbHeaders({ Prefer: "return=minimal" }),
+    body: JSON.stringify([Object.assign({ id: p.id }, payload)]),
   });
-  p.pendingSync = false;
+  if (insertRes.ok) { p.pendingSync = false; return; }
+  // Konflikt klucza: wiersz już jest w bazie. Dla usuniętego projektu
+  // znaczy to, że usunięcie już tam doszło (np. poprzednia próba
+  // zapisała się, a odpowiedź zginęła) — nie wysyłamy go w kółko
+  // i nie przywracamy aktywnej kopii. Brak nagłówka Content-Range
+  // (affected = NaN) też kończy się tutaj, gdy PATCH jednak zapisał.
+  if (insertRes.status === 409 && (p.deletedAt || !Number.isFinite(affected))) {
+    p.pendingSync = false;
+    return;
+  }
+  throw new Error("Supabase " + insertRes.status);
 }
 /** Pobiera projekty zespołu, wysyła zaległe zmiany z tego urządzenia. */
 async function syncNow(manual) {
@@ -5828,7 +5870,15 @@ async function syncNow(manual) {
   state.sync.busy = true;
   if (manual) renderSyncBar();
   try {
-    for (const p of state.projects.filter((x) => x.pendingSync)) await pushProject(p);
+    // Zaległe zmiany wysyłamy pojedynczo: błąd jednego projektu nie
+    // blokuje wysyłki pozostałych ani pobrania listy z bazy, a projekt,
+    // którego wysyłka się nie udała, zostaje oznaczony pendingSync
+    // i wygrywa z kopią z bazy przy łączeniu poniżej — usunięty
+    // projekt nie wraca więc na listę główną.
+    let pushFailed = false;
+    for (const p of state.projects.filter((x) => x.pendingSync)) {
+      try { await pushProject(p); } catch { pushFailed = true; }
+    }
     const res = await sbFetch(
       "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode),
       { headers: sbHeaders() },
@@ -5843,11 +5893,24 @@ async function syncNow(manual) {
     for (const p of remote) {
       if (!p.deletedAt || state.historyUnlocked) byId.set(p.id, p);
     }
-    // Lokalne zmiany jeszcze niewysłane wygrywają z kopią z bazy,
-    // a odblokowana Historia zostaje w pamięci do odświeżenia poniżej.
+    // Łączenie z kopią lokalną. Niewysłana zmiana zawsze wygrywa.
+    // Świeże usunięcie wygrywa też ze starą aktywną kopią pobraną
+    // w trakcie usuwania (synchronizacja w tle co 20 s): bez tego
+    // usunięty projekt wracał na listę, mimo że w bazie był już
+    // w Historii. Nowsza kopia z bazy (np. przywrócenie na innym
+    // urządzeniu) wygrywa normalnie. Odblokowana Historia zostaje
+    // w pamięci do odświeżenia poniżej.
     for (const local of state.projects) {
-      if (local.pendingSync) byId.set(local.id, local);
-      else if (local.deletedAt && state.historyUnlocked && !byId.has(local.id)) byId.set(local.id, local);
+      const remoteCopy = byId.get(local.id);
+      if (local.pendingSync) { byId.set(local.id, local); continue; }
+      if (remoteCopy) {
+        const localNewer = (local.updatedAt || 0) > (remoteCopy.updatedAt || 0);
+        const freshDelete = local.deletedAt && !remoteCopy.deletedAt &&
+          (local.updatedAt || 0) >= (remoteCopy.updatedAt || 0);
+        if (localNewer || freshDelete) byId.set(local.id, local);
+      } else if (local.deletedAt && state.historyUnlocked) {
+        byId.set(local.id, local);
+      }
     }
     state.projects = [...byId.values()];
     // Odblokowana Historia odświeża się z bazy przez funkcję z PIN-em,
@@ -5865,8 +5928,8 @@ async function syncNow(manual) {
     }
     await fetchHistoryCount();
     sortProjects();
-    state.sync.status = "ok";
-    state.sync.lastSync = Date.now();
+    state.sync.status = pushFailed ? "error" : "ok";
+    if (!pushFailed) state.sync.lastSync = Date.now();
     persistLocal();
   } catch {
     state.sync.status = "error";
@@ -5917,6 +5980,10 @@ async function moveProjectsToHistory(list) {
   persistLocal();
   renderContent();
   if (supabaseConfigured() && state.companyCode) {
+    // Każdy projekt wysyłamy osobno: nieudany zostaje pendingSync
+    // (przetrwa zamknięcie strony i wyśle się przy synchronizacji,
+    // a do tego czasu nie wraca na listę główną), reszta dochodzi
+    // do bazy od razu.
     let failed = 0;
     for (const u of updated) {
       try {
@@ -5924,6 +5991,10 @@ async function moveProjectsToHistory(list) {
         if (state.historyRemoteCount !== null) state.historyRemoteCount += 1;
       } catch { failed += 1; }
     }
+    // Licznik Historii poprawiamy prawdziwą liczbą z bazy, gdy baza
+    // ją podaje (funkcja cnc_history_count); przyrosty powyżej zostają
+    // tylko dla starszej bazy bez tej funkcji.
+    await fetchHistoryCount();
     state.sync.status = failed ? "error" : "ok";
     if (!failed) state.sync.lastSync = Date.now();
     else state.actionError = t("Zapisano lokalnie — wyśle się po połączeniu z bazą.");

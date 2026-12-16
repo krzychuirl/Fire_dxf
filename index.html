@@ -125,6 +125,10 @@ header.hero{margin-top:.75rem;overflow:hidden;border-radius:18px;border:1px soli
   padding:.65rem .9rem;font-size:1rem;color:var(--text);outline:none;min-height:2.75rem}
 .input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .input::placeholder{color:var(--dim)}
+/* PIN i kod firmy: pole tekstowe maskowane CSS, NIE type=password —
+   inaczej przeglądarka/menedżer haseł sam wpisuje zapisany kod firmy
+   w pole PIN-u (Firefox ignoruje autocomplete=off dla haseł). */
+.input.masked{-webkit-text-security:disc;letter-spacing:.15em}
 textarea.input{resize:vertical}
 .project-cards{margin-top:.75rem;display:grid;gap:.5rem}
 .project-card{position:relative;border-radius:16px;border:1px solid var(--border);background:var(--surface);padding:.75rem;min-width:0}
@@ -7883,20 +7887,20 @@ function renderModal() {
     const p = state.purgeTarget;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
       esc(t("Usuń na stałe projekt {name}", { name: p.name })) + '" id="purge-back">' +
-      '<form class="modal small" id="purge-form"><h2 style="margin:0;font-size:1.15rem">' +
+      '<form class="modal small" id="purge-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
       esc(t("Usunąć na stałe projekt „{name}”?", { name: p.name })) + "</h2>" +
       '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
       esc(t("Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.")) + "</p>" +
       '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input" id="purge-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="' +
+      '<input class="input masked" id="purge-pin" name="cnc-owner-pin-purge" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
       esc(t("PIN właściciela")) + '"></label>' +
       '<p class="small" id="purge-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="purge-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="submit" class="btn" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
       esc(t("Usuń na stałe")) + "</button></div></form></div>";
-    $("#purge-pin").focus();
+    $("#purge-pin").value = ""; $("#purge-pin").focus();
     $("#purge-cancel").onclick = () => { state.purgeTarget = null; renderModal(); };
     $("#purge-back").onclick = (e) => { if (e.target.id === "purge-back") { state.purgeTarget = null; renderModal(); } };
     $("#purge-form").onsubmit = async (e) => {
@@ -7922,21 +7926,21 @@ function renderModal() {
     const targets = state.bulkPurgeTargets;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
       esc(t("Usunąć na stałe zaznaczone projekty? ({n})", { n: targets.length })) + '" id="bulk-purge-back">' +
-      '<form class="modal small" id="bulk-purge-form"><h2 style="margin:0;font-size:1.15rem">' +
+      '<form class="modal small" id="bulk-purge-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
       esc(t("Usunąć na stałe zaznaczone projekty? ({n})", { n: targets.length })) + "</h2>" +
       '<ul class="bulk-names">' + targets.map((p) =>
         "<li>" + esc(p.name) + ' <span class="mono tiny dim">' + esc(dimsText(p)) + "</span></li>").join("") + "</ul>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
       esc(t("Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.")) + "</p>" +
       '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input" id="bulk-purge-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="' +
+      '<input class="input masked" id="bulk-purge-pin" name="cnc-owner-pin-bulk-purge" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
       esc(t("PIN właściciela")) + '"></label>' +
       '<p class="small" id="bulk-purge-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="bulk-purge-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="submit" class="btn" id="bulk-purge-submit" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
       esc(t("Usuń na stałe")) + "</button></div></form></div>";
-    $("#bulk-purge-pin").focus();
+    $("#bulk-purge-pin").value = ""; $("#bulk-purge-pin").focus();
     $("#bulk-purge-cancel").onclick = () => { state.bulkPurgeTargets = null; renderModal(); };
     $("#bulk-purge-back").onclick = (e) => { if (e.target.id === "bulk-purge-back") { state.bulkPurgeTargets = null; renderModal(); } };
     $("#bulk-purge-form").onsubmit = async (e) => {
@@ -7978,19 +7982,19 @@ function renderModal() {
   if (state.historyPinOpen) {
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
       esc(t("Historia")) + '" id="history-pin-back">' +
-      '<form class="modal small" id="history-pin-form"><h2 style="margin:0;font-size:1.15rem">' +
+      '<form class="modal small" id="history-pin-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
       esc(t("Historia")) + "</h2>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
       esc(t("Folder Historia jest zabezpieczony PIN-em właściciela. Wpisz PIN, żeby zobaczyć usunięte projekty.")) + "</p>" +
       '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input" id="history-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="' +
+      '<input class="input masked" id="history-pin" name="cnc-owner-pin-history" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
       esc(t("PIN właściciela")) + '"></label>' +
       '<p class="small" id="history-pin-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="history-pin-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="submit" class="btn btn-primary" id="history-pin-submit" style="flex:1">' +
       esc(t("Otwórz historię")) + "</button></div></form></div>";
-    $("#history-pin").focus();
+    $("#history-pin").value = ""; $("#history-pin").focus();
     $("#history-pin-cancel").onclick = () => { state.historyPinOpen = false; renderModal(); };
     $("#history-pin-back").onclick = (e) => { if (e.target.id === "history-pin-back") { state.historyPinOpen = false; renderModal(); } };
     $("#history-pin-form").onsubmit = async (e) => {
@@ -8039,14 +8043,14 @@ function renderModal() {
   }
   if (supabaseConfigured() && !state.companyCode) {
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' + esc(t("Kod firmy")) + '">' +
-      '<form class="modal small" id="code-form">' +
+      '<form class="modal small" id="code-form" autocomplete="off">' +
       '<div class="lang-group light" role="group" id="code-lang-group" aria-label="' + esc(t("Język interfejsu")) +
       '" style="margin-bottom:1rem">' + langButtonsHtml() + "</div>" +
       '<h2 style="margin:0;font-size:1.25rem">' + esc(t("Kod firmy")) + "</h2>" +
       '<p class="small dim" style="margin:.5rem 0 0;line-height:1.55">' +
       esc(t("Wpisz wspólny kod firmy, żeby zobaczyć projekty zespołu. Kod zapisze się na tym urządzeniu — następnym razem strona otworzy się sama.")) + "</p>" +
       '<label class="field" style="margin-top:1rem"><span>' + esc(t("Kod firmy")) + "</span>" +
-      '<input class="input" id="code-input" type="password" autocomplete="current-password" value="' + esc(state.codeDraft) +
+      '<input class="input masked" id="code-input" name="cnc-company-code-entry" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value="' + esc(state.codeDraft) +
       '" aria-label="' + esc(t("Kod firmy")) + '"></label>' +
       '<p class="small" id="code-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<button type="submit" class="btn btn-primary" id="code-submit" style="width:100%;margin-top:1rem">' +

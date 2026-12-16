@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -15,9 +15,10 @@
   bez Supabase — projekty zapisują się wtedy tylko na tym urządzeniu.
 
   Wspólna baza: wypełnij CONFIG na początku skryptu na dole pliku
-  (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj SQL z panelu
-  „Instrukcja podłączenia" na stronie. Kod firmy ustala się w SQL;
-  każdy z zespołu wpisuje go raz na swoim telefonie/komputerze.
+  (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj w Supabase SQL
+  z konstantej SETUP_SQL w kodzie (instrukcji nie ma na stronie —
+  zespół jej nie widzi). Kod firmy ustala się w SQL; każdy z zespołu
+  wpisuje go raz na swoim telefonie/komputerze.
 -->
 <style>
 :root{
@@ -87,7 +88,10 @@ header.hero{margin-top:.75rem;overflow:hidden;border-radius:18px;border:1px soli
 .hero-sub{margin:.4rem 0 0;max-width:36rem;font-size:15px;line-height:1.45;color:var(--header-dim)}
 .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .lang-group{display:flex;overflow:hidden;border-radius:var(--radius);border:1px solid var(--header-line)}
-.lang-group button{border:0;padding:.6rem .75rem;font-size:.9rem;font-weight:600;background:rgba(9,22,43,.38);color:var(--header-dim)}
+.lang-group button{border:0;padding:.6rem .75rem;font-size:.9rem;font-weight:600;background:rgba(9,22,43,.38);color:#d7e5f5}
+.lang-group.light{border-color:var(--border);width:100%}
+.lang-group.light button{flex:1;background:var(--surface2);color:var(--dim)}
+.lang-group.light button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .lang-group button[aria-pressed=true]{background:var(--header-text);color:var(--header-bg)}
 .btn-header{display:inline-flex;align-items:center;gap:.5rem;border-radius:var(--radius);border:1px solid var(--header-line);
   background:rgba(9,22,43,.38);color:var(--header-text);padding:.6rem .9rem;font-weight:600}
@@ -109,16 +113,6 @@ header.hero{margin-top:.75rem;overflow:hidden;border-radius:18px;border:1px soli
 .sync-dot{width:.65rem;height:.65rem;border-radius:999px;background:var(--amber-bg);flex-shrink:0}
 .sync-dot.ok{background:var(--green)} .sync-dot.err{background:var(--red)}
 .sync-bar .spacer{flex:1}
-.setup-panel{margin-top:.75rem;border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:1rem}
-@media(min-width:640px){.setup-panel{padding:1.25rem}}
-.setup-panel h2{margin:0 0 .5rem;font-size:1.15rem}
-.setup-panel h3{margin:1.1rem 0 .35rem;font-size:.95rem}
-.setup-panel ol,.setup-panel ul{margin:.35rem 0;padding-left:1.3rem;line-height:1.55;font-size:.92rem}
-.setup-panel li{margin:.3rem 0}
-.setup-panel code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;background:var(--surface2);
-  border:1px solid var(--border);border-radius:6px;padding:.05rem .3rem;word-break:break-all}
-.setup-panel pre{overflow-x:auto;background:var(--canvas);border:1px solid var(--border);border-radius:var(--radius);
-  padding:.8rem;font-size:.78rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word}
 .alert{margin-top:.75rem;border-radius:var(--radius);border:1px solid var(--red);padding:.6rem .8rem;font-size:.9rem;color:var(--red);background:var(--surface)}
 .alert-amber{border-color:var(--amber);color:var(--text)}
 .layout{margin-top:1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
@@ -240,7 +234,6 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
   </header>
 
   <div class="sync-bar card-shadow" id="sync-bar"></div>
-  <section class="setup-panel card-shadow hidden" id="setup-panel"></section>
   <div id="action-error"></div>
   <div id="content"></div>
 
@@ -255,8 +248,8 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 "use strict";
 /* =====================================================================
    KONFIGURACJA FIRMY — jedyne miejsce do wypełnienia po założeniu
-   darmowego projektu Supabase (instrukcja: przycisk na stronie
-   „Instrukcja podłączenia"):
+   darmowego projektu Supabase (SQL do wykonania w Supabase jest
+   w konstantej SETUP_SQL w kodzie — na stronie go nie widać):
    1. SUPABASE_URL      — Project URL, np. "https://abcd1234.supabase.co"
    2. SUPABASE_ANON_KEY — klucz "anon public" z Settings → API
    Puste wartości = tryb lokalny: projekty zapisują się tylko na tym
@@ -5493,7 +5486,6 @@ const EXTRA_EN = {
   "Ostatnia synchronizacja: {time}": "Last sync: {time}",
   "Odśwież": "Refresh",
   "Odświeżam…": "Refreshing…",
-  "Instrukcja podłączenia": "Setup instructions",
   "Zmień kod firmy": "Change company code",
   "Do wysłania: {n}": "Waiting to send: {n}",
   "Wyślij ponownie": "Send again",
@@ -5507,16 +5499,11 @@ const EXTRA_EN = {
   "Sprawdzam…": "Checking…",
   "Ten kod nie pasuje do bazy. Sprawdź kod firmy i spróbuj ponownie.":
     "This code does not match the database. Check the company code and try again.",
-  "Nie udało się sprawdzić kodu — brak połączenia z bazą albo SQL z instrukcji nie został wykonany w Supabase.":
-    "Could not check the code — no connection to the database, or the SQL from the instructions has not been run in Supabase.",
+  "Nie udało się sprawdzić kodu — brak połączenia z bazą. Sprawdź internet i spróbuj ponownie.":
+    "Could not check the code — no connection to the database. Check your internet and try again.",
   "Do wysłania": "Waiting to send",
   "Zapisano lokalnie — wyśle się po połączeniu z bazą.":
     "Saved locally — it will be sent once the database is reachable.",
-  "Jak podłączyć wspólną bazę i GitHub": "How to connect the shared database and GitHub",
-  "Kopiuj SQL": "Copy SQL",
-  "Skopiowano SQL": "SQL copied",
-  "Kopiowanie nie działa w tej przeglądarce — zaznacz tekst ręcznie.":
-    "Copying does not work in this browser — select the text manually.",
   "Historia": "History",
   "Folder projektów": "Project folder",
   "Lista historii": "History list",
@@ -5542,8 +5529,8 @@ const EXTRA_EN = {
   "Zły PIN. Spróbuj ponownie.": "Wrong PIN. Try again.",
   "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
     "Permanent deletion works only with the shared database connected — the database checks the PIN, not this page.",
-  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.":
-    "Could not delete permanently. Check the database connection; if this is the first time, run the updated SQL from the setup instructions.",
+  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
+    "Could not delete permanently. Check the database connection and try again; if the error keeps coming back, tell the owner.",
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "This project has been in the History folder since {date}. Restore it to edit and download files again.",
   "Historia usuniętych projektów": "Deleted project history",
@@ -5563,7 +5550,6 @@ const EXTRA_MD = {
   "Ostatnia synchronizacja: {time}": "Ultima sincronizare: {time}",
   "Odśwież": "Reîmprospătează",
   "Odświeżam…": "Se reîmprospătează…",
-  "Instrukcja podłączenia": "Instrucțiuni de conectare",
   "Zmień kod firmy": "Schimbă codul firmei",
   "Do wysłania: {n}": "De trimis: {n}",
   "Wyślij ponownie": "Trimite din nou",
@@ -5577,16 +5563,11 @@ const EXTRA_MD = {
   "Sprawdzam…": "Se verifică…",
   "Ten kod nie pasuje do bazy. Sprawdź kod firmy i spróbuj ponownie.":
     "Acest cod nu se potrivește cu baza. Verifică codul firmei și încearcă din nou.",
-  "Nie udało się sprawdzić kodu — brak połączenia z bazą albo SQL z instrukcji nie został wykonany w Supabase.":
-    "Nu s-a putut verifica codul — nu există conexiune la bază sau SQL-ul din instrucțiuni nu a fost rulat în Supabase.",
+  "Nie udało się sprawdzić kodu — brak połączenia z bazą. Sprawdź internet i spróbuj ponownie.":
+    "Nu s-a putut verifica codul — nu există conexiune la bază. Verifică internetul și încearcă din nou.",
   "Do wysłania": "De trimis",
   "Zapisano lokalnie — wyśle się po połączeniu z bazą.":
     "Salvat local — se va trimite când baza va fi accesibilă.",
-  "Jak podłączyć wspólną bazę i GitHub": "Cum conectezi baza comună și GitHub",
-  "Kopiuj SQL": "Copiază SQL",
-  "Skopiowano SQL": "SQL copiat",
-  "Kopiowanie nie działa w tej przeglądarce — zaznacz tekst ręcznie.":
-    "Copierea nu funcționează în acest browser — selectează textul manual.",
   "Historia": "Istoric",
   "Folder projektów": "Dosarul de proiecte",
   "Lista historii": "Lista istoricului",
@@ -5612,8 +5593,8 @@ const EXTRA_MD = {
   "Zły PIN. Spróbuj ponownie.": "PIN greșit. Încearcă din nou.",
   "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
     "Ștergerea definitivă funcționează doar cu baza comună conectată — PIN-ul îl verifică baza, nu această pagină.",
-  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.":
-    "Nu s-a putut șterge definitiv. Verifică conexiunea la bază; dacă este prima dată, rulează SQL-ul actualizat din instrucțiunile de conectare.",
+  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
+    "Nu s-a putut șterge definitiv. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "Acest proiect se află în dosarul Istoric din {date}. Restabilește-l ca să editezi și să descarci din nou fișiere.",
   "Historia usuniętych projektów": "Istoricul proiectelor șterse",
@@ -5652,7 +5633,7 @@ const state = {
   selectedId: null,
   search: "",
   rulesOpen: false,
-  setupOpen: false,
+  codeDraft: "",
   actionError: null,
   sync: { status: "local", lastSync: null, busy: false }, // local|ok|error|busy|nocode
   companyCode: "",
@@ -5823,7 +5804,7 @@ async function restoreProject(p) {
 }
 /**
  * Trwałe usunięcie z Historii. PIN sprawdza baza Supabase (funkcja
- * cnc_purge_project z instrukcji podłączenia) — w kodzie strony nie ma
+ * cnc_purge_project z SETUP_SQL) — w kodzie strony nie ma
  * ani PIN-u, ani jego skrótu, a bezpośredni DELETE na tabeli jest
  * zablokowany regułami RLS, więc kolega z kodem firmy nie usunie
  * projektu na stałe bez PIN-u właściciela.
@@ -6067,15 +6048,35 @@ function askDownload(blob, filename) {
   renderModal();
 }
 
-// --- Nagłówek, zasady, pasek synchronizacji, instrukcja ---
+// --- Nagłówek, zasady, pasek synchronizacji ---
+function langButtonsHtml() {
+  return LANG_OPTIONS.map((o) =>
+    '<button type="button" data-lang="' + o.lang + '" aria-pressed="' + (state.lang === o.lang) +
+    '" aria-label="' + esc(o.label) + '">' + esc(o.label) + "</button>").join("");
+}
+function setLang(lang) {
+  if (!LANG_OPTIONS.some((o) => o.lang === lang) || lang === state.lang) return;
+  state.lang = lang;
+  baseT = makeT(state.lang);
+  saveLang(state.lang);
+  renderAll();
+}
+// Przyciski języka wiążemy bezpośrednio po każdym renderze (nagłówek
+// i okno kodu firmy), żeby przełączanie działało też na pierwszym
+// ekranie, zanim użytkownik wpisze kod firmy.
+function bindLangButtons(container) {
+  if (!container) return;
+  container.querySelectorAll("[data-lang]").forEach((btn) => {
+    btn.onclick = () => setLang(btn.dataset.lang);
+  });
+}
 function renderHeader() {
   document.documentElement.lang = htmlLang(state.lang);
   $("#hero-sub").textContent = t("Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.");
   $("#page-footer").textContent = t("Wspólna baza projektów firmy — każdy widzi te same rysunki po dodaniu projektu.");
   $("#lang-group").setAttribute("aria-label", t("Język interfejsu"));
-  $("#lang-group").innerHTML = LANG_OPTIONS.map((o) =>
-    '<button type="button" data-lang="' + o.lang + '" aria-pressed="' + (state.lang === o.lang) +
-    '" aria-label="' + esc(o.label) + '">' + esc(o.label) + "</button>").join("");
+  $("#lang-group").innerHTML = langButtonsHtml();
+  bindLangButtons($("#lang-group"));
   const rb = $("#rules-btn");
   rb.setAttribute("aria-expanded", String(state.rulesOpen));
   rb.innerHTML = esc(t("Zasady")) + ' <span class="count">' + RULES.length + "</span>" +
@@ -6117,8 +6118,6 @@ function renderSyncBar() {
       esc(state.sync.busy ? t("Odświeżam…") : pending > 0 ? t("Wyślij ponownie") : t("Odśwież")) + "</button>";
     s += '<button type="button" class="btn btn-ghost" id="change-code">' + esc(t("Zmień kod firmy")) + "</button>";
   }
-  s += '<button type="button" class="btn ' + (configured ? "btn-ghost" : "btn-amber") + '" id="setup-toggle" aria-expanded="' +
-    state.setupOpen + '">' + esc(t("Instrukcja podłączenia")) + "</button>";
   bar.innerHTML = s;
   const refresh = $("#sync-refresh");
   if (refresh) refresh.onclick = () => syncNow(true);
@@ -6128,8 +6127,10 @@ function renderSyncBar() {
     try { window.localStorage.removeItem(LS_CODE); } catch {}
     renderSyncBar(); renderModal();
   };
-  $("#setup-toggle").onclick = () => { state.setupOpen = !state.setupOpen; renderSyncBar(); renderSetup(); };
 }
+// SQL podłączenia wspólnej bazy — tylko dla właściciela, w kodzie.
+// Na stronie nie ma przycisku ani panelu z instrukcją, więc zespół
+// jej nie widzi; właściciel kopiuje SQL stąd albo prosi o niego Ripple.
 const SETUP_SQL = [
   "-- CNC Dxf Firma: wspólna baza projektów.",
   "-- Zamień WSZYSTKIE wystąpienia ZMIEN-TEN-KOD-FIRMY na długi,",
@@ -6185,43 +6186,6 @@ const SETUP_SQL = [
   "$$;",
   "grant execute on function public.cnc_purge_project(text, text) to anon;",
 ].join("\n");
-function renderSetup() {
-  const panel = $("#setup-panel");
-  panel.classList.toggle("hidden", !state.setupOpen);
-  if (!state.setupOpen) { panel.innerHTML = ""; return; }
-  // Instrukcja podłączenia jest po polsku — wykonuje ją Krzysztof raz,
-  // przy zakładaniu bazy i repozytorium; zespół tylko wpisuje kod firmy.
-  panel.innerHTML =
-    "<h2>" + esc(t("Jak podłączyć wspólną bazę i GitHub")) + "</h2>" +
-    "<h3>1. Supabase — wspólna baza projektów (darmowa na start)</h3>" +
-    "<ol>" +
-    "<li>Załóż konto i nowy projekt na <code>supabase.com</code> (plan Free).</li>" +
-    "<li>W projekcie otwórz <strong>SQL Editor</strong>, wklej poniższy SQL, zamień wszystkie <code>ZMIEN-TEN-KOD-FIRMY</code> na długi wspólny kod firmy, a <code>ZMIEN-TEN-PIN</code> na swój PIN właściciela i kliknij <strong>Run</strong>. Kod firmy będą wpisywać wszyscy trzej przy pierwszym otwarciu strony — nie publikuj go publicznie. PIN znasz tylko Ty: bez niego nikt nie usunie projektu na stałe z folderu Historia. Jeśli baza już działa, wykonaj ten SQL jeszcze raz z tym samym kodem firmy i PIN-em — projekty zostają.</li>" +
-    "<li>Otwórz <strong>Settings → API</strong> i skopiuj <strong>Project URL</strong> oraz klucz <strong>anon public</strong>.</li>" +
-    "<li>Wklej je do <code>CONFIG</code> na początku skryptu w pliku <code>index.html</code> (jedyne miejsce konfiguracji):</li>" +
-    "</ol>" +
-    "<pre>const CONFIG = {\n  SUPABASE_URL: \"https://TWOJ-PROJEKT.supabase.co\",\n  SUPABASE_ANON_KEY: \"eyJ...klucz-anon-public...\",\n};</pre>" +
-    "<p class=\"small dim\">Klucz anon public może stać w kodzie strony — dostęp do projektów chroni kod firmy i reguły RLS z SQL. Projekty zapisują się w tabeli <code>projects</code>, każdy jako JSON w kolumnie <code>data</code> (razem z rysunkiem DXF i oryginalnym obrazem), więc po dodaniu projektu przez jedną osobę pozostali widzą go po odświeżeniu — strona sama odświeża listę co 20 sekund.</p>" +
-    "<h3>2. GitHub — strona dla zespołu</h3>" +
-    "<ol>" +
-    "<li>Utwórz repozytorium na GitHubie i wgraj do niego ten plik jako <code>index.html</code> oraz folder <code>assets/</code> ze zdjęciami.</li>" +
-    "<li>W repozytorium: <strong>Settings → Pages → Deploy from a branch</strong>, gałąź <code>main</code>, folder <code>/ (root)</code>.</li>" +
-    "<li>Wyślij dwóm osobom link strony i kod firmy. Przy pierwszym otwarciu wpiszą kod — zapisze się na ich urządzeniu.</li>" +
-    "<li>Poprawki i nowe opcje: zmieniony <code>index.html</code> trafia do repozytorium i strona aktualizuje się sama dla wszystkich.</li>" +
-    "</ol>" +
-    "<h3>SQL do wklejenia w Supabase</h3>" +
-    '<pre id="setup-sql">' + esc(SETUP_SQL) + "</pre>" +
-    '<div class="actions"><button type="button" class="btn btn-primary" id="copy-sql">' + esc(t("Kopiuj SQL")) + "</button>" +
-    '<span class="small dim" id="copy-sql-msg"></span></div>';
-  $("#copy-sql").onclick = async () => {
-    const msg = $("#copy-sql-msg");
-    try {
-      await navigator.clipboard.writeText(SETUP_SQL);
-      msg.textContent = t("Skopiowano SQL");
-    } catch { msg.textContent = t("Kopiowanie nie działa w tej przeglądarce — zaznacz tekst ręcznie."); }
-  };
-}
-
 // --- Lista i szczegóły projektów ---
 function renderContent() {
   const errBox = $("#action-error");
@@ -7402,7 +7366,7 @@ function renderModal() {
       if (result === "ok") { state.purgeTarget = null; renderModal(); return; }
       err.textContent = result === "pin"
         ? t("Zły PIN. Spróbuj ponownie.")
-        : t("Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.");
+        : t("Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
       $("#purge-pin").value = "";
       $("#purge-pin").focus();
     };
@@ -7422,15 +7386,22 @@ function renderModal() {
   }
   if (supabaseConfigured() && !state.companyCode) {
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' + esc(t("Kod firmy")) + '">' +
-      '<form class="modal small" id="code-form"><h2 style="margin:0;font-size:1.25rem">' + esc(t("Kod firmy")) + "</h2>" +
+      '<form class="modal small" id="code-form">' +
+      '<div class="lang-group light" role="group" id="code-lang-group" aria-label="' + esc(t("Język interfejsu")) +
+      '" style="margin-bottom:1rem">' + langButtonsHtml() + "</div>" +
+      '<h2 style="margin:0;font-size:1.25rem">' + esc(t("Kod firmy")) + "</h2>" +
       '<p class="small dim" style="margin:.5rem 0 0;line-height:1.55">' +
       esc(t("Wpisz wspólny kod firmy, żeby zobaczyć projekty zespołu. Kod zapisze się na tym urządzeniu — następnym razem strona otworzy się sama.")) + "</p>" +
       '<label class="field" style="margin-top:1rem"><span>' + esc(t("Kod firmy")) + "</span>" +
-      '<input class="input" id="code-input" type="password" autocomplete="current-password" aria-label="' + esc(t("Kod firmy")) + '"></label>' +
+      '<input class="input" id="code-input" type="password" autocomplete="current-password" value="' + esc(state.codeDraft) +
+      '" aria-label="' + esc(t("Kod firmy")) + '"></label>' +
       '<p class="small" id="code-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<button type="submit" class="btn btn-primary" id="code-submit" style="width:100%;margin-top:1rem">' +
       esc(t("Otwórz projekty")) + "</button></form></div>";
-    $("#code-input").focus();
+    bindLangButtons($("#code-lang-group"));
+    const codeInput = $("#code-input");
+    codeInput.oninput = () => { state.codeDraft = codeInput.value; };
+    codeInput.focus();
     $("#code-form").onsubmit = async (e) => {
       e.preventDefault();
       const code = $("#code-input").value.trim();
@@ -7445,11 +7416,12 @@ function renderModal() {
           return;
         }
         state.companyCode = code;
+        state.codeDraft = "";
         try { window.localStorage.setItem(LS_CODE, code); } catch {}
         renderModal(); renderSyncBar(); renderContent();
         syncNow(true);
       } catch {
-        err.textContent = t("Nie udało się sprawdzić kodu — brak połączenia z bazą albo SQL z instrukcji nie został wykonany w Supabase.");
+        err.textContent = t("Nie udało się sprawdzić kodu — brak połączenia z bazą. Sprawdź internet i spróbuj ponownie.");
         submit.disabled = false; submit.textContent = t("Otwórz projekty");
       }
     };
@@ -7460,16 +7432,8 @@ function renderModal() {
 
 // --- Start strony ---
 function renderAll() {
-  renderHeader(); renderSyncBar(); renderSetup(); renderContent(); renderModal();
+  renderHeader(); renderSyncBar(); renderContent(); renderModal();
 }
-$("#lang-group").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-lang]");
-  if (!btn) return;
-  state.lang = btn.dataset.lang;
-  baseT = makeT(state.lang);
-  saveLang(state.lang);
-  renderAll();
-});
 $("#rules-btn").addEventListener("click", () => { state.rulesOpen = !state.rulesOpen; renderHeader(); });
 $("#new-project-btn").addEventListener("click", () => openForm(null));
 document.addEventListener("keydown", (e) => {

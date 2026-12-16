@@ -5799,8 +5799,18 @@ function sbHeaders(extra) {
 function sbUrl(path) { return CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "") + path; }
 async function sbFetch(path, options) {
   const res = await fetch(sbUrl(path), options);
-  if (!res.ok) throw new Error("Supabase " + res.status);
+  if (!res.ok) throw await supabaseHttpError(path, res);
   return res;
+}
+/**
+ * Błąd HTTP z Supabase z treścią odpowiedzi (kod i komunikat PostgREST),
+ * żeby w konsoli było widać dokładną przyczynę, a nie sam status.
+ * Treść odpowiedzi nie zawiera kodu firmy ani PIN-u.
+ */
+async function supabaseHttpError(context, res) {
+  let body = "";
+  try { body = (await res.text()).slice(0, 500); } catch { /* brak treści */ }
+  return new Error(context + ": Supabase " + res.status + (body ? " " + body : ""));
 }
 async function checkCompanyCode(code) {
   const res = await fetch(sbUrl("/rest/v1/rpc/cnc_check_code"), {
@@ -5844,7 +5854,7 @@ async function pushProject(p) {
       body: JSON.stringify(payload),
     },
   );
-  if (!patchRes.ok) throw new Error("Supabase " + patchRes.status);
+  if (!patchRes.ok) throw await supabaseHttpError("PATCH projects", patchRes);
   const range = patchRes.headers.get("content-range") || "";
   const affected = Number(range.split("/")[1]);
   if (affected >= 1) { p.pendingSync = false; return; }
@@ -5865,7 +5875,7 @@ async function pushProject(p) {
     p.pendingSync = false;
     return;
   }
-  throw new Error("Supabase " + insertRes.status);
+  throw await supabaseHttpError("INSERT projects", insertRes);
 }
 /** Pobiera projekty zespołu, wysyła zaległe zmiany z tego urządzenia. */
 async function syncNow(manual) {
@@ -5881,7 +5891,10 @@ async function syncNow(manual) {
     // projekt nie wraca więc na listę główną.
     let pushFailed = false;
     for (const p of state.projects.filter((x) => x.pendingSync)) {
-      try { await pushProject(p); } catch { pushFailed = true; }
+      try { await pushProject(p); } catch (err) {
+        pushFailed = true;
+        console.error("[CNC Dxf] Synchronizacja: wysyłka projektu " + p.id + " nie powiodła się.", err);
+      }
     }
     const res = await sbFetch(
       "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode),
@@ -5993,7 +6006,10 @@ async function moveProjectsToHistory(list) {
       try {
         await pushProject(u);
         if (state.historyRemoteCount !== null) state.historyRemoteCount += 1;
-      } catch { failed += 1; }
+      } catch (err) {
+        failed += 1;
+        console.error("[CNC Dxf] Przeniesienie do Historii: wysyłka usunięcia projektu " + u.id + " nie powiodła się.", err);
+      }
     }
     // Licznik Historii poprawiamy prawdziwą liczbą z bazy, gdy baza
     // ją podaje (funkcja cnc_history_count); przyrosty powyżej zostają
@@ -6116,19 +6132,72 @@ async function restoreProjects(list) {
  * ani PIN-u, ani jego skrótu, a bezpośredni DELETE na tabeli jest
  * zablokowany regułami RLS, więc kolega z kodem firmy nie usunie
  * projektu na stałe bez PIN-u właściciela.
+ *
+ * Projekt z niewysłanym usunięciem (pendingSync, „Waiting to send”)
+ * najpierw wysyła usunięcie do bazy, żeby funkcja miała co skasować.
+ * Nieudana wysyłka NIE blokuje jednak trwałego usuwania: PIN i tak
+ * sprawdza baza, a usunięty wiersz (jeśli już tam jest) kasuje sama
+ * funkcja. Lokalną kopię kasujemy wtedy tylko, gdy w bazie nie ma
+ * już aktywnego wiersza tego projektu (wiersza nie ma wcale albo
+ * był już usunięty i funkcja go skasowała) — inaczej projekt
+ * wróciłby na listę przy następnej synchronizacji. Dokładny błąd
+ * każdego kroku ląduje w konsoli przeglądarki.
  * Zwraca "ok" | "pin" (zły PIN) | "error" (brak połączenia / brak funkcji).
  */
 async function purgeProject(p, pin) {
+  let pushFailed = false;
+  if (p.pendingSync) {
+    try {
+      await pushProject(p);
+    } catch (err) {
+      pushFailed = true;
+      console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+        ": wysyłka usunięcia do bazy nie powiodła się, sprawdzam PIN w bazie dalej.", err);
+    }
+  }
+  let purged;
   try {
-    if (p.pendingSync) await pushProject(p);
-    const res = await sbFetch("/rest/v1/rpc/cnc_purge_project", {
+    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_purge_project"), {
       method: "POST",
       headers: sbHeaders(),
       body: JSON.stringify({ p_id: p.id, p_pin: pin }),
     });
-    if ((await res.json()) !== true) return "pin";
-  } catch {
+    if (!res.ok) throw await supabaseHttpError("cnc_purge_project", res);
+    purged = await res.json();
+  } catch (err) {
+    console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+      ": wywołanie cnc_purge_project nie powiodło się.", err);
     return "error";
+  }
+  if (purged !== true) {
+    console.warn("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+      ": baza odrzuciła PIN albo kod firmy.");
+    return "pin";
+  }
+  if (pushFailed) {
+    // PIN poprawny, a usunięty wiersz (jeśli był w bazie) funkcja już
+    // skasowała. Zwykłe zapytanie widzi tylko aktywne projekty, więc
+    // pusty wynik znaczy: wiersza nie ma w bazie albo był już usunięty.
+    try {
+      const chk = await fetch(
+        sbUrl("/rest/v1/projects?select=id&id=eq." + encodeURIComponent(p.id)),
+        { headers: sbHeaders() },
+      );
+      if (!chk.ok) throw await supabaseHttpError("sprawdzenie wiersza projektu", chk);
+      const rows = await chk.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+          ": projekt jest nadal aktywny w bazie, a wysyłka usunięcia się nie powiodła" +
+          " — nie kasuję lokalnej kopii, bo projekt wróciłby przy synchronizacji.");
+        return "error";
+      }
+    } catch (err) {
+      console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+        ": nie udało się sprawdzić, czy wiersz jest jeszcze w bazie.", err);
+      return "error";
+    }
+    console.warn("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+      ": wiersza nie ma (już) w bazie — kasuję tylko lokalną kopię.");
   }
   state.projects = state.projects.filter((x) => x.id !== p.id);
   state.checkedIds.delete(p.id);

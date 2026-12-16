@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -138,8 +138,14 @@ textarea.input{resize:vertical}
 .project-card>button.open{display:block;width:100%;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--text)}
 .project-name{display:block;margin-top:.6rem;font-weight:700;font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{margin-top:.4rem;display:flex;flex-wrap:wrap;gap:.35rem}
-.card-actions{margin-top:.6rem;display:flex;justify-content:flex-end}
+.card-actions{margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
 .btn-danger-outline{border-radius:var(--radius);border:1px solid var(--red);color:var(--red);background:transparent;padding:.4rem .8rem;font-weight:600;font-size:.9rem}
+.btn-restore-outline{border-radius:var(--radius);border:1px solid var(--green);color:var(--green);background:transparent;padding:.4rem .8rem;font-weight:600;font-size:.9rem}
+.folder-tabs{display:flex;gap:.5rem;margin-bottom:.5rem}
+.folder-tabs button{flex:1;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--dim);font-weight:700;padding:.55rem .75rem}
+.folder-tabs button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.folder-tabs .count{border-radius:999px;padding:0 .4rem;margin-left:.35rem;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;background:var(--surface2);color:var(--dim)}
+.folder-tabs button[aria-pressed=true] .count{background:var(--surface);color:var(--accent)}
 .detail-card{border-radius:18px;border:1px solid var(--border);background:var(--surface);padding:1rem}
 @media(min-width:640px){.detail-card{padding:1.25rem}}
 .detail-card h2{margin:0;font-size:1.5rem;letter-spacing:-.01em;overflow-wrap:break-word}
@@ -4766,14 +4772,14 @@ function tracedPolygonsToEntities(result, targetWidthMm, targetHeightMm) {
 }
 
 /* ===== Słowniki interfejsu PL / EN / MD (z przestrzeni CNC Dxf) ===== */
-// Języki interfejsu: polski (domyślny), angielski i mołdawski
+// Języki interfejsu: angielski (domyślny), polski i mołdawski
 // (rumuński mołdawski, alfabet łaciński). Kluczem słownika jest polski
 // napis źródłowy (styl gettext); brak wpisu zostawia polski tekst.
 // Nazwy projektów i notatki użytkownika nie są tłumaczone, a pliki dla
 // woodWOP dalej powstają po angielsku, bez polskich znaków, niezależnie
 // od języka interfejsu.
 const LANG_OPTIONS = [
-    { lang: "en", label: "Polski" },
+    { lang: "pl", label: "Polski" },
     { lang: "en", label: "English" },
     { lang: "md", label: "Moldovenească" },
 ];
@@ -4785,9 +4791,9 @@ function loadLang() {
             return saved;
     }
     catch {
-        // brak dostępu do localStorage — zostaje polski
+        // brak dostępu do localStorage — zostaje angielski
     }
-    return "pl";
+    return "en";
 }
 function saveLang(lang) {
     try {
@@ -5511,6 +5517,38 @@ const EXTRA_EN = {
   "Skopiowano SQL": "SQL copied",
   "Kopiowanie nie działa w tej przeglądarce — zaznacz tekst ręcznie.":
     "Copying does not work in this browser — select the text manually.",
+  "Historia": "History",
+  "Folder projektów": "Project folder",
+  "Lista historii": "History list",
+  "Usunięto {date}": "Deleted {date}",
+  "Przywróć": "Restore",
+  "Przywróć projekt {name}": "Restore project {name}",
+  "Usuń na stałe": "Delete permanently",
+  "Usuń na stałe projekt {name}": "Delete project {name} permanently",
+  "Historia jest pusta.": "History is empty.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić; na stałe usuwa je tylko właściciel po wpisaniu PIN-u.":
+    "Deleted projects land here. You can restore them; only the owner can delete them permanently, after entering the PIN.",
+  "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
+    "No projects on the list. Deleted projects are in the History folder.",
+  "Przenieść projekt „{name}” do historii?": "Move project “{name}” to History?",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Stamtąd można go przywrócić; na stałe usuwa go tylko właściciel po wpisaniu PIN-u.":
+    "The project will leave the main list and go to the History folder. It can be restored from there; only the owner can delete it permanently, after entering the PIN.",
+  "Przenieś do historii": "Move to History",
+  "Usunąć na stałe projekt „{name}”?": "Delete project “{name}” permanently?",
+  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
+    "This cannot be undone. Enter the owner PIN to delete the project for good.",
+  "PIN właściciela": "Owner PIN",
+  "Wpisz PIN.": "Enter the PIN.",
+  "Zły PIN. Spróbuj ponownie.": "Wrong PIN. Try again.",
+  "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
+    "Permanent deletion works only with the shared database connected — the database checks the PIN, not this page.",
+  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.":
+    "Could not delete permanently. Check the database connection; if this is the first time, run the updated SQL from the setup instructions.",
+  "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
+    "This project has been in the History folder since {date}. Restore it to edit and download files again.",
+  "Historia usuniętych projektów": "Deleted project history",
+  "usunięty projekt trafia do folderu Historia i można go przywrócić; na stałe usuwa tylko właściciel po PIN-ie":
+    "a deleted project goes to the History folder and can be restored; only the owner deletes it permanently, with the PIN",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -5549,10 +5587,41 @@ const EXTRA_MD = {
   "Skopiowano SQL": "SQL copiat",
   "Kopiowanie nie działa w tej przeglądarce — zaznacz tekst ręcznie.":
     "Copierea nu funcționează în acest browser — selectează textul manual.",
+  "Historia": "Istoric",
+  "Folder projektów": "Dosarul de proiecte",
+  "Lista historii": "Lista istoricului",
+  "Usunięto {date}": "Șters la {date}",
+  "Przywróć": "Restabilește",
+  "Przywróć projekt {name}": "Restabilește proiectul {name}",
+  "Usuń na stałe": "Șterge definitiv",
+  "Usuń na stałe projekt {name}": "Șterge definitiv proiectul {name}",
+  "Historia jest pusta.": "Istoricul este gol.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić; na stałe usuwa je tylko właściciel po wpisaniu PIN-u.":
+    "Proiectele șterse ajung aici. Le poți restabili; definitiv le șterge doar proprietarul, după introducerea PIN-ului.",
+  "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
+    "Nu există proiecte în listă. Proiectele șterse se află în dosarul Istoric.",
+  "Przenieść projekt „{name}” do historii?": "Muți proiectul „{name}” în Istoric?",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Stamtąd można go przywrócić; na stałe usuwa go tylko właściciel po wpisaniu PIN-u.":
+    "Proiectul va dispărea din lista principală și va ajunge în dosarul Istoric. De acolo poate fi restabilit; definitiv îl șterge doar proprietarul, după introducerea PIN-ului.",
+  "Przenieś do historii": "Mută în Istoric",
+  "Usunąć na stałe projekt „{name}”?": "Ștergi definitiv proiectul „{name}”?",
+  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
+    "Nu se poate anula. Introdu PIN-ul proprietarului ca să ștergi proiectul pentru totdeauna.",
+  "PIN właściciela": "PIN-ul proprietarului",
+  "Wpisz PIN.": "Introdu PIN-ul.",
+  "Zły PIN. Spróbuj ponownie.": "PIN greșit. Încearcă din nou.",
+  "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
+    "Ștergerea definitivă funcționează doar cu baza comună conectată — PIN-ul îl verifică baza, nu această pagină.",
+  "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.":
+    "Nu s-a putut șterge definitiv. Verifică conexiunea la bază; dacă este prima dată, rulează SQL-ul actualizat din instrucțiunile de conectare.",
+  "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
+    "Acest proiect se află în dosarul Istoric din {date}. Restabilește-l ca să editezi și să descarci din nou fișiere.",
+  "Historia usuniętych projektów": "Istoricul proiectelor șterse",
+  "usunięty projekt trafia do folderu Historia i można go przywrócić; na stałe usuwa tylko właściciel po PIN-ie":
+    "un proiect șters ajunge în dosarul Istoric și poate fi restabilit; definitiv îl șterge doar proprietarul, cu PIN-ul",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
-const LS_DELETES = "cnc-dxf-firma-pending-deletes";
 const LS_CODE = "cnc-dxf-firma-code";
 const KIND_LABEL = {
   generator: "Generator",
@@ -5574,12 +5643,12 @@ const RULES = [
   ["Automatyczna naprawa DXF", "wgrany plik sam się naprawia: duplikaty i zerowe odcinki znikają, otwarte kontury się zamykają, splajny zamieniają się na łuki, jednostki mm — bez dodatkowych przełączników"],
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
+  ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia i można go przywrócić; na stałe usuwa tylko właściciel po PIN-ie"],
 ];
 
 const state = {
   lang: loadLang(),
   projects: [],
-  pendingDeletes: [],
   selectedId: null,
   search: "",
   rulesOpen: false,
@@ -5590,7 +5659,9 @@ const state = {
   mprTool: "136",
   thicknessDraft: null, // {projectId, value}
   form: null, // {editing, data...}
+  view: "projects", // projects | history (folder usuniętych)
   deleteTarget: null,
+  purgeTarget: null,
   pendingDownload: null,
 };
 let baseT = makeT(state.lang);
@@ -5624,15 +5695,12 @@ function loadLocal() {
   try {
     const raw = window.localStorage.getItem(LS_PROJECTS);
     if (raw) state.projects = JSON.parse(raw).map(normalizeProject).filter(Boolean);
-    const del = window.localStorage.getItem(LS_DELETES);
-    if (del) state.pendingDeletes = JSON.parse(del) || [];
     state.companyCode = window.localStorage.getItem(LS_CODE) || "";
   } catch { /* brak dostępu — strona działa w pamięci sesji */ }
 }
 function persistLocal() {
   try {
     window.localStorage.setItem(LS_PROJECTS, JSON.stringify(state.projects));
-    window.localStorage.setItem(LS_DELETES, JSON.stringify(state.pendingDeletes));
   } catch { /* np. pełna pamięć przy dużych obrazach — baza wspólna i tak trzyma projekty */ }
 }
 function normalizeProject(p) {
@@ -5645,6 +5713,7 @@ function normalizeProject(p) {
     paramsJson: p.paramsJson ?? null,
     imageName: p.imageName ?? null, imageDataUrl: p.imageDataUrl ?? null,
     createdAt: p.createdAt || Date.now(), updatedAt: p.updatedAt || p.createdAt || Date.now(),
+    deletedAt: p.deletedAt || null,
     pendingSync: Boolean(p.pendingSync),
   };
 }
@@ -5690,11 +5759,6 @@ async function pushProject(p) {
   });
   p.pendingSync = false;
 }
-async function pushDelete(id) {
-  await sbFetch("/rest/v1/projects?id=eq." + encodeURIComponent(id) + "&company_code=eq." + encodeURIComponent(state.companyCode), {
-    method: "DELETE", headers: sbHeaders({ Prefer: "return=minimal" }),
-  });
-}
 /** Pobiera projekty zespołu, wysyła zaległe zmiany z tego urządzenia. */
 async function syncNow(manual) {
   if (!supabaseConfigured() || !state.companyCode) return;
@@ -5702,10 +5766,6 @@ async function syncNow(manual) {
   state.sync.busy = true;
   if (manual) renderSyncBar();
   try {
-    for (const id of [...state.pendingDeletes]) {
-      await pushDelete(id);
-      state.pendingDeletes = state.pendingDeletes.filter((x) => x !== id);
-    }
     for (const p of state.projects.filter((x) => x.pendingSync)) await pushProject(p);
     const res = await sbFetch(
       "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode),
@@ -5751,22 +5811,45 @@ async function saveProject(p) {
     persistLocal(); renderSyncBar(); renderContent();
   }
 }
-async function deleteProject(p) {
+// Usunięcie z listy głównej: projekt trafia do folderu Historia.
+async function moveProjectToHistory(p) {
+  await saveProject(Object.assign({}, p, { deletedAt: Date.now(), updatedAt: Date.now() }));
+}
+/** Przywrócenie z Historii na listę główną. */
+async function restoreProject(p) {
+  state.view = "projects";
+  state.selectedId = p.id;
+  await saveProject(Object.assign({}, p, { deletedAt: null, updatedAt: Date.now() }));
+}
+/**
+ * Trwałe usunięcie z Historii. PIN sprawdza baza Supabase (funkcja
+ * cnc_purge_project z instrukcji podłączenia) — w kodzie strony nie ma
+ * ani PIN-u, ani jego skrótu, a bezpośredni DELETE na tabeli jest
+ * zablokowany regułami RLS, więc kolega z kodem firmy nie usunie
+ * projektu na stałe bez PIN-u właściciela.
+ * Zwraca "ok" | "pin" (zły PIN) | "error" (brak połączenia / brak funkcji).
+ */
+async function purgeProject(p, pin) {
+  try {
+    if (p.pendingSync) await pushProject(p);
+    const res = await sbFetch("/rest/v1/rpc/cnc_purge_project", {
+      method: "POST",
+      headers: sbHeaders(),
+      body: JSON.stringify({ p_id: p.id, p_pin: pin }),
+    });
+    if ((await res.json()) !== true) return "pin";
+  } catch {
+    return "error";
+  }
   state.projects = state.projects.filter((x) => x.id !== p.id);
   if (state.selectedId === p.id) state.selectedId = null;
-  if (supabaseConfigured()) state.pendingDeletes.push(p.id);
-  persistLocal(); renderContent();
-  if (supabaseConfigured() && state.companyCode) {
-    try {
-      await pushDelete(p.id);
-      state.pendingDeletes = state.pendingDeletes.filter((x) => x !== p.id);
-      state.sync.status = "ok"; state.sync.lastSync = Date.now();
-    } catch { state.sync.status = "error"; }
-    persistLocal(); renderSyncBar(); renderContent();
-  }
+  state.sync.status = "ok";
+  state.sync.lastSync = Date.now();
+  persistLocal(); renderSyncBar(); renderContent();
+  return "ok";
 }
 function pendingCount() {
-  return state.projects.filter((p) => p.pendingSync).length + state.pendingDeletes.length;
+  return state.projects.filter((p) => p.pendingSync).length;
 }
 
 // --- Rysunek projektu (jak w przestrzeni CNC Dxf) ---
@@ -5929,14 +6012,19 @@ function effectiveProject(p) {
   }
   return p;
 }
+function viewProjects() {
+  return state.projects.filter((p) => state.view === "history" ? Boolean(p.deletedAt) : !p.deletedAt);
+}
 function selectedProject() {
-  const filtered = filteredProjects();
-  return state.projects.find((p) => p.id === state.selectedId) ?? filtered[0] ?? state.projects[0] ?? null;
+  const inView = viewProjects();
+  return inView.find((p) => p.id === state.selectedId) ?? filteredProjects()[0] ?? inView[0] ?? null;
 }
 function filteredProjects() {
+  const base = viewProjects();
+  if (state.view === "history") base.sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
   const q = state.search.trim().toLowerCase();
-  if (!q) return state.projects;
-  return state.projects.filter((p) =>
+  if (!q) return base;
+  return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
     dimsText(p).toLowerCase().includes(q));
 }
@@ -6045,7 +6133,11 @@ function renderSyncBar() {
 const SETUP_SQL = [
   "-- CNC Dxf Firma: wspólna baza projektów.",
   "-- Zamień WSZYSTKIE wystąpienia ZMIEN-TEN-KOD-FIRMY na długi,",
-  "-- wspólny kod firmy (np. cnc-firma-7f3k9x2q) i kliknij Run.",
+  "-- wspólny kod firmy (np. cnc-firma-7f3k9x2q), a ZMIEN-TEN-PIN",
+  "-- na PIN właściciela do trwałego usuwania z folderu Historia",
+  "-- (PIN zna tylko właściciel, nie zespół) i kliknij Run.",
+  "-- SQL można wykonać jeszcze raz na działającej bazie: projekty",
+  "-- zostają, a trwałe usuwanie zacznie wymagać PIN-u.",
   "create table if not exists public.projects (",
   "  id text primary key,",
   "  company_code text not null,",
@@ -6067,15 +6159,31 @@ const SETUP_SQL = [
   "  using (company_code = 'ZMIEN-TEN-KOD-FIRMY'",
   "     and coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') = 'ZMIEN-TEN-KOD-FIRMY')",
   "  with check (company_code = 'ZMIEN-TEN-KOD-FIRMY');",
-  "create policy cnc_delete on public.projects for delete to anon",
-  "  using (company_code = 'ZMIEN-TEN-KOD-FIRMY'",
-  "     and coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') = 'ZMIEN-TEN-KOD-FIRMY');",
-  "grant select, insert, update, delete on public.projects to anon;",
+  "-- Brak polityki DELETE: nikt nie usuwa wierszy bezpośrednio.",
+  "-- Trwałe usunięcie z Historii robi tylko funkcja cnc_purge_project",
+  "-- po sprawdzeniu kodu firmy i PIN-u właściciela.",
+  "grant select, insert, update on public.projects to anon;",
+  "revoke delete on public.projects from anon;",
   "create or replace function public.cnc_check_code()",
   "returns boolean language sql security definer set search_path = public as $$",
   "  select coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') = 'ZMIEN-TEN-KOD-FIRMY'",
   "$$;",
   "grant execute on function public.cnc_check_code() to anon;",
+  "create or replace function public.cnc_purge_project(p_id text, p_pin text)",
+  "returns boolean language plpgsql security definer set search_path = public as $$",
+  "begin",
+  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY'",
+  "     or p_pin <> 'ZMIEN-TEN-PIN' then",
+  "    perform pg_sleep(1);",
+  "    return false;",
+  "  end if;",
+  "  delete from public.projects",
+  "   where id = p_id and company_code = 'ZMIEN-TEN-KOD-FIRMY'",
+  "     and (data ->> 'deletedAt') is not null;",
+  "  return true;",
+  "end;",
+  "$$;",
+  "grant execute on function public.cnc_purge_project(text, text) to anon;",
 ].join("\n");
 function renderSetup() {
   const panel = $("#setup-panel");
@@ -6088,7 +6196,7 @@ function renderSetup() {
     "<h3>1. Supabase — wspólna baza projektów (darmowa na start)</h3>" +
     "<ol>" +
     "<li>Załóż konto i nowy projekt na <code>supabase.com</code> (plan Free).</li>" +
-    "<li>W projekcie otwórz <strong>SQL Editor</strong>, wklej poniższy SQL, zamień wszystkie <code>ZMIEN-TEN-KOD-FIRMY</code> na długi wspólny kod firmy i kliknij <strong>Run</strong>. Ten kod będą wpisywać wszyscy trzej przy pierwszym otwarciu strony — nie publikuj go publicznie.</li>" +
+    "<li>W projekcie otwórz <strong>SQL Editor</strong>, wklej poniższy SQL, zamień wszystkie <code>ZMIEN-TEN-KOD-FIRMY</code> na długi wspólny kod firmy, a <code>ZMIEN-TEN-PIN</code> na swój PIN właściciela i kliknij <strong>Run</strong>. Kod firmy będą wpisywać wszyscy trzej przy pierwszym otwarciu strony — nie publikuj go publicznie. PIN znasz tylko Ty: bez niego nikt nie usunie projektu na stałe z folderu Historia. Jeśli baza już działa, wykonaj ten SQL jeszcze raz z tym samym kodem firmy i PIN-em — projekty zostają.</li>" +
     "<li>Otwórz <strong>Settings → API</strong> i skopiuj <strong>Project URL</strong> oraz klucz <strong>anon public</strong>.</li>" +
     "<li>Wklej je do <code>CONFIG</code> na początku skryptu w pliku <code>index.html</code> (jedyne miejsce konfiguracji):</li>" +
     "</ol>" +
@@ -6130,16 +6238,29 @@ function renderContent() {
   }
   const selected = selectedProject();
   const filtered = filteredProjects();
+  const inHistory = state.view === "history";
+  const activeCount = state.projects.filter((p) => !p.deletedAt).length;
+  const historyCount = state.projects.length - activeCount;
   let s = '<div class="layout">';
   // Lista
-  s += '<section class="list-section" aria-label="' + esc(t("Lista projektów")) + '">' +
-    '<div class="list-head"><h2>' + esc(t("Projekty")) + '</h2><span class="mono tiny dim">' +
-    filtered.length + " / " + state.projects.length + "</span></div>" +
+  s += '<section class="list-section" aria-label="' + esc(t(inHistory ? "Lista historii" : "Lista projektów")) + '">' +
+    '<div class="list-head"><h2>' + esc(t(inHistory ? "Historia" : "Projekty")) + '</h2><span class="mono tiny dim">' +
+    filtered.length + " / " + (inHistory ? historyCount : activeCount) + "</span></div>" +
+    '<div class="folder-tabs" role="group" aria-label="' + esc(t("Folder projektów")) + '">' +
+    '<button type="button" data-action="view-projects" aria-pressed="' + !inHistory + '">' +
+    esc(t("Projekty")) + '<span class="count">' + activeCount + "</span></button>" +
+    '<button type="button" data-action="view-history" aria-pressed="' + inHistory + '">' +
+    esc(t("Historia")) + '<span class="count">' + historyCount + "</span></button></div>" +
     '<input class="input" id="search" aria-label="' + esc(t("Szukaj projektu")) + '" value="' + esc(state.search) +
     '" placeholder="' + esc(t("Szukaj po nazwie, wymiarach, grubości…")) + '">' +
     '<div class="project-cards">';
   if (filtered.length === 0) {
-    s += '<p class="dim small" style="text-align:center;padding:2rem 0">' + esc(t("Nic tu nie ma dla tego wyszukiwania.")) + "</p>";
+    const emptyMsg = state.search.trim()
+      ? t("Nic tu nie ma dla tego wyszukiwania.")
+      : inHistory
+        ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Możesz je przywrócić; na stałe usuwa je tylko właściciel po wpisaniu PIN-u.")
+        : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
+    s += '<p class="dim small" style="text-align:center;padding:2rem 0;line-height:1.55">' + esc(emptyMsg) + "</p>";
   }
   for (const p of filtered) {
     const active = selected && p.id === selected.id;
@@ -6151,10 +6272,17 @@ function renderContent() {
       '<span class="project-name">' + esc(p.name) + "</span>" +
       '<span class="chips"><span class="chip chip-accent mono">' + esc(dimsText(p)) + "</span>" +
       '<span class="chip">' + esc(t(KIND_LABEL[p.kind])) + "</span>" +
+      (p.deletedAt ? '<span class="chip chip-amber">' +
+        esc(t("Usunięto {date}", { date: new Date(p.deletedAt).toLocaleDateString(dateLocale(state.lang)) })) + "</span>" : "") +
       (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
       "</span></button>" +
-      '<div class="card-actions"><button type="button" class="btn-danger-outline" data-action="delete" data-id="' + esc(p.id) +
-      '" aria-label="' + esc(t("Usuń projekt {name}", { name: p.name })) + '">' + esc(t("Usuń")) + "</button></div></div>";
+      (p.deletedAt
+        ? '<div class="card-actions"><button type="button" class="btn-restore-outline" data-action="restore" data-id="' + esc(p.id) +
+          '" aria-label="' + esc(t("Przywróć projekt {name}", { name: p.name })) + '">' + esc(t("Przywróć")) + "</button>" +
+          '<button type="button" class="btn-danger-outline" data-action="purge" data-id="' + esc(p.id) +
+          '" aria-label="' + esc(t("Usuń na stałe projekt {name}", { name: p.name })) + '">' + esc(t("Usuń na stałe")) + "</button></div></div>"
+        : '<div class="card-actions"><button type="button" class="btn-danger-outline" data-action="delete" data-id="' + esc(p.id) +
+          '" aria-label="' + esc(t("Usuń projekt {name}", { name: p.name })) + '">' + esc(t("Usuń")) + "</button></div></div>");
   }
   s += "</div></section>";
   // Szczegóły
@@ -6186,6 +6314,11 @@ function detailHtml(p) {
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
     previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview") + "</div>";
+  if (p.deletedAt) {
+    s += '<p class="form-warn" style="margin-top:.75rem">' +
+      esc(t("Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.",
+        { date: new Date(p.deletedAt).toLocaleDateString(dateLocale(state.lang)) })) + "</p>";
+  }
   if (!p.dxfContent) {
     const manual = manualGenerated(p);
     if (manual && "error" in manual) {
@@ -6218,14 +6351,14 @@ function detailHtml(p) {
       (p.imageName ? " · " + esc(p.imageName) : "") + "</figcaption></figure>";
   }
   if (p.notes) s += '<p class="notes">' + esc(p.notes) + "</p>";
-  if (mismatch) {
+  if (!p.deletedAt && mismatch) {
     s += '<p class="form-warn" style="margin-top:.75rem">' + esc(t("Zapisany plik ma jeszcze rozmiar oryginału")) +
       ' <span class="mono"><strong>' + formatMm(mismatch.storedX) + " × " + formatMm(mismatch.storedY) + " mm</strong></span>" +
       esc(t(", a projekt ma mieć")) +
       ' <span class="mono"><strong>' + formatMm(mismatch.targetX) + " × " + formatMm(mismatch.targetY) + " mm</strong></span>" +
       esc(t(". Pobierz przeskalowaną wersję albo zapisz ją w projekcie.")) + "</p>";
   }
-  if (repair && (repair.changed || repair.blockedTypes.length > 0)) {
+  if (!p.deletedAt && repair && (repair.changed || repair.blockedTypes.length > 0)) {
     s += repairReportHtml(repair, t("Pobierany DXF i program .mpr powstają już z naprawionego rysunku."));
     if (repair.changed) {
       s += '<div class="actions"><button type="button" class="btn btn-ghost" data-action="save-repaired" style="border-color:var(--green);color:var(--green)">' +
@@ -6234,6 +6367,13 @@ function detailHtml(p) {
   }
   const noDrawing = !p.dxfContent && entities.length === 0;
   s += '<div class="actions">';
+  if (p.deletedAt) {
+    s += '<button type="button" class="btn btn-primary grow" data-action="restore" data-id="' + esc(p.id) +
+      '" aria-label="' + esc(t("Przywróć projekt {name}", { name: p.name })) + '">' + esc(t("Przywróć")) + "</button>" +
+      '<button type="button" class="btn-danger-outline" data-action="purge" data-id="' + esc(p.id) +
+      '" aria-label="' + esc(t("Usuń na stałe projekt {name}", { name: p.name })) +
+      '" style="padding:.65rem 1rem">' + esc(t("Usuń na stałe")) + "</button></div>";
+  } else {
   if (mismatch) {
     s += '<button type="button" class="btn btn-primary grow" data-action="download-scaled">' +
       esc(t("Pobierz przeskalowany DXF")) + " (" + formatMm(mismatch.targetX) + " × " + formatMm(mismatch.targetY) + ")</button>" +
@@ -6256,6 +6396,7 @@ function detailHtml(p) {
     '<button type="button" class="btn-danger-outline" data-action="delete" data-id="' + esc(p.id) +
     '" aria-label="' + esc(t("Usuń projekt {name}", { name: p.name })) + '" style="padding:.65rem 1rem">' + esc(t("Usuń")) + "</button></div>";
   if (p.dxfContent || entities.length > 0) s += mprBoxHtml(p, eff, mismatch);
+  }
   return s + "</div></section>";
 }
 function mprBoxHtml(p, eff, mismatch) {
@@ -6348,7 +6489,15 @@ async function handleAction(action, id, selected) {
   const byId = id ? state.projects.find((p) => p.id === id) : null;
   if (action === "new") { openForm(null); return; }
   if (action === "select" && byId) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
+  if (action === "view-projects" || action === "view-history") {
+    state.view = action === "view-history" ? "history" : "projects";
+    state.search = "";
+    renderContent();
+    return;
+  }
   if (action === "delete" && byId) { state.deleteTarget = byId; renderModal(); return; }
+  if (action === "restore" && byId) { await restoreProject(byId); return; }
+  if (action === "purge" && byId) { state.purgeTarget = byId; renderModal(); return; }
   const p = selected;
   if (!p) return;
   const eff = effectiveProject(p);
@@ -7156,6 +7305,7 @@ async function saveForm() {
     id: f.editing ? f.editing.id : newId(),
     createdAt: f.editing ? f.editing.createdAt : Date.now(),
     updatedAt: Date.now(), pendingSync: false,
+    deletedAt: f.editing ? (f.editing.deletedAt || null) : null,
   });
   state.form = null;
   state.selectedId = project.id;
@@ -7201,21 +7351,60 @@ function renderModal() {
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
       esc(t("Usuwanie projektu {name}", { name: p.name })) + '" id="delete-back">' +
       '<div class="modal small"><h2 style="margin:0;font-size:1.15rem">' +
-      esc(t("Usunąć projekt „{name}”?", { name: p.name })) + "</h2>" +
+      esc(t("Przenieść projekt „{name}” do historii?", { name: p.name })) + "</h2>" +
       '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Projekt zniknie z listy na stałe, razem z zapisanym plikiem DXF i obrazem. Tego nie da się cofnąć.")) + "</p>" +
+      esc(t("Projekt zniknie z listy głównej i trafi do folderu Historia. Stamtąd można go przywrócić; na stałe usuwa go tylko właściciel po wpisaniu PIN-u.")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="button" class="btn" id="delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
-      esc(t("Usuń")) + "</button></div></div></div>";
+      esc(t("Przenieś do historii")) + "</button></div></div></div>";
     $("#delete-cancel").focus();
     $("#delete-cancel").onclick = () => { state.deleteTarget = null; renderModal(); };
     $("#delete-back").onclick = (e) => { if (e.target.id === "delete-back") { state.deleteTarget = null; renderModal(); } };
     $("#delete-confirm").onclick = async () => {
       const target = state.deleteTarget;
       state.deleteTarget = null; renderModal();
-      await deleteProject(target);
+      await moveProjectToHistory(target);
+    };
+    return;
+  }
+  if (state.purgeTarget) {
+    const p = state.purgeTarget;
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+      esc(t("Usuń na stałe projekt {name}", { name: p.name })) + '" id="purge-back">' +
+      '<form class="modal small" id="purge-form"><h2 style="margin:0;font-size:1.15rem">' +
+      esc(t("Usunąć na stałe projekt „{name}”?", { name: p.name })) + "</h2>" +
+      '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
+      '<p class="small dim" style="margin:.6rem 0 0">' +
+      esc(t("Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.")) + "</p>" +
+      '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
+      '<input class="input" id="purge-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="' +
+      esc(t("PIN właściciela")) + '"></label>' +
+      '<p class="small" id="purge-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+      '<button type="button" class="btn btn-ghost" id="purge-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
+      '<button type="submit" class="btn" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
+      esc(t("Usuń na stałe")) + "</button></div></form></div>";
+    $("#purge-pin").focus();
+    $("#purge-cancel").onclick = () => { state.purgeTarget = null; renderModal(); };
+    $("#purge-back").onclick = (e) => { if (e.target.id === "purge-back") { state.purgeTarget = null; renderModal(); } };
+    $("#purge-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const pin = $("#purge-pin").value.trim();
+      const err = $("#purge-error");
+      if (!pin) { err.textContent = t("Wpisz PIN."); $("#purge-pin").focus(); return; }
+      if (!supabaseConfigured() || !state.companyCode) {
+        err.textContent = t("Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.");
+        return;
+      }
+      const result = await purgeProject(state.purgeTarget, pin);
+      if (result === "ok") { state.purgeTarget = null; renderModal(); return; }
+      err.textContent = result === "pin"
+        ? t("Zły PIN. Spróbuj ponownie.")
+        : t("Nie udało się usunąć na stałe. Sprawdź połączenie z bazą; jeśli to pierwszy raz, wykonaj zaktualizowany SQL z instrukcji podłączenia.");
+      $("#purge-pin").value = "";
+      $("#purge-pin").focus();
     };
     return;
   }
@@ -7287,6 +7476,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (state.pendingDownload) { state.pendingDownload = null; renderModal(); }
   else if (state.deleteTarget) { state.deleteTarget = null; renderModal(); }
+  else if (state.purgeTarget) { state.purgeTarget = null; renderModal(); }
   else if (state.form) { state.form = null; renderModal(); }
 });
 loadLocal();

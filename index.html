@@ -5529,13 +5529,13 @@ const EXTRA_EN = {
   "Usuń na stałe": "Delete permanently",
   "Usuń na stałe projekt {name}": "Delete project {name} permanently",
   "Historia jest pusta.": "History is empty.",
-  "Usunięte projekty trafiają tutaj. Folder otwiera tylko właściciel po wpisaniu PIN-u; stamtąd może je przywrócić albo usunąć na stałe.":
-    "Deleted projects land here. Only the owner can open this folder, after entering the PIN; from there they can restore them or delete them permanently.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.":
+    "Deleted projects land here. You can restore them without a PIN; the owner PIN is needed only for permanent deletion.",
   "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
     "No projects on the list. Deleted projects are in the History folder.",
   "Przenieść projekt „{name}” do historii?": "Move project “{name}” to History?",
-  "Projekt zniknie z listy głównej i trafi do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.":
-    "The project will leave the main list and go to the History folder. Only the owner can open the History folder, after entering the PIN.",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
+    "The project will leave the main list and go to the History folder. From History it can be restored without a PIN; the PIN is needed only for permanent deletion.",
   "Przenieś do historii": "Move to History",
   "Usunąć na stałe projekt „{name}”?": "Delete project “{name}” permanently?",
   "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
@@ -5547,18 +5547,20 @@ const EXTRA_EN = {
     "Permanent deletion works only with the shared database connected — the database checks the PIN, not this page.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Could not delete permanently. Check the database connection and try again; if the error keeps coming back, tell the owner.",
-  "Folder Historia jest zabezpieczony PIN-em właściciela. Wpisz PIN, żeby zobaczyć usunięte projekty.":
-    "The History folder is protected by the owner PIN. Enter the PIN to see the deleted projects.",
-  "Otwórz historię": "Open History",
+  "Baza nie ma jeszcze funkcji cnc_history_projects_open(), więc Historia może nie pokazywać wszystkich usuniętych projektów. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "The database does not have the cnc_history_projects_open() function yet, so History may not show all deleted projects. The owner must run the SQL with this function in Supabase.",
+  "Nie udało się pobrać Historii z bazy. Sprawdź połączenie i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
+    "Could not load History from the database. Check the connection and try again; if the error keeps coming back, tell the owner.",
+  "Wczytuję historię…": "Loading history…",
+  "Baza nie ma jeszcze funkcji cnc_restore_project_open(), więc przywracanie z Historii nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "The database does not have the cnc_restore_project_open() function yet, so restoring from History does not work. The owner must run the SQL with this function in Supabase.",
   "Nie udało się przywrócić projektu. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Could not restore the project. Check the database connection and try again; if the error keeps coming back, tell the owner.",
-  "Nie udało się sprawdzić PIN-u. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
-    "Could not check the PIN. Check the database connection and try again; if the error keeps coming back, tell the owner.",
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "This project has been in the History folder since {date}. Restore it to edit and download files again.",
   "Historia usuniętych projektów": "Deleted project history",
-  "usunięty projekt trafia do folderu Historia, który otwiera tylko właściciel po PIN-ie; stamtąd może go przywrócić albo usunąć na stałe":
-    "a deleted project goes to the History folder, which only the owner opens with the PIN; from there they can restore it or delete it permanently",
+  "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe":
+    "a deleted project goes to the History folder, which opens without a PIN; restoring needs no PIN either, the owner PIN is only for permanent deletion",
   "Zaznacz projekt {name}": "Select project {name}",
   "Zaznacz wszystkie": "Select all",
   "Zaznaczono: {n}": "Selected: {n}",
@@ -5567,8 +5569,8 @@ const EXTRA_EN = {
   "Przywróć zaznaczone ({n})": "Restore selected ({n})",
   "Usuń na stałe zaznaczone ({n})": "Delete selected permanently ({n})",
   "Przenieść zaznaczone projekty do historii? ({n})": "Move the selected projects to History? ({n})",
-  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.":
-    "The selected projects will leave the main list and go to the History folder. Only the owner can open the History folder, after entering the PIN.",
+  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
+    "The selected projects will leave the main list and go to the History folder. From History they can be restored without a PIN; the PIN is needed only for permanent deletion.",
   "Usunąć na stałe zaznaczone projekty? ({n})": "Delete the selected projects permanently? ({n})",
   "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.":
     "This cannot be undone. Enter the owner PIN to delete the selected projects for good.",
@@ -5618,13 +5620,13 @@ const EXTRA_MD = {
   "Usuń na stałe": "Șterge definitiv",
   "Usuń na stałe projekt {name}": "Șterge definitiv proiectul {name}",
   "Historia jest pusta.": "Istoricul este gol.",
-  "Usunięte projekty trafiają tutaj. Folder otwiera tylko właściciel po wpisaniu PIN-u; stamtąd może je przywrócić albo usunąć na stałe.":
-    "Proiectele șterse ajung aici. Dosarul îl deschide doar proprietarul, după introducerea PIN-ului; de acolo le poate restabili sau șterge definitiv.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.":
+    "Proiectele șterse ajung aici. Le poți restabili fără PIN; PIN-ul proprietarului este necesar doar pentru ștergerea definitivă.",
   "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
     "Nu există proiecte în listă. Proiectele șterse se află în dosarul Istoric.",
   "Przenieść projekt „{name}” do historii?": "Muți proiectul „{name}” în Istoric?",
-  "Projekt zniknie z listy głównej i trafi do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.":
-    "Proiectul va dispărea din lista principală și va ajunge în dosarul Istoric. Dosarul Istoric îl deschide doar proprietarul, după introducerea PIN-ului.",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
+    "Proiectul va dispărea din lista principală și va ajunge în dosarul Istoric. Din Istoric poate fi restabilit fără PIN; PIN-ul este necesar doar pentru ștergerea definitivă.",
   "Przenieś do historii": "Mută în Istoric",
   "Usunąć na stałe projekt „{name}”?": "Ștergi definitiv proiectul „{name}”?",
   "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
@@ -5636,18 +5638,20 @@ const EXTRA_MD = {
     "Ștergerea definitivă funcționează doar cu baza comună conectată — PIN-ul îl verifică baza, nu această pagină.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Nu s-a putut șterge definitiv. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
-  "Folder Historia jest zabezpieczony PIN-em właściciela. Wpisz PIN, żeby zobaczyć usunięte projekty.":
-    "Dosarul Istoric este protejat cu PIN-ul proprietarului. Introdu PIN-ul ca să vezi proiectele șterse.",
-  "Otwórz historię": "Deschide istoricul",
+  "Baza nie ma jeszcze funkcji cnc_history_projects_open(), więc Historia może nie pokazywać wszystkich usuniętych projektów. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "Baza nu are încă funcția cnc_history_projects_open(), așa că Istoricul poate să nu arate toate proiectele șterse. Proprietarul trebuie să execute în Supabase SQL-ul cu această funcție.",
+  "Nie udało się pobrać Historii z bazy. Sprawdź połączenie i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
+    "Nu s-a putut încărca Istoricul din bază. Verifică conexiunea și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
+  "Wczytuję historię…": "Se încarcă istoricul…",
+  "Baza nie ma jeszcze funkcji cnc_restore_project_open(), więc przywracanie z Historii nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "Baza nu are încă funcția cnc_restore_project_open(), așa că restabilirea din Istoric nu funcționează. Proprietarul trebuie să execute în Supabase SQL-ul cu această funcție.",
   "Nie udało się przywrócić projektu. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Nu s-a putut restabili proiectul. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
-  "Nie udało się sprawdzić PIN-u. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
-    "Nu s-a putut verifica PIN-ul. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "Acest proiect se află în dosarul Istoric din {date}. Restabilește-l ca să editezi și să descarci din nou fișiere.",
   "Historia usuniętych projektów": "Istoricul proiectelor șterse",
-  "usunięty projekt trafia do folderu Historia, który otwiera tylko właściciel po PIN-ie; stamtąd może go przywrócić albo usunąć na stałe":
-    "un proiect șters ajunge în dosarul Istoric, pe care îl deschide doar proprietarul cu PIN-ul; de acolo îl poate restabili sau șterge definitiv",
+  "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe":
+    "un proiect șters ajunge în dosarul Istoric, care se deschide fără PIN; nici restabilirea nu cere PIN, PIN-ul proprietarului este doar pentru ștergerea definitivă",
   "Zaznacz projekt {name}": "Selectează proiectul {name}",
   "Zaznacz wszystkie": "Selectează toate",
   "Zaznaczono: {n}": "Selectate: {n}",
@@ -5656,8 +5660,8 @@ const EXTRA_MD = {
   "Przywróć zaznaczone ({n})": "Restabilește selectatele ({n})",
   "Usuń na stałe zaznaczone ({n})": "Șterge definitiv selectatele ({n})",
   "Przenieść zaznaczone projekty do historii? ({n})": "Muți proiectele selectate în Istoric? ({n})",
-  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.":
-    "Proiectele selectate vor dispărea din lista principală și vor ajunge în dosarul Istoric. Dosarul Istoric îl deschide doar proprietarul, după introducerea PIN-ului.",
+  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
+    "Proiectele selectate vor dispărea din lista principală și vor ajunge în dosarul Istoric. Din Istoric pot fi restabilite fără PIN; PIN-ul este necesar doar pentru ștergerea definitivă.",
   "Usunąć na stałe zaznaczone projekty? ({n})": "Ștergi definitiv proiectele selectate? ({n})",
   "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.":
     "Nu se poate anula. Introdu PIN-ul proprietarului ca să ștergi definitiv proiectele selectate.",
@@ -5690,7 +5694,7 @@ const RULES = [
   ["Automatyczna naprawa DXF", "wgrany plik sam się naprawia: duplikaty i zerowe odcinki znikają, otwarte kontury się zamykają, splajny zamieniają się na łuki, jednostki mm — bez dodatkowych przełączników"],
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
-  ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia, który otwiera tylko właściciel po PIN-ie; stamtąd może go przywrócić albo usunąć na stałe"],
+  ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe"],
 ];
 
 const state = {
@@ -5709,9 +5713,8 @@ const state = {
   view: "projects", // projects | history (folder usuniętych)
   deleteTarget: null,
   purgeTarget: null,
-  historyUnlocked: false, // folder Historia otwarty PIN-em właściciela (tylko ta sesja)
-  historyPin: "", // PIN właściciela po odblokowaniu Historii (tylko pamięć sesji)
-  historyPinOpen: false,
+  historyLoaded: false, // Historia pobrana z bazy funkcją cnc_history_projects_open (bez PIN-u)
+  historyError: null, // null | "missing" (baza bez funkcji) | "error" (brak połączenia)
   checkedIds: new Set(), // zaznaczone projekty do działania na kilku naraz (tylko ta sesja)
   bulkDeleteTargets: null, // zaznaczone z listy głównej -> Historia (potwierdzenie)
   bulkPurgeTargets: null, // zaznaczone w Historii -> trwałe usunięcie (potwierdzenie + PIN)
@@ -5750,23 +5753,16 @@ function loadLocal() {
   try {
     const raw = window.localStorage.getItem(LS_PROJECTS);
     if (raw) state.projects = JSON.parse(raw).map(normalizeProject).filter(Boolean);
-    // Usunięte projekty ze wspólnej bazy nie zostają na urządzeniu:
-    // folder Historia pobiera się z bazy dopiero po PIN-ie właściciela.
-    // Wyjątek to jeszcze niewysłane usunięcie (pendingSync) — musi
-    // przetrwać zamknięcie strony, żeby wysłało się po połączeniu.
-    if (supabaseConfigured()) {
-      state.projects = state.projects.filter((p) => !p.deletedAt || p.pendingSync);
-      persistLocal();
-    }
+    // Historia otwiera się bez PIN-u, więc usunięte projekty zostają
+    // też w kopii lokalnej: zakładka pokazuje je od razu, a przy
+    // synchronizacji lista odświeża się z bazy. Przy wylogowaniu
+    // usunięte projekty znikają z urządzenia razem z kodem firmy.
     state.companyCode = window.localStorage.getItem(LS_CODE) || "";
   } catch { /* brak dostępu — strona działa w pamięci sesji */ }
 }
 function persistLocal() {
   try {
-    const toStore = supabaseConfigured()
-      ? state.projects.filter((p) => !p.deletedAt || p.pendingSync)
-      : state.projects;
-    window.localStorage.setItem(LS_PROJECTS, JSON.stringify(toStore));
+    window.localStorage.setItem(LS_PROJECTS, JSON.stringify(state.projects));
   } catch { /* np. pełna pamięć przy dużych obrazach — baza wspólna i tak trzyma projekty */ }
 }
 function normalizeProject(p) {
@@ -5904,19 +5900,18 @@ async function syncNow(manual) {
     const remote = rows.map((r) => normalizeProject(Object.assign({}, r.data, { id: r.id }))).filter(Boolean);
     const byId = new Map();
     // Zwykłe zapytanie zwraca tylko aktywne projekty (reguła cnc_select
-    // w bazie) — usunięte pobiera wyłącznie funkcja z PIN-em właściciela.
-    // Na starszej bazie bez tej reguły usunięte wiersze odrzucamy tutaj,
-    // dopóki folder Historia nie jest odblokowany.
-    for (const p of remote) {
-      if (!p.deletedAt || state.historyUnlocked) byId.set(p.id, p);
-    }
+    // w bazie) — usunięte pobiera osobno funkcja
+    // cnc_history_projects_open za samym kodem firmy, bez PIN-u.
+    // Na starszej bazie bez tej reguły usunięte wiersze też tu wpadają
+    // i po prostu pokazują się w Historii.
+    for (const p of remote) byId.set(p.id, p);
     // Łączenie z kopią lokalną. Niewysłana zmiana zawsze wygrywa.
     // Świeże usunięcie wygrywa też ze starą aktywną kopią pobraną
     // w trakcie usuwania (synchronizacja w tle co 20 s): bez tego
     // usunięty projekt wracał na listę, mimo że w bazie był już
     // w Historii. Nowsza kopia z bazy (np. przywrócenie na innym
-    // urządzeniu) wygrywa normalnie. Odblokowana Historia zostaje
-    // w pamięci do odświeżenia poniżej.
+    // urządzeniu) wygrywa normalnie. Usunięty projekt bez kopii
+    // w zwykłym zapytaniu zostaje do pobrania Historii poniżej.
     for (const local of state.projects) {
       const remoteCopy = byId.get(local.id);
       if (local.pendingSync) { byId.set(local.id, local); continue; }
@@ -5925,23 +5920,32 @@ async function syncNow(manual) {
         const freshDelete = local.deletedAt && !remoteCopy.deletedAt &&
           (local.updatedAt || 0) >= (remoteCopy.updatedAt || 0);
         if (localNewer || freshDelete) byId.set(local.id, local);
-      } else if (local.deletedAt && state.historyUnlocked) {
+      } else if (local.deletedAt) {
         byId.set(local.id, local);
       }
     }
     state.projects = [...byId.values()];
-    // Odblokowana Historia odświeża się z bazy przez funkcję z PIN-em,
-    // żeby widać było też usunięcia i przywrócenia z innych urządzeń.
-    if (state.historyUnlocked && state.historyPin) {
-      const hist = await fetchHistoryProjects(state.historyPin);
-      if (hist.status === "ok") {
-        const kept = state.projects.filter((p) => !p.deletedAt || p.pendingSync);
-        const merged = new Map(kept.map((p) => [p.id, p]));
-        for (const p of hist.projects) if (!merged.has(p.id)) merged.set(p.id, p);
-        state.projects = [...merged.values()];
-      } else if (hist.status === "pin") {
-        lockHistory();
-      }
+    // Historia odświeża się przy każdej synchronizacji, bez PIN-u,
+    // żeby zakładka otwierała się od razu z aktualną listą i było
+    // widać też usunięcia i przywrócenia z innych urządzeń.
+    const hist = await fetchHistoryProjectsOpen();
+    if (hist.status === "ok") {
+      state.historyLoaded = true;
+      state.historyError = null;
+      state.historyRemoteCount = hist.projects.length;
+      // Usunięte projekty bierzemy z bazy: lokalna kopia usuniętego
+      // projektu, którego w bazie już nie ma (usunięty na stałe albo
+      // przywrócony na innym urządzeniu), znika. Niewysłane usunięcie
+      // (pendingSync) zostaje i wygrywa z kopią z bazy.
+      const kept = state.projects.filter((p) => !p.deletedAt || p.pendingSync);
+      const merged = new Map(kept.map((p) => [p.id, p]));
+      for (const p of hist.projects) if (!merged.has(p.id)) merged.set(p.id, p);
+      state.projects = [...merged.values()];
+    } else {
+      // Brak funkcji w bazie albo brak połączenia: lokalna kopia
+      // Historii zostaje, a zakładka Historia pokazuje jasny
+      // komunikat, co się stało (state.historyError).
+      state.historyError = hist.status;
     }
     await fetchHistoryCount();
     sortProjects();
@@ -6023,43 +6027,43 @@ async function moveProjectsToHistory(list) {
   persistLocal(); renderSyncBar(); renderContent();
 }
 /**
- * Przywrócenie z Historii na listę główną. Przy wspólnej bazie robi to
- * funkcja cnc_restore_project po sprawdzeniu PIN-u właściciela —
- * zwykła aktualizacja usuniętego wiersza jest zablokowana regułami RLS,
- * więc kolega z kodem firmy nie przywróci projektu bez PIN-u.
+ * Przywrócenie z Historii na listę główną, bez PIN-u. Przy wspólnej
+ * bazie robi to funkcja cnc_restore_project_open za samym kodem
+ * firmy — zwykła aktualizacja usuniętego wiersza jest zablokowana
+ * regułami RLS, więc przywraca funkcja security definer w bazie.
+ * PIN właściciela jest potrzebny tylko do trwałego usuwania.
  */
 async function restoreProject(p) {
   state.selectedId = p.id;
-  if (supabaseConfigured() && state.companyCode && state.historyPin) {
-    let legacy = false;
+  if (supabaseConfigured() && state.companyCode) {
     try {
       if (p.pendingSync) await pushProject(p);
-      const res = await fetch(sbUrl("/rest/v1/rpc/cnc_restore_project"), {
+      const res = await fetch(sbUrl("/rest/v1/rpc/cnc_restore_project_open"), {
         method: "POST", headers: sbHeaders(),
-        body: JSON.stringify({ p_id: p.id, p_pin: state.historyPin }),
+        body: JSON.stringify({ p_id: p.id }),
       });
-      if (res.ok && (await res.json()) === true) {
-        const restored = Object.assign({}, p, { deletedAt: null, updatedAt: Date.now(), pendingSync: false });
-        const idx = state.projects.findIndex((x) => x.id === p.id);
-        if (idx >= 0) state.projects[idx] = restored; else state.projects.unshift(restored);
-        state.checkedIds.delete(p.id);
-        if (state.historyRemoteCount !== null) {
-          state.historyRemoteCount = Math.max(0, state.historyRemoteCount - 1);
-        }
-        state.view = "projects";
-        sortProjects();
-        state.sync.status = "ok"; state.sync.lastSync = Date.now();
-        persistLocal(); renderSyncBar(); renderContent();
-        return;
-      }
-      if (res.status === 404) legacy = true; // starsza baza bez cnc_restore_project
-      else throw new Error("Supabase " + res.status);
-    } catch {
-      if (!legacy) {
-        state.actionError = t("Nie udało się przywrócić projektu. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
+      if (res.status === 404) {
+        state.actionError = t("Baza nie ma jeszcze funkcji cnc_restore_project_open(), więc przywracanie z Historii nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.");
         renderContent();
         return;
       }
+      if (!res.ok || (await res.json()) !== true) throw new Error("Supabase " + res.status);
+      const restored = Object.assign({}, p, { deletedAt: null, updatedAt: Date.now(), pendingSync: false });
+      const idx = state.projects.findIndex((x) => x.id === p.id);
+      if (idx >= 0) state.projects[idx] = restored; else state.projects.unshift(restored);
+      state.checkedIds.delete(p.id);
+      if (state.historyRemoteCount !== null) {
+        state.historyRemoteCount = Math.max(0, state.historyRemoteCount - 1);
+      }
+      state.view = "projects";
+      sortProjects();
+      state.sync.status = "ok"; state.sync.lastSync = Date.now();
+      persistLocal(); renderSyncBar(); renderContent();
+      return;
+    } catch {
+      state.actionError = t("Nie udało się przywrócić projektu. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
+      renderContent();
+      return;
     }
   }
   state.view = "projects";
@@ -6068,7 +6072,7 @@ async function restoreProject(p) {
 }
 /**
  * Przywrócenie kilku zaznaczonych projektów z Historii jednym
- * kliknięciem. Zostaje w Historii, żeby właściciel mógł dalej
+ * kliknięciem, bez PIN-u. Zostaje w Historii, żeby można było dalej
  * porządkować folder; nieudane zostają zaznaczone.
  */
 async function restoreProjects(list) {
@@ -6076,39 +6080,33 @@ async function restoreProjects(list) {
   state.bulkBusy = true;
   renderContent();
   const failed = [];
-  if (supabaseConfigured() && state.companyCode && state.historyPin) {
+  let missingFn = false;
+  if (supabaseConfigured() && state.companyCode) {
     for (const p of list) {
-      let legacy = false, confirmed = false, restoredLocally = false;
+      let confirmed = false;
       try {
         if (p.pendingSync) await pushProject(p);
-        const res = await fetch(sbUrl("/rest/v1/rpc/cnc_restore_project"), {
+        const res = await fetch(sbUrl("/rest/v1/rpc/cnc_restore_project_open"), {
           method: "POST", headers: sbHeaders(),
-          body: JSON.stringify({ p_id: p.id, p_pin: state.historyPin }),
+          body: JSON.stringify({ p_id: p.id }),
         });
-        if (res.ok && (await res.json()) === true) confirmed = true;
-        else if (res.status === 404) legacy = true; // starsza baza bez cnc_restore_project
+        if (res.status === 404) missingFn = true;
+        else if (res.ok && (await res.json()) === true) confirmed = true;
         else throw new Error("Supabase " + res.status);
-      } catch { if (!legacy) failed.push(p); }
-      if (legacy) {
-        // Starsza baza: zwykła aktualizacja, jak przy pojedynczym przywracaniu.
-        const upd = Object.assign({}, p, { deletedAt: null, updatedAt: Date.now(), pendingSync: true });
-        const idx = state.projects.findIndex((x) => x.id === p.id);
-        if (idx >= 0) state.projects[idx] = upd; else state.projects.unshift(upd);
-        restoredLocally = true;
-        try { await pushProject(upd); confirmed = true; } catch { /* wyśle się przy synchronizacji */ }
-      } else if (confirmed) {
+      } catch { failed.push(p); }
+      if (confirmed) {
         const restored = Object.assign({}, p, { deletedAt: null, updatedAt: Date.now(), pendingSync: false });
         const idx = state.projects.findIndex((x) => x.id === p.id);
         if (idx >= 0) state.projects[idx] = restored; else state.projects.unshift(restored);
-        restoredLocally = true;
+        state.checkedIds.delete(p.id);
+        if (state.historyRemoteCount !== null) {
+          state.historyRemoteCount = Math.max(0, state.historyRemoteCount - 1);
+        }
       }
-      if (restoredLocally) state.checkedIds.delete(p.id);
-      if (confirmed && state.historyRemoteCount !== null) {
-        state.historyRemoteCount = Math.max(0, state.historyRemoteCount - 1);
-      }
+      if (missingFn) break;
     }
-    state.sync.status = failed.length ? "error" : "ok";
-    if (!failed.length) state.sync.lastSync = Date.now();
+    state.sync.status = failed.length || missingFn ? "error" : "ok";
+    if (!failed.length && !missingFn) state.sync.lastSync = Date.now();
   } else {
     for (const p of list) {
       const upd = Object.assign({}, p, {
@@ -6119,7 +6117,9 @@ async function restoreProjects(list) {
       state.checkedIds.delete(p.id);
     }
   }
-  if (failed.length) {
+  if (missingFn) {
+    state.actionError = t("Baza nie ma jeszcze funkcji cnc_restore_project_open(), więc przywracanie z Historii nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.");
+  } else if (failed.length) {
     state.actionError = t("Nie udało się przywrócić części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
   }
   state.bulkBusy = false;
@@ -6210,13 +6210,12 @@ async function purgeProject(p, pin) {
   persistLocal(); renderSyncBar(); renderContent();
   return "ok";
 }
-function historyLocked() {
-  return supabaseConfigured() && Boolean(state.companyCode) && !state.historyUnlocked;
-}
-function lockHistory() {
-  state.historyUnlocked = false;
-  state.historyPin = "";
-  state.historyPinOpen = false;
+function resetHistoryState() {
+  // Wylogowanie: usunięte projekty znikają z urządzenia razem
+  // z kodem firmy (niewysłane usunięcie zostaje, żeby wysłało się
+  // po ponownym zalogowaniu).
+  state.historyLoaded = false;
+  state.historyError = null;
   state.checkedIds.clear();
   state.bulkDeleteTargets = null;
   state.bulkPurgeTargets = null;
@@ -6225,44 +6224,23 @@ function lockHistory() {
   persistLocal();
 }
 /**
- * Pobranie folderu Historia z bazy. Usunięte projekty zwraca tylko
- * funkcja cnc_history_projects po sprawdzeniu kodu firmy i PIN-u
- * właściciela — reguła cnc_select nie wydaje ich zwykłemu zapytaniu,
- * a PIN-u nie ma w kodzie strony, więc kolega z samym kodem firmy
- * nie dostanie usuniętych rysunków. Zwraca {status:"ok",projects} |
- * {status:"pin"} (zły PIN) | {status:"error"} (brak połączenia).
+ * Pobranie folderu Historia z bazy bez PIN-u: usunięte projekty
+ * zwraca funkcja cnc_history_projects_open po sprawdzeniu samego
+ * kodu firmy (reguła cnc_select nie wydaje ich zwykłemu zapytaniu).
+ * PIN właściciela jest potrzebny tylko do trwałego usuwania. Zwraca
+ * {status:"ok",projects} | {status:"missing"} (baza bez funkcji,
+ * SQL jeszcze niewykonany) | {status:"error"} (brak połączenia
+ * albo kod firmy nie pasuje do bazy).
  */
-async function fetchHistoryProjects(pin) {
+async function fetchHistoryProjectsOpen() {
   try {
-    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_history_projects"), {
-      method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_pin: pin }),
+    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_history_projects_open"), {
+      method: "POST", headers: sbHeaders(), body: "{}",
     });
-    if (res.ok) {
-      const rows = await res.json();
-      if (!Array.isArray(rows)) return { status: "pin" };
-      return {
-        status: "ok",
-        projects: rows
-          .map((r) => normalizeProject(Object.assign({}, r.data, { id: r.id })))
-          .filter((p) => p && p.deletedAt),
-      };
-    }
-    if (res.status !== 404) return { status: "error" };
-    // Starsza baza bez cnc_history_projects (nowy SQL jeszcze
-    // niewykonany): PIN sprawdza funkcja trwałego usuwania wywołana
-    // dla nieistniejącego projektu, a usunięte wiersze bierze zwykłe
-    // zapytanie, które na takiej bazie jeszcze je zwraca.
-    const legacyCheck = await fetch(sbUrl("/rest/v1/rpc/cnc_purge_project"), {
-      method: "POST", headers: sbHeaders(),
-      body: JSON.stringify({ p_id: "__history_unlock_check__", p_pin: pin }),
-    });
-    if (!legacyCheck.ok) return { status: "error" };
-    if ((await legacyCheck.json()) !== true) return { status: "pin" };
-    const rowsRes = await sbFetch(
-      "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode),
-      { headers: sbHeaders() },
-    );
-    const rows = await rowsRes.json();
+    if (res.status === 404) return { status: "missing" };
+    if (!res.ok) return { status: "error" };
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return { status: "error" };
     return {
       status: "ok",
       projects: rows
@@ -6276,10 +6254,10 @@ async function fetchHistoryProjects(pin) {
 /**
  * Liczba projektów w Historii prosto z bazy — sama liczba, bez
  * rysunków, za samym kodem firmy, więc zakładka Historia pokazuje
- * ją także przed wpisaniem PIN-u. Starsza baza bez funkcji
- * cnc_history_count (SQL jeszcze niewykonany) zwraca 404 i licznik
- * zostaje nieznany — zakładka pokazuje wtedy PIN jak dotąd,
- * a liczbę widać po odblokowaniu Historii.
+ * ją od razu, jeszcze zanim pobierze się lista usuniętych
+ * projektów. Starsza baza bez funkcji cnc_history_count (SQL
+ * jeszcze niewykonany) zwraca 404 i licznik zostaje nieznany —
+ * zakładka pokazuje wtedy liczbę z lokalnej kopii Historii.
  */
 async function fetchHistoryCount() {
   if (!supabaseConfigured() || !state.companyCode) return;
@@ -6293,12 +6271,12 @@ async function fetchHistoryCount() {
     }
   } catch { /* brak połączenia — licznik odświeży następna synchronizacja */ }
 }
-/** Napis na zakładce Historia: liczba projektów albo PIN, gdy baza jej nie podaje. */
+/** Napis na zakładce Historia: liczba usuniętych projektów. */
 function historyTabLabel() {
-  if (!historyLocked()) return String(state.projects.filter((p) => p.deletedAt).length);
-  if (state.historyRemoteCount === null) return "PIN";
+  const local = state.projects.filter((p) => p.deletedAt).length;
+  if (state.historyLoaded || state.historyRemoteCount === null) return String(local);
   const pending = state.projects.filter((p) => p.deletedAt && p.pendingSync).length;
-  return String(state.historyRemoteCount + pending);
+  return String(Math.max(local, state.historyRemoteCount + pending));
 }
 function pendingCount() {
   return state.projects.filter((p) => p.pendingSync).length;
@@ -6596,7 +6574,7 @@ function renderSyncBar() {
   if (logout) logout.onclick = () => {
     state.companyCode = "";
     state.historyRemoteCount = null;
-    lockHistory();
+    resetHistoryState();
     state.view = "projects";
     try { window.localStorage.removeItem(LS_CODE); } catch {}
     renderSyncBar(); renderContent(); renderModal();
@@ -6609,10 +6587,11 @@ const SETUP_SQL = [
   "-- CNC Dxf Firma: wspólna baza projektów.",
   "-- Zamień WSZYSTKIE wystąpienia ZMIEN-TEN-KOD-FIRMY na długi,",
   "-- wspólny kod firmy (np. cnc-firma-7f3k9x2q), a ZMIEN-TEN-PIN",
-  "-- na PIN właściciela do folderu Historia i trwałego usuwania",
+  "-- na PIN właściciela tylko do trwałego usuwania z Historii",
   "-- (PIN zna tylko właściciel, nie zespół) i kliknij Run.",
   "-- SQL można wykonać jeszcze raz na działającej bazie: projekty",
-  "-- zostają, a folder Historia i trwałe usuwanie zaczną wymagać PIN-u.",
+  "-- zostają, Historia otworzy się bez PIN-u, a trwałe usuwanie",
+  "-- będzie wymagać PIN-u właściciela.",
   "create table if not exists public.projects (",
   "  id text primary key,",
   "  company_code text not null,",
@@ -6638,8 +6617,9 @@ const SETUP_SQL = [
   "  with check (company_code = 'ZMIEN-TEN-KOD-FIRMY');",
   "-- Usunięte projekty (folder Historia) nie wychodzą zwykłym",
   "-- zapytaniem ani zwykłą aktualizacją: cnc_select i cnc_update",
-  "-- widzą tylko aktywne projekty. Historię zwraca, przywraca",
-  "-- i usuwa na stałe tylko funkcja z PIN-em właściciela poniżej.",
+  "-- widzą tylko aktywne projekty. Historię zwraca i przywraca",
+  "-- funkcja za samym kodem firmy, bez PIN-u, a na stałe usuwa",
+  "-- tylko funkcja z PIN-em właściciela poniżej.",
   "-- Brak polityki DELETE: nikt nie usuwa wierszy bezpośrednio.",
   "grant select, insert, update on public.projects to anon;",
   "revoke delete on public.projects from anon;",
@@ -6649,7 +6629,7 @@ const SETUP_SQL = [
   "$$;",
   "grant execute on function public.cnc_check_code() to anon;",
   "-- Liczba projektów w Historii na zakładce: sama liczba, bez",
-  "-- rysunków, za samym kodem firmy — widać ją też przed PIN-em.",
+  "-- rysunków, za samym kodem firmy.",
   "create or replace function public.cnc_history_count()",
   "returns integer language sql security definer set search_path = public as $$",
   "  select case when coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') = 'ZMIEN-TEN-KOD-FIRMY'",
@@ -6659,13 +6639,12 @@ const SETUP_SQL = [
   "    else null end",
   "$$;",
   "grant execute on function public.cnc_history_count() to anon;",
-  "-- Folder Historia: usunięte projekty tylko za PIN-em właściciela.",
-  "create or replace function public.cnc_history_projects(p_pin text)",
+  "-- Folder Historia bez PIN-u: usunięte projekty za samym kodem firmy.",
+  "create or replace function public.cnc_history_projects_open()",
   "returns jsonb language plpgsql security definer set search_path = public as $$",
   "declare result jsonb;",
   "begin",
-  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY'",
-  "     or p_pin <> 'ZMIEN-TEN-PIN' then",
+  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY' then",
   "    perform pg_sleep(1);",
   "    return null;",
   "  end if;",
@@ -6677,23 +6656,29 @@ const SETUP_SQL = [
   "  return result;",
   "end;",
   "$$;",
-  "grant execute on function public.cnc_history_projects(text) to anon;",
-  "create or replace function public.cnc_restore_project(p_id text, p_pin text)",
+  "grant execute on function public.cnc_history_projects_open() to anon;",
+  "-- Przywracanie z Historii bez PIN-u, za samym kodem firmy.",
+  "create or replace function public.cnc_restore_project_open(p_id text)",
   "returns boolean language plpgsql security definer set search_path = public as $$",
   "begin",
-  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY'",
-  "     or p_pin <> 'ZMIEN-TEN-PIN' then",
+  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY' then",
   "    perform pg_sleep(1);",
   "    return false;",
   "  end if;",
   "  update public.projects",
-  "     set data = jsonb_set(data, '{deletedAt}', 'null'::jsonb), updated_at = now()",
+  "     set data = jsonb_set(jsonb_set(data, '{deletedAt}', 'null'::jsonb),",
+  "                          '{updatedAt}', to_jsonb(floor(extract(epoch from now()) * 1000)::bigint)),",
+  "         updated_at = now()",
   "   where id = p_id and company_code = 'ZMIEN-TEN-KOD-FIRMY'",
   "     and (data ->> 'deletedAt') is not null;",
   "  return true;",
   "end;",
   "$$;",
-  "grant execute on function public.cnc_restore_project(text, text) to anon;",
+  "grant execute on function public.cnc_restore_project_open(text) to anon;",
+  "-- Stare funkcje Historii za PIN-em już nie są potrzebne.",
+  "drop function if exists public.cnc_history_projects(text);",
+  "drop function if exists public.cnc_restore_project(text, text);",
+  "-- Trwałe usuwanie z Historii: tylko tu jest potrzebny PIN właściciela.",
   "create or replace function public.cnc_purge_project(p_id text, p_pin text)",
   "returns boolean language plpgsql security definer set search_path = public as $$",
   "begin",
@@ -6716,7 +6701,6 @@ function renderContent() {
   errBox.innerHTML = state.actionError ? '<p class="alert">' + esc(state.actionError) + "</p>" : "";
   const root = $("#content");
   if (supabaseConfigured() && !state.companyCode) { root.innerHTML = ""; return; }
-  if (state.view === "history" && historyLocked()) state.view = "projects";
   if (state.projects.length === 0 && (!supabaseConfigured() || state.historyRemoteCount === 0)) {
     root.innerHTML = '<div class="empty-card card-shadow"><h2>' + esc(t("Brak projektów")) + "</h2><p>" +
       esc(t("Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia albo zapisz wpis ręczny z wymiarami i uwagami.")) +
@@ -6743,6 +6727,11 @@ function renderContent() {
     esc(t("Projekty")) + '<span class="count">' + activeCount + "</span></button>" +
     '<button type="button" data-action="view-history" aria-pressed="' + inHistory + '">' +
     esc(t("Historia")) + '<span class="count">' + historyTabLabel() + "</span></button></div>" +
+    (inHistory && state.historyError
+      ? '<p class="alert alert-amber" style="margin:0 0 .5rem">' + esc(t(state.historyError === "missing"
+          ? "Baza nie ma jeszcze funkcji cnc_history_projects_open(), więc Historia może nie pokazywać wszystkich usuniętych projektów. Właściciel musi wykonać w Supabase SQL z tą funkcją."
+          : "Nie udało się pobrać Historii z bazy. Sprawdź połączenie i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.")) + "</p>"
+      : "") +
     '<input class="input" id="search" aria-label="' + esc(t("Szukaj projektu")) + '" value="' + esc(state.search) +
     '" placeholder="' + esc(t("Szukaj po nazwie, wymiarach, grubości…")) + '">' +
     (filtered.length > 0
@@ -6768,9 +6757,11 @@ function renderContent() {
   if (filtered.length === 0) {
     const emptyMsg = state.search.trim()
       ? t("Nic tu nie ma dla tego wyszukiwania.")
-      : inHistory
-        ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Folder otwiera tylko właściciel po wpisaniu PIN-u; stamtąd może je przywrócić albo usunąć na stałe.")
-        : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
+      : inHistory && supabaseConfigured() && state.companyCode && !state.historyLoaded && !state.historyError
+        ? t("Wczytuję historię…")
+        : inHistory
+          ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.")
+          : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
     s += '<p class="dim small" style="text-align:center;padding:2rem 0;line-height:1.55">' + esc(emptyMsg) + "</p>";
   }
   for (const p of filtered) {
@@ -7027,32 +7018,30 @@ async function handleAction(action, id, selected) {
   state.actionError = null;
   const byId = id ? state.projects.find((p) => p.id === id) : null;
   if (action === "new") { openForm(null); return; }
-  if (action === "select" && byId && !(byId.deletedAt && historyLocked())) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
+  if (action === "select" && byId) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
   if (action === "view-projects" || action === "view-history") {
-    if (action === "view-history" && historyLocked()) {
-      state.historyPinOpen = true;
-      renderModal();
-      return;
-    }
+    // Historia otwiera się od razu, bez PIN-u; w tle odświeżamy
+    // listę usuniętych projektów z bazy.
     state.view = action === "view-history" ? "history" : "projects";
     state.search = "";
     state.checkedIds.clear();
     renderContent();
+    if (action === "view-history") syncNow(false);
     return;
   }
   if (action === "delete" && byId) { state.deleteTarget = byId; renderModal(); return; }
-  if (action === "restore" && byId && !historyLocked()) { await restoreProject(byId); return; }
-  if (action === "purge" && byId && !historyLocked()) { state.purgeTarget = byId; renderModal(); return; }
+  if (action === "restore" && byId) { await restoreProject(byId); return; }
+  if (action === "purge" && byId) { state.purgeTarget = byId; renderModal(); return; }
   if (action === "bulk-delete" || action === "bulk-restore" || action === "bulk-purge") {
     const targets = viewProjects().filter((p) => state.checkedIds.has(p.id));
     if (!targets.length || state.bulkBusy) return;
     if (action === "bulk-delete" && state.view === "projects") {
       state.bulkDeleteTargets = targets; renderModal(); return;
     }
-    if (action === "bulk-restore" && state.view === "history" && !historyLocked()) {
+    if (action === "bulk-restore" && state.view === "history") {
       await restoreProjects(targets); return;
     }
-    if (action === "bulk-purge" && state.view === "history" && !historyLocked()) {
+    if (action === "bulk-purge" && state.view === "history") {
       state.bulkPurgeTargets = targets; renderModal(); return;
     }
     return;
@@ -7913,7 +7902,7 @@ function renderModal() {
       esc(t("Przenieść projekt „{name}” do historii?", { name: p.name })) + "</h2>" +
       '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Projekt zniknie z listy głównej i trafi do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.")) + "</p>" +
+      esc(t("Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="button" class="btn" id="delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
@@ -7937,7 +7926,7 @@ function renderModal() {
       '<ul class="bulk-names">' + targets.map((p) =>
         "<li>" + esc(p.name) + ' <span class="mono tiny dim">' + esc(dimsText(p)) + "</span></li>").join("") + "</ul>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Folder Historia otwiera tylko właściciel po wpisaniu PIN-u.")) + "</p>" +
+      esc(t("Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="bulk-delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="button" class="btn" id="bulk-delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
@@ -8048,56 +8037,6 @@ function renderModal() {
     };
     return;
   }
-  if (state.historyPinOpen) {
-    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
-      esc(t("Historia")) + '" id="history-pin-back">' +
-      '<form class="modal small" id="history-pin-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
-      esc(t("Historia")) + "</h2>" +
-      '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Folder Historia jest zabezpieczony PIN-em właściciela. Wpisz PIN, żeby zobaczyć usunięte projekty.")) + "</p>" +
-      '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input masked" id="history-pin" name="cnc-owner-pin-history" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
-      esc(t("PIN właściciela")) + '"></label>' +
-      '<p class="small" id="history-pin-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
-      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
-      '<button type="button" class="btn btn-ghost" id="history-pin-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
-      '<button type="submit" class="btn btn-primary" id="history-pin-submit" style="flex:1">' +
-      esc(t("Otwórz historię")) + "</button></div></form></div>";
-    $("#history-pin").value = ""; $("#history-pin").focus();
-    $("#history-pin-cancel").onclick = () => { state.historyPinOpen = false; renderModal(); };
-    $("#history-pin-back").onclick = (e) => { if (e.target.id === "history-pin-back") { state.historyPinOpen = false; renderModal(); } };
-    $("#history-pin-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const pin = $("#history-pin").value.trim();
-      const err = $("#history-pin-error"), submit = $("#history-pin-submit");
-      if (!pin) { err.textContent = t("Wpisz PIN."); $("#history-pin").focus(); return; }
-      submit.disabled = true; submit.textContent = t("Sprawdzam…"); err.textContent = "";
-      const result = await fetchHistoryProjects(pin);
-      if (result.status === "ok") {
-        const kept = state.projects.filter((p) => !p.deletedAt || p.pendingSync);
-        const byId = new Map(kept.map((p) => [p.id, p]));
-        for (const p of result.projects) if (!byId.has(p.id)) byId.set(p.id, p);
-        state.projects = [...byId.values()];
-        sortProjects();
-        state.historyUnlocked = true;
-        state.historyPin = pin;
-        state.historyRemoteCount = result.projects.length;
-        state.historyPinOpen = false;
-        state.view = "history";
-        state.search = "";
-        persistLocal();
-        renderModal(); renderContent();
-        return;
-      }
-      err.textContent = result.status === "pin"
-        ? t("Zły PIN. Spróbuj ponownie.")
-        : t("Nie udało się sprawdzić PIN-u. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
-      submit.disabled = false; submit.textContent = t("Otwórz historię");
-      $("#history-pin").value = "";
-      $("#history-pin").focus();
-    };
-    return;
-  }
   if (state.form) {
     const f = state.form;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
@@ -8169,7 +8108,6 @@ document.addEventListener("keydown", (e) => {
   else if (state.bulkDeleteTargets) { state.bulkDeleteTargets = null; renderModal(); }
   else if (state.purgeTarget) { state.purgeTarget = null; renderModal(); }
   else if (state.bulkPurgeTargets) { state.bulkPurgeTargets = null; renderModal(); }
-  else if (state.historyPinOpen) { state.historyPinOpen = false; renderModal(); }
   else if (state.form) { state.form = null; renderModal(); }
 });
 loadLocal();

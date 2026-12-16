@@ -164,6 +164,10 @@ textarea.input{resize:vertical}
   border:1px dashed var(--border);background:var(--canvas);padding:1rem;text-align:center;font-size:.9rem;color:var(--dim)}
 .notes{margin-top:.75rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);
   padding:.75rem;font-size:.9rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word}
+.notes .notes-meta{display:block;margin-top:.5rem;font-size:.78rem;color:var(--dim);white-space:normal}
+.notes .notes-original{display:block;margin-top:.2rem;font-size:.85rem;color:var(--dim)}
+.mpr-warning{margin:.75rem 0 0;border:1px solid var(--red);border-radius:var(--radius);
+  padding:.55rem .8rem;color:var(--red);font-weight:700;font-size:.92rem;line-height:1.4}
 .repair{border-radius:var(--radius);border:1px solid var(--green);padding:.6rem .8rem;font-size:.9rem;margin-top:.75rem}
 .repair.blocked{border-color:var(--amber)}
 .repair p{margin:.25rem 0}
@@ -1168,7 +1172,7 @@ const DEFAULT_PARAMS = {
     width: 640,
     radius: 866,
     archMode: "half",
-    pairWidth: 1268,
+    pairWidth: 1280, // zawsze 2 x szerokość skrzydła (640); pola pary już nie ma
     mirrored: false,
     frameSide: 100,
     frameTop: 100,
@@ -1182,6 +1186,11 @@ const DEFAULT_PARAMS = {
  * do wycinania (decyzja Krzysztofa z 2026-12-16); rysunek skrzydła
  * to same kontury ramy. Brakujące pola opcjonalne dostają wartości
  * domyślne, brak wymiarów albo ramy zwraca null.
+ * Szerokości pary już się nie wpisuje (decyzja z 2026-12-16):
+ * odnosimy się zawsze do rozmiaru połowy, więc para to 2 x
+ * szerokość skrzydła i środek łuku wypada na krawędzi skrzydła.
+ * Starsze projekty z zapisanym pairWidth rysują się jak dotąd,
+ * dopóki ktoś nie zmieni szerokości w edycji.
  */
 function parseLeafParams(json) {
     if (!json)
@@ -1203,7 +1212,7 @@ function parseLeafParams(json) {
             archMode: raw.archMode === "full" || raw.archMode === "none"
                 ? raw.archMode
                 : "half",
-            pairWidth: num(raw.pairWidth) ? raw.pairWidth : DEFAULT_PARAMS.pairWidth,
+            pairWidth: num(raw.pairWidth) ? raw.pairWidth : raw.width * 2,
             mirrored: raw.mirrored === true,
             frameSide: raw.frameSide,
             frameTop: raw.frameTop,
@@ -1315,16 +1324,18 @@ function generateLeaf(p) {
         cy = W / 2;
     }
     else {
-        if (!(p.pairWidth > 0))
-            return { error: "Dla połowy łuku podaj szerokość całej pary." };
-        cy = p.pairWidth / 2;
+        // Połowa łuku pary: para to 2 x szerokość skrzydła, więc
+        // środek łuku jest na krawędzi skrzydła (cy = W, lustro: 0).
+        // Zapisane pairWidth starszych projektów zostaje bez zmian.
+        const pairWidth = p.pairWidth > 0 ? p.pairWidth : 2 * W;
+        cy = pairWidth / 2;
         if (p.mirrored)
             cy = W - cy;
     }
     const maxDistOuter = Math.max(Math.abs(0 - cy), Math.abs(W - cy));
     if (maxDistOuter >= R)
         return {
-            error: "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo sprawdź szerokość pary.",
+            error: "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo zmniejsz szerokość.",
         };
     const R2 = R - p.frameTop;
     const maxDistInner = Math.max(Math.abs(yA - cy), Math.abs(yB - cy));
@@ -4790,9 +4801,10 @@ function tracedPolygonsToEntities(result, targetWidthMm, targetHeightMm) {
 // Języki interfejsu: angielski (domyślny), polski i mołdawski
 // (rumuński mołdawski, alfabet łaciński). Kluczem słownika jest polski
 // napis źródłowy (styl gettext); brak wpisu zostawia polski tekst.
-// Nazwy projektów i notatki użytkownika nie są tłumaczone, a pliki dla
-// woodWOP dalej powstają po angielsku, bez polskich znaków, niezależnie
-// od języka interfejsu.
+// Nazwy projektów nie są tłumaczone, a pliki dla woodWOP dalej
+// powstają po angielsku, bez polskich znaków, niezależnie od języka
+// interfejsu. Uwagi przy projektach tłumaczą się automatycznie na
+// język interfejsu (patrz maybeTranslateNotes w części firmowej).
 const LANG_OPTIONS = [
     { lang: "pl", label: "Polski" },
     { lang: "en", label: "English" },
@@ -4953,7 +4965,6 @@ const EN = {
     "Pełny łuk": "Full arch",
     "Bez łuku (prostokąt)": "No arch (rectangle)",
     "Promień R (mm)": "Radius R (mm)",
-    "Szerokość pary (mm)": "Pair width (mm)",
     "Rama boczna (mm)": "Side frame (mm)",
     "Rama górna (mm)": "Top frame (mm)",
     "Rama dolna (mm)": "Bottom frame (mm)",
@@ -5019,8 +5030,7 @@ const EN = {
     "Rama górna i dolna są za szerokie — nie zostaje miejsca na otwór.": "The top and bottom frames are too wide — no room is left for the opening.",
     "Podaj promień łuku większy od zera.": "Enter an arch radius greater than zero.",
     "Promień musi być większy niż rama górna.": "The radius must be greater than the top frame.",
-    "Dla połowy łuku podaj szerokość całej pary.": "For half an arch, enter the width of the whole pair.",
-    "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo sprawdź szerokość pary.": "The radius is too small for this width — the arch does not reach the leaf edge. Increase the radius or check the pair width.",
+    "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo zmniejsz szerokość.": "The radius is too small for this width — the arch does not reach the leaf edge. Increase the radius or reduce the width.",
     "Promień wewnętrzny (promień minus rama górna) jest za mały na szerokość otworu. Zwiększ promień albo zmniejsz ramę górną.": "The inner radius (radius minus top frame) is too small for the opening width. Increase the radius or reduce the top frame.",
     "Łuk schodzi poniżej dołu skrzydła — sprawdź promień i wysokość.": "The arch drops below the bottom of the leaf — check the radius and height.",
     "Łuk otworu schodzi poniżej ramy dolnej — sprawdź wymiary.": "The opening arch drops below the bottom frame — check the dimensions.",
@@ -5266,7 +5276,6 @@ const MD = {
     "Pełny łuk": "Arc complet",
     "Bez łuku (prostokąt)": "Fără arc (dreptunghi)",
     "Promień R (mm)": "Rază R (mm)",
-    "Szerokość pary (mm)": "Lățimea perechii (mm)",
     "Rama boczna (mm)": "Ramă laterală (mm)",
     "Rama górna (mm)": "Ramă de sus (mm)",
     "Rama dolna (mm)": "Ramă de jos (mm)",
@@ -5330,8 +5339,7 @@ const MD = {
     "Rama górna i dolna są za szerokie — nie zostaje miejsca na otwór.": "Ramele de sus și de jos sunt prea late — nu mai rămâne loc pentru deschidere.",
     "Podaj promień łuku większy od zera.": "Introdu o rază a arcului mai mare decât zero.",
     "Promień musi być większy niż rama górna.": "Raza trebuie să fie mai mare decât rama de sus.",
-    "Dla połowy łuku podaj szerokość całej pary.": "Pentru jumătate de arc, introdu lățimea întregii perechi.",
-    "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo sprawdź szerokość pary.": "Raza e prea mică pentru această lățime — arcul nu ajunge la marginea canatului. Mărește raza sau verifică lățimea perechii.",
+    "Promień jest za mały na tę szerokość — łuk nie sięga krawędzi skrzydła. Zwiększ promień albo zmniejsz szerokość.": "Raza e prea mică pentru această lățime — arcul nu ajunge la marginea canatului. Mărește raza sau micșorează lățimea.",
     "Promień wewnętrzny (promień minus rama górna) jest za mały na szerokość otworu. Zwiększ promień albo zmniejsz ramę górną.": "Raza interioară (raza minus rama de sus) e prea mică pentru lățimea deschiderii. Mărește raza sau micșorează rama de sus.",
     "Łuk schodzi poniżej dołu skrzydła — sprawdź promień i wysokość.": "Arcul coboară sub partea de jos a canatului — verifică raza și înălțimea.",
     "Łuk otworu schodzi poniżej ramy dolnej — sprawdź wymiary.": "Arcul deschiderii coboară sub rama de jos — verifică dimensiunile.",
@@ -5583,6 +5591,15 @@ const EXTRA_EN = {
     "Could not restore some of the projects. Check the database connection and try again; if the error keeps coming back, tell the owner.",
   "Nie udało się usunąć na stałe części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Could not delete some of the projects permanently. Check the database connection and try again; if the error keeps coming back, tell the owner.",
+  "ZAWSZE SPRAWDŹ PROGRAM W WOODWOP PRZED CIĘCIEM":
+    "ALWAYS CHECK THE PROGRAM IN WOODWOP BEFORE CUTTING",
+  "Tłumaczenie automatyczne": "Automatic translation",
+  "Tłumaczę uwagę…": "Translating the note…",
+  "Uwaga przetłumaczy się sama na język każdej osoby z zespołu.":
+    "The note is translated automatically into each team member's language.",
+  "Uwagi w języku każdej osoby": "Notes in everyone's language",
+  "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem":
+    "a project note is translated automatically into Polish, English or Moldovan — the original stays below the translation",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -5672,6 +5689,15 @@ const EXTRA_MD = {
     "Nu s-a putut restabili o parte din proiecte. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
   "Nie udało się usunąć na stałe części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Nu s-a putut șterge definitiv o parte din proiecte. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
+  "ZAWSZE SPRAWDŹ PROGRAM W WOODWOP PRZED CIĘCIEM":
+    "VERIFICAȚI ÎNTOTDEAUNA PROGRAMUL ÎN WOODWOP ÎNAINTE DE TĂIERE",
+  "Tłumaczenie automatyczne": "Traducere automată",
+  "Tłumaczę uwagę…": "Se traduce nota…",
+  "Uwaga przetłumaczy się sama na język każdej osoby z zespołu.":
+    "Nota se traduce automat în limba fiecărui membru al echipei.",
+  "Uwagi w języku każdej osoby": "Note în limba fiecăruia",
+  "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem":
+    "nota proiectului se traduce automat în poloneză, engleză sau moldovenească — originalul rămâne sub traducere",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -5697,6 +5723,7 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
+  ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
 const state = {
@@ -5767,12 +5794,22 @@ function persistLocal() {
     window.localStorage.setItem(LS_PROJECTS, JSON.stringify(state.projects));
   } catch { /* np. pełna pamięć przy dużych obrazach — baza wspólna i tak trzyma projekty */ }
 }
+function normalizeNotesTranslations(v) {
+  if (!v || typeof v !== "object") return {};
+  const out = {};
+  for (const lang of ["pl", "en", "md"]) {
+    if (typeof v[lang] === "string" && v[lang]) out[lang] = v[lang];
+  }
+  return out;
+}
 function normalizeProject(p) {
   if (!p || typeof p !== "object" || !p.id || !p.name || !KIND_LABEL[p.kind]) return null;
   return {
     id: String(p.id), name: String(p.name), kind: p.kind,
     widthMm: p.widthMm ?? null, heightMm: p.heightMm ?? null, radiusMm: p.radiusMm ?? null,
     thicknessMm: p.thicknessMm ?? null, notes: p.notes || "",
+    notesLang: ["pl", "en", "md"].includes(p.notesLang) ? p.notesLang : null,
+    notesTranslations: normalizeNotesTranslations(p.notesTranslations),
     dxfName: p.dxfName ?? null, dxfContent: p.dxfContent ?? null,
     paramsJson: p.paramsJson ?? null,
     imageName: p.imageName ?? null, imageDataUrl: p.imageDataUrl ?? null,
@@ -6503,6 +6540,7 @@ function filteredProjects() {
   if (!q) return base;
   return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
+    Object.values(p.notesTranslations || {}).some((v) => v.toLowerCase().includes(q)) ||
     dimsText(p).toLowerCase().includes(q));
 }
 function thicknessValue(p) {
@@ -6766,6 +6804,199 @@ const SETUP_SQL = [
   "$$;",
   "grant execute on function public.cnc_purge_project_open(text) to anon;",
 ].join("\n");
+// --- Czerwone ostrzeżenie pod przyciskiem Pobierz .mpr ---
+function mprWarningHtml() {
+  return '<p class="mpr-warning" role="note">' +
+    esc(t("ZAWSZE SPRAWDŹ PROGRAM W WOODWOP PRZED CIĘCIEM")) + "</p>";
+}
+
+// --- Automatyczne tłumaczenie uwag do projektów (PL/EN/MD) ---
+// Uwaga napisana w jednym języku pokazuje się każdej osobie
+// w języku jej interfejsu; oryginał zostaje pod tłumaczeniem.
+// Tłumaczy darmowe MyMemory API bez klucza, a wynik zapisuje się
+// w projekcie (notesTranslations), więc kolejna osoba nie woła
+// API jeszcze raz. Przy błędzie albo wyczerpanym darmowym limicie
+// zostaje sam oryginał — strona działa jak dotąd.
+const NOTES_API_LANG = { pl: "pl", en: "en", md: "ro" };
+const NOTES_LANG_WORDS = {
+  pl: new Set(("i w na do z ze nie się sie jest są sa trzeba proszę prosze sprawdź sprawdz " +
+    "przed po dla od przy bez tylko jeszcze już juz ten ta to te skrzydło skrzydlo drzwi " +
+    "materiał materialu grubość grubosc szerokość szerokosc wysokość wysokosc łuk luk " +
+    "cięcie ciecie gotowe zrobione uwaga rama ramy lewa prawa góra gora dół dol bok " +
+    "środek srodek lustro drugie pierwsze nowe stare większe wieksze mniejsze cała cala " +
+    "połowa polowa").split(" ")),
+  en: new Set(("the and for with without check before after cutting cut frame door leaf " +
+    "width height thickness material note please done ready this that is are not only " +
+    "from top bottom side left right mirrored mirror arch radius first second new old " +
+    "bigger smaller whole half in on at to of").split(" ")),
+  md: new Set(("și si în in la de cu fără fara verifică verifica înainte inainte după dupa " +
+    "tăiere taiere cadru rama ușă usa canat lățime latime înălțime inaltime grosime " +
+    "material notă nota rog gata făcut facut trebuie pentru din pe nu este sunt sus jos " +
+    "stânga stanga dreapta arc rază raza primul doilea nou vechi mai mare mic întreg " +
+    "intreg jumătate jumatate oglindă oglinda partea mijloc").split(" ")),
+};
+/**
+ * Język uwagi zgadnięty z tekstu (polskie i rumuńskie znaki oraz
+ * typowe słowa zespołu). Zwraca "pl" | "en" | "md" albo null, gdy
+ * nie ma pewności — wtedy decyduje notesLang zapisany przy
+ * projekcie, a bez niego API dostaje Autodetect.
+ */
+function detectNotesLang(text) {
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  const scores = { pl: 0, en: 0, md: 0 };
+  for (const ch of lower) {
+    if ("ąćęłńśźż".includes(ch)) scores.pl += 3;
+    else if ("ăâîșşțţ".includes(ch)) scores.md += 3;
+    else if (ch === "ó") scores.pl += 2;
+  }
+  const words = lower.match(/[a-zà-žā-ſ]+/g) || [];
+  for (const w of words) {
+    for (const lang of ["pl", "en", "md"]) {
+      if (NOTES_LANG_WORDS[lang].has(w)) scores[lang] += w.length > 2 ? 2 : 1;
+    }
+  }
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  if (!sorted[0] || sorted[0][1] < 2 || sorted[0][1] === sorted[1][1]) return null;
+  return sorted[0][0];
+}
+function notesSourceLang(p) {
+  return detectNotesLang(p.notes) || p.notesLang || null;
+}
+function notesNeedsTranslation(text) {
+  return Boolean(text) && (text.match(/[a-zà-žā-ſ]/gi) || []).length >= 3;
+}
+const notesTranslationInFlight = new Set();
+const notesTranslationFails = new Map(); // klucz -> czas ostatniej porażki
+function notesTranslationKey(p, target) {
+  let hash = 0;
+  for (let i = 0; i < p.notes.length; i++) hash = ((hash << 5) - hash + p.notes.charCodeAt(i)) | 0;
+  return p.id + ":" + target + ":" + hash;
+}
+function notesTranslationFailedRecently(p, target) {
+  const at = notesTranslationFails.get(notesTranslationKey(p, target));
+  return Boolean(at) && Date.now() - at < 5 * 60 * 1000;
+}
+/** Uwaga w szczegółach projektu: tłumaczenie + oryginał pod spodem. */
+function notesHtml(p) {
+  const open = '<div class="notes" id="project-notes" data-notes-id="' + esc(p.id) + '">';
+  const cached = p.notesTranslations && p.notesTranslations[state.lang];
+  if (cached && cached !== p.notes) {
+    return open + esc(cached) +
+      '<span class="notes-meta">' + esc(t("Tłumaczenie automatyczne")) + " · " +
+      esc(t("Oryginał:")) + "</span>" +
+      '<span class="notes-original">' + esc(p.notes) + "</span></div>";
+  }
+  const source = notesSourceLang(p);
+  if (source !== state.lang && notesNeedsTranslation(p.notes) &&
+      !notesTranslationFailedRecently(p, state.lang)) {
+    return open + esc(p.notes) +
+      '<span class="notes-meta">' + esc(t("Tłumaczę uwagę…")) + "</span></div>";
+  }
+  return open + esc(p.notes) + "</div>";
+}
+function refreshNotesDom(p) {
+  const el = $("#project-notes");
+  if (el && el.dataset.notesId === p.id) el.outerHTML = notesHtml(p);
+}
+/** Dzieli długą uwagę na kawałki pod limit MyMemory (500 bajtów). */
+function chunkNotesText(text) {
+  const parts = [];
+  let rest = text;
+  while (rest.length > 400) {
+    let cut = rest.lastIndexOf("\n", 400);
+    if (cut < 200) cut = rest.lastIndexOf(". ", 400);
+    if (cut < 200) cut = rest.lastIndexOf(" ", 400);
+    cut = cut < 200 ? 400 : cut + 1;
+    parts.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+async function translateNotesChunk(chunk, sourceApi, targetApi) {
+  const lead = chunk.match(/^\s*/)[0];
+  const trail = chunk.match(/\s*$/)[0];
+  const core = chunk.slice(lead.length, chunk.length - trail.length);
+  if (!notesNeedsTranslation(core)) return chunk;
+  const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(core) +
+    "&langpair=" + encodeURIComponent(sourceApi + "|" + targetApi);
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+  let data;
+  try {
+    const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+    if (!res.ok) throw new Error("MyMemory " + res.status);
+    data = await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const translated = data && data.responseData && data.responseData.translatedText;
+  // Wyczerpany darmowy limit wraca jako tekst ostrzeżenia
+  // z responseStatus 429 — nigdy nie zapisujemy go jako tłumaczenia.
+  if (!translated || String(data.responseStatus) !== "200" ||
+      /MYMEMORY WARNING|INVALID LANGUAGE PAIR|QUERY LENGTH LIMIT/i.test(translated)) {
+    throw new Error("MyMemory: brak tłumaczenia");
+  }
+  const decoded = translated
+    .replaceAll("&quot;", '"').replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+  return lead + decoded + trail;
+}
+async function translateNotesText(text, source, target) {
+  const sourceApi = source ? NOTES_API_LANG[source] : "Autodetect";
+  const targetApi = NOTES_API_LANG[target];
+  let out = "";
+  for (const chunk of chunkNotesText(text)) {
+    out += await translateNotesChunk(chunk, sourceApi, targetApi);
+  }
+  return out;
+}
+/**
+ * Dotłumacza uwagę wybranego projektu na język interfejsu, jeśli
+ * nie ma jej jeszcze w cache projektu. Wynik zapisuje się
+ * w projekcie i wysyła do wspólnej bazy (bez zmiany updatedAt —
+ * to nie jest edycja projektu), więc reszta zespołu widzi go od
+ * razu. Porażka zostawia oryginał i nie ponawia prób przez 5 minut.
+ */
+async function maybeTranslateNotes(p) {
+  if (!p || !notesNeedsTranslation(p.notes)) return;
+  const target = state.lang;
+  if (p.notesTranslations && p.notesTranslations[target]) return;
+  const source = notesSourceLang(p);
+  if (source === target) return;
+  const key = notesTranslationKey(p, target);
+  if (notesTranslationInFlight.has(key) || notesTranslationFailedRecently(p, target)) return;
+  notesTranslationInFlight.add(key);
+  try {
+    const translated = await translateNotesText(p.notes, source, target);
+    const current = state.projects.find((x) => x.id === p.id);
+    if (!current || current.notes !== p.notes) return;
+    const updated = Object.assign({}, current, {
+      notesTranslations: Object.assign({}, current.notesTranslations, { [target]: translated }),
+    });
+    const idx = state.projects.findIndex((x) => x.id === p.id);
+    if (idx >= 0) state.projects[idx] = updated;
+    persistLocal();
+    refreshNotesDom(updated);
+    // Usunięty projekt (Historia) zostaje z cache tylko na tym
+    // urządzeniu: funkcja przenoszenia do Historii nie zapisuje
+    // całej treści projektu, więc wysyłka nic by nie dała.
+    if (supabaseConfigured() && state.companyCode && !updated.deletedAt) {
+      updated.pendingSync = true;
+      persistLocal();
+      try { await pushProject(updated); } catch { /* wyśle się przy synchronizacji */ }
+      persistLocal();
+    }
+  } catch (err) {
+    notesTranslationFails.set(key, Date.now());
+    console.warn("[CNC Dxf] Tłumaczenie uwagi nie powiodło się — zostaje oryginał.", err);
+    const current = state.projects.find((x) => x.id === p.id);
+    if (current && current.notes === p.notes) refreshNotesDom(current);
+  } finally {
+    notesTranslationInFlight.delete(key);
+  }
+}
 // --- Lista i szczegóły projektów ---
 function renderContent() {
   const errBox = $("#action-error");
@@ -6901,6 +7132,7 @@ function renderContent() {
     };
   }
   bindDetail(selected);
+  maybeTranslateNotes(selected);
 }
 function detailHtml(p) {
   const eff = effectiveProject(p);
@@ -6951,7 +7183,7 @@ function detailHtml(p) {
       esc(t("Oryginalny obraz wzoru")) + '"><figcaption>' + esc(t("Oryginalny obraz")) +
       (p.imageName ? " · " + esc(p.imageName) : "") + "</figcaption></figure>";
   }
-  if (p.notes) s += '<p class="notes">' + esc(p.notes) + "</p>";
+  if (p.notes) s += notesHtml(p);
   if (!p.deletedAt && mismatch) {
     s += '<p class="form-warn" style="margin-top:.75rem">' + esc(t("Zapisany plik ma jeszcze rozmiar oryginału")) +
       ' <span class="mono"><strong>' + formatMm(mismatch.storedX) + " × " + formatMm(mismatch.storedY) + " mm</strong></span>" +
@@ -6996,6 +7228,7 @@ function detailHtml(p) {
     esc(p.kind === "image" ? t("Przerób obraz") : t("Edytuj")) + "</button>" +
     '<button type="button" class="btn-danger-outline" data-action="delete" data-id="' + esc(p.id) +
     '" aria-label="' + esc(t("Usuń projekt {name}", { name: p.name })) + '" style="padding:.65rem 1rem">' + esc(t("Usuń")) + "</button></div>";
+  if (!noDrawing) s += mprWarningHtml();
   if (p.dxfContent || entities.length > 0) s += mprBoxHtml(p, eff, mismatch);
   }
   return s + "</div></section>";
@@ -7054,7 +7287,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
     s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
       esc(t("Sprawdź kontur i stronę korekcji freza w woodWOP przed cięciem materiału.")) + "</p>" +
       '<div class="actions"><button type="button" class="btn btn-amber" data-action="download-mpr">' +
-      esc(t("Pobierz .mpr")) + "</button></div>";
+      esc(t("Pobierz .mpr")) + "</button></div>" + mprWarningHtml();
   }
   return s;
 }
@@ -7460,7 +7693,6 @@ function formBodyHtml(f) {
         '<option value="full"' + (f.params.archMode === "full" ? " selected" : "") + ">" + esc(t("Pełny łuk")) + "</option>" +
         '<option value="none"' + (f.params.archMode === "none" ? " selected" : "") + ">" + esc(t("Bez łuku (prostokąt)")) + "</option></select>") +
       (f.params.archMode !== "none" ? paramFieldHtml(f, t("Promień R (mm)"), "radius") : "") +
-      (f.params.archMode === "half" ? paramFieldHtml(f, t("Szerokość pary (mm)"), "pairWidth") : "") +
       paramFieldHtml(f, t("Rama boczna (mm)"), "frameSide") +
       paramFieldHtml(f, t("Rama górna (mm)"), "frameTop") +
       paramFieldHtml(f, t("Rama dolna (mm)"), "frameBottom") +
@@ -7553,7 +7785,8 @@ function formBodyHtml(f) {
       t("Zapisuje się przy projekcie i trafia do programu .mpr. Przejścia liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) +
     fieldHtml(t("Uwagi"),
       '<textarea class="input" id="f-notes" rows="3" aria-label="' + esc(t("Uwagi")) + '" placeholder="' +
-      esc(t("np. rama 100/220, materiał…")) + '">' + esc(f.notes) + "</textarea>");
+      esc(t("np. rama 100/220, materiał…")) + '">' + esc(f.notes) + "</textarea>",
+      t("Uwaga przetłumaczy się sama na język każdej osoby z zespołu."));
   if (f.error) s += '<p class="form-error">' + esc(f.error) + "</p>";
   s += '<div style="display:flex;gap:.5rem;padding-bottom:.5rem">' +
     '<button type="button" class="btn btn-primary" id="f-save" style="flex:1" ' + (f.saving ? "disabled" : "") + ">" +
@@ -7648,6 +7881,10 @@ function bindForm(f) {
     input.oninput = () => {
       const n = parseNum(input.value);
       f.params[input.dataset.param] = Number.isFinite(n) ? n : 0;
+      // Szerokość pary nie jest już wpisywana: para to zawsze
+      // 2 x szerokość skrzydła, więc zmiana szerokości przelicza ją
+      // od razu (też w starszym projekcie z zapisanym pairWidth).
+      if (input.dataset.param === "width" && Number.isFinite(n)) f.params.pairWidth = n * 2;
       updateFormPreview();
     };
   });
@@ -7919,6 +8156,14 @@ async function saveForm() {
         paramsJson: null, imageName: null, imageDataUrl: null };
     }
   }
+  // Uwaga: zapamiętujemy język, w którym została napisana (język
+  // interfejsu autora), żeby tłumaczyła się dla reszty zespołu.
+  // Zmiana tekstu kasuje zapisane tłumaczenia — powstaną od nowa.
+  const notesChanged = !f.editing || f.notes !== (f.editing.notes || "");
+  payload.notesLang = notesChanged
+    ? (f.notes.trim() ? state.lang : null)
+    : (f.editing.notesLang || null);
+  payload.notesTranslations = notesChanged ? {} : (f.editing.notesTranslations || {});
   f.saving = true; renderFormBody();
   const project = Object.assign({}, payload, {
     id: f.editing ? f.editing.id : newId(),

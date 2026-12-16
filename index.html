@@ -125,9 +125,9 @@ header.hero{margin-top:.75rem;overflow:hidden;border-radius:18px;border:1px soli
   padding:.65rem .9rem;font-size:1rem;color:var(--text);outline:none;min-height:2.75rem}
 .input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .input::placeholder{color:var(--dim)}
-/* PIN i kod firmy: pole tekstowe maskowane CSS, NIE type=password —
-   inaczej przeglądarka/menedżer haseł sam wpisuje zapisany kod firmy
-   w pole PIN-u (Firefox ignoruje autocomplete=off dla haseł). */
+/* Kod firmy: pole tekstowe maskowane CSS, NIE type=password —
+   inaczej przeglądarka/menedżer haseł sam go wpisuje
+   (Firefox ignoruje autocomplete=off dla haseł). */
 .input.masked{-webkit-text-security:disc;letter-spacing:.15em}
 textarea.input{resize:vertical}
 .project-cards{margin-top:.75rem;display:grid;gap:.5rem}
@@ -206,6 +206,12 @@ footer.page{padding:1rem 1rem 1.5rem;text-align:center;font-size:.8rem;line-heig
   padding:1rem;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 @media(min-width:640px){.modal{padding:1.5rem}}
 .modal.small{max-width:28rem;margin-top:8vh}
+/* Czerwone potwierdzenie trwałego usunięcia: ramka, nagłówek i ostrzeżenie na czerwono. */
+.modal.danger{border:2px solid var(--red)}
+.modal.danger h2{color:var(--red)}
+.modal.danger .bulk-names{border-color:var(--red)}
+.danger-warn{margin:.75rem 0 0;border:1px solid var(--red);border-radius:var(--radius);
+  padding:.6rem .8rem;font-size:.92rem;font-weight:600;color:var(--red)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
 .modal-head h2{margin:0;font-size:1.4rem;letter-spacing:-.01em}
 .kind-group{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
@@ -5529,22 +5535,19 @@ const EXTRA_EN = {
   "Usuń na stałe": "Delete permanently",
   "Usuń na stałe projekt {name}": "Delete project {name} permanently",
   "Historia jest pusta.": "History is empty.",
-  "Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.":
-    "Deleted projects land here. You can restore them without a PIN; the owner PIN is needed only for permanent deletion.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić albo usunąć na stałe — przy usuwaniu na stałe strona zapyta o potwierdzenie.":
+    "Deleted projects land here. You can restore them or delete them permanently — permanent deletion asks for confirmation first.",
   "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
     "No projects on the list. Deleted projects are in the History folder.",
   "Przenieść projekt „{name}” do historii?": "Move project “{name}” to History?",
-  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
-    "The project will leave the main list and go to the History folder. From History it can be restored without a PIN; the PIN is needed only for permanent deletion.",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić albo usunąć na stałe po potwierdzeniu.":
+    "The project will leave the main list and go to the History folder. From History it can be restored or deleted permanently after confirmation.",
   "Przenieś do historii": "Move to History",
-  "Usunąć na stałe projekt „{name}”?": "Delete project “{name}” permanently?",
-  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
-    "This cannot be undone. Enter the owner PIN to delete the project for good.",
-  "PIN właściciela": "Owner PIN",
-  "Wpisz PIN.": "Enter the PIN.",
-  "Zły PIN. Spróbuj ponownie.": "Wrong PIN. Try again.",
-  "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
-    "Permanent deletion works only with the shared database connected — the database checks the PIN, not this page.",
+  "Czy jesteś pewien, że chcesz usunąć na stałe?": "Are you sure you want to delete permanently?",
+  "Tego nie da się cofnąć. Projekt zniknie na zawsze.":
+    "This cannot be undone. The project will be gone for good.",
+  "Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "The database does not have the cnc_purge_project_open() function yet, so permanent deletion does not work. The owner must run the SQL with this function in Supabase.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Could not delete permanently. Check the database connection and try again; if the error keeps coming back, tell the owner.",
   "Baza nie ma jeszcze funkcji cnc_history_projects_open(), więc Historia może nie pokazywać wszystkich usuniętych projektów. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
@@ -5559,8 +5562,8 @@ const EXTRA_EN = {
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "This project has been in the History folder since {date}. Restore it to edit and download files again.",
   "Historia usuniętych projektów": "Deleted project history",
-  "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe":
-    "a deleted project goes to the History folder, which opens without a PIN; restoring needs no PIN either, the owner PIN is only for permanent deletion",
+  "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu":
+    "a deleted project goes to the History folder; from there it can be restored or deleted permanently after a red confirmation",
   "Zaznacz projekt {name}": "Select project {name}",
   "Zaznacz wszystkie": "Select all",
   "Zaznaczono: {n}": "Selected: {n}",
@@ -5569,11 +5572,10 @@ const EXTRA_EN = {
   "Przywróć zaznaczone ({n})": "Restore selected ({n})",
   "Usuń na stałe zaznaczone ({n})": "Delete selected permanently ({n})",
   "Przenieść zaznaczone projekty do historii? ({n})": "Move the selected projects to History? ({n})",
-  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
-    "The selected projects will leave the main list and go to the History folder. From History they can be restored without a PIN; the PIN is needed only for permanent deletion.",
-  "Usunąć na stałe zaznaczone projekty? ({n})": "Delete the selected projects permanently? ({n})",
-  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.":
-    "This cannot be undone. Enter the owner PIN to delete the selected projects for good.",
+  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić albo usunąć na stałe po potwierdzeniu.":
+    "The selected projects will leave the main list and go to the History folder. From History they can be restored or deleted permanently after confirmation.",
+  "Tego nie da się cofnąć. Zaznaczone projekty ({n}) znikną na zawsze.":
+    "This cannot be undone. The selected projects ({n}) will be gone for good.",
   "Usuwam…": "Deleting…",
   "Nie udało się przywrócić części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Could not restore some of the projects. Check the database connection and try again; if the error keeps coming back, tell the owner.",
@@ -5620,22 +5622,19 @@ const EXTRA_MD = {
   "Usuń na stałe": "Șterge definitiv",
   "Usuń na stałe projekt {name}": "Șterge definitiv proiectul {name}",
   "Historia jest pusta.": "Istoricul este gol.",
-  "Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.":
-    "Proiectele șterse ajung aici. Le poți restabili fără PIN; PIN-ul proprietarului este necesar doar pentru ștergerea definitivă.",
+  "Usunięte projekty trafiają tutaj. Możesz je przywrócić albo usunąć na stałe — przy usuwaniu na stałe strona zapyta o potwierdzenie.":
+    "Proiectele șterse ajung aici. Le poți restabili sau șterge definitiv — la ștergerea definitivă pagina cere mai întâi confirmare.",
   "Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.":
     "Nu există proiecte în listă. Proiectele șterse se află în dosarul Istoric.",
   "Przenieść projekt „{name}” do historii?": "Muți proiectul „{name}” în Istoric?",
-  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
-    "Proiectul va dispărea din lista principală și va ajunge în dosarul Istoric. Din Istoric poate fi restabilit fără PIN; PIN-ul este necesar doar pentru ștergerea definitivă.",
+  "Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić albo usunąć na stałe po potwierdzeniu.":
+    "Proiectul va dispărea din lista principală și va ajunge în dosarul Istoric. Din Istoric poate fi restabilit sau șters definitiv după confirmare.",
   "Przenieś do historii": "Mută în Istoric",
-  "Usunąć na stałe projekt „{name}”?": "Ștergi definitiv proiectul „{name}”?",
-  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.":
-    "Nu se poate anula. Introdu PIN-ul proprietarului ca să ștergi proiectul pentru totdeauna.",
-  "PIN właściciela": "PIN-ul proprietarului",
-  "Wpisz PIN.": "Introdu PIN-ul.",
-  "Zły PIN. Spróbuj ponownie.": "PIN greșit. Încearcă din nou.",
-  "Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.":
-    "Ștergerea definitivă funcționează doar cu baza comună conectată — PIN-ul îl verifică baza, nu această pagină.",
+  "Czy jesteś pewien, że chcesz usunąć na stałe?": "Ești sigur că vrei să ștergi definitiv?",
+  "Tego nie da się cofnąć. Projekt zniknie na zawsze.":
+    "Nu se poate anula. Proiectul va dispărea pentru totdeauna.",
+  "Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
+    "Baza nu are încă funcția cnc_purge_project_open(), așa că ștergerea definitivă nu funcționează. Proprietarul trebuie să execute în Supabase SQL-ul cu această funcție.",
   "Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Nu s-a putut șterge definitiv. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
   "Baza nie ma jeszcze funkcji cnc_history_projects_open(), więc Historia może nie pokazywać wszystkich usuniętych projektów. Właściciel musi wykonać w Supabase SQL z tą funkcją.":
@@ -5650,8 +5649,8 @@ const EXTRA_MD = {
   "Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.":
     "Acest proiect se află în dosarul Istoric din {date}. Restabilește-l ca să editezi și să descarci din nou fișiere.",
   "Historia usuniętych projektów": "Istoricul proiectelor șterse",
-  "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe":
-    "un proiect șters ajunge în dosarul Istoric, care se deschide fără PIN; nici restabilirea nu cere PIN, PIN-ul proprietarului este doar pentru ștergerea definitivă",
+  "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu":
+    "un proiect șters ajunge în dosarul Istoric; de acolo poate fi restabilit sau șters definitiv după o confirmare roșie",
   "Zaznacz projekt {name}": "Selectează proiectul {name}",
   "Zaznacz wszystkie": "Selectează toate",
   "Zaznaczono: {n}": "Selectate: {n}",
@@ -5660,11 +5659,10 @@ const EXTRA_MD = {
   "Przywróć zaznaczone ({n})": "Restabilește selectatele ({n})",
   "Usuń na stałe zaznaczone ({n})": "Șterge definitiv selectatele ({n})",
   "Przenieść zaznaczone projekty do historii? ({n})": "Muți proiectele selectate în Istoric? ({n})",
-  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.":
-    "Proiectele selectate vor dispărea din lista principală și vor ajunge în dosarul Istoric. Din Istoric pot fi restabilite fără PIN; PIN-ul este necesar doar pentru ștergerea definitivă.",
-  "Usunąć na stałe zaznaczone projekty? ({n})": "Ștergi definitiv proiectele selectate? ({n})",
-  "Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.":
-    "Nu se poate anula. Introdu PIN-ul proprietarului ca să ștergi definitiv proiectele selectate.",
+  "Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić albo usunąć na stałe po potwierdzeniu.":
+    "Proiectele selectate vor dispărea din lista principală și vor ajunge în dosarul Istoric. Din Istoric pot fi restabilite sau șterse definitiv după confirmare.",
+  "Tego nie da się cofnąć. Zaznaczone projekty ({n}) znikną na zawsze.":
+    "Nu se poate anula. Proiectele selectate ({n}) vor dispărea pentru totdeauna.",
   "Usuwam…": "Se șterge…",
   "Nie udało się przywrócić części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.":
     "Nu s-a putut restabili o parte din proiecte. Verifică conexiunea la bază și încearcă din nou; dacă eroarea revine, anunță proprietarul.",
@@ -5694,7 +5692,7 @@ const RULES = [
   ["Automatyczna naprawa DXF", "wgrany plik sam się naprawia: duplikaty i zerowe odcinki znikają, otwarte kontury się zamykają, splajny zamieniają się na łuki, jednostki mm — bez dodatkowych przełączników"],
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
-  ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia otwartego bez PIN-u; przywrócenie też bez PIN-u, PIN właściciela tylko do usunięcia na stałe"],
+  ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
 ];
 
 const state = {
@@ -5713,11 +5711,11 @@ const state = {
   view: "projects", // projects | history (folder usuniętych)
   deleteTarget: null,
   purgeTarget: null,
-  historyLoaded: false, // Historia pobrana z bazy funkcją cnc_history_projects_open (bez PIN-u)
+  historyLoaded: false, // Historia pobrana z bazy funkcją cnc_history_projects_open
   historyError: null, // null | "missing" (baza bez funkcji) | "error" (brak połączenia)
   checkedIds: new Set(), // zaznaczone projekty do działania na kilku naraz (tylko ta sesja)
   bulkDeleteTargets: null, // zaznaczone z listy głównej -> Historia (potwierdzenie)
-  bulkPurgeTargets: null, // zaznaczone w Historii -> trwałe usunięcie (potwierdzenie + PIN)
+  bulkPurgeTargets: null, // zaznaczone w Historii -> trwałe usunięcie (czerwone potwierdzenie)
   bulkBusy: false,
   historyRemoteCount: null, // liczba projektów w Historii wg bazy (null = baza jej nie podaje)
   pendingDownload: null,
@@ -5753,7 +5751,7 @@ function loadLocal() {
   try {
     const raw = window.localStorage.getItem(LS_PROJECTS);
     if (raw) state.projects = JSON.parse(raw).map(normalizeProject).filter(Boolean);
-    // Historia otwiera się bez PIN-u, więc usunięte projekty zostają
+    // Historia otwiera się od razu, więc usunięte projekty zostają
     // też w kopii lokalnej: zakładka pokazuje je od razu, a przy
     // synchronizacji lista odświeża się z bazy. Przy wylogowaniu
     // usunięte projekty znikają z urządzenia razem z kodem firmy.
@@ -5801,7 +5799,7 @@ async function sbFetch(path, options) {
 /**
  * Błąd HTTP z Supabase z treścią odpowiedzi (kod i komunikat PostgREST),
  * żeby w konsoli było widać dokładną przyczynę, a nie sam status.
- * Treść odpowiedzi nie zawiera kodu firmy ani PIN-u.
+ * Treść odpowiedzi nie zawiera kodu firmy.
  */
 async function supabaseHttpError(context, res) {
   let body = "";
@@ -5901,7 +5899,7 @@ async function syncNow(manual) {
     const byId = new Map();
     // Zwykłe zapytanie zwraca tylko aktywne projekty (reguła cnc_select
     // w bazie) — usunięte pobiera osobno funkcja
-    // cnc_history_projects_open za samym kodem firmy, bez PIN-u.
+    // cnc_history_projects_open za samym kodem firmy.
     // Na starszej bazie bez tej reguły usunięte wiersze też tu wpadają
     // i po prostu pokazują się w Historii.
     for (const p of remote) byId.set(p.id, p);
@@ -5925,7 +5923,7 @@ async function syncNow(manual) {
       }
     }
     state.projects = [...byId.values()];
-    // Historia odświeża się przy każdej synchronizacji, bez PIN-u,
+    // Historia odświeża się przy każdej synchronizacji,
     // żeby zakładka otwierała się od razu z aktualną listą i było
     // widać też usunięcia i przywrócenia z innych urządzeń.
     const hist = await fetchHistoryProjectsOpen();
@@ -6027,11 +6025,10 @@ async function moveProjectsToHistory(list) {
   persistLocal(); renderSyncBar(); renderContent();
 }
 /**
- * Przywrócenie z Historii na listę główną, bez PIN-u. Przy wspólnej
- * bazie robi to funkcja cnc_restore_project_open za samym kodem
- * firmy — zwykła aktualizacja usuniętego wiersza jest zablokowana
- * regułami RLS, więc przywraca funkcja security definer w bazie.
- * PIN właściciela jest potrzebny tylko do trwałego usuwania.
+ * Przywrócenie z Historii na listę główną. Przy wspólnej bazie
+ * robi to funkcja cnc_restore_project_open za samym kodem firmy —
+ * zwykła aktualizacja usuniętego wiersza jest zablokowana regułami
+ * RLS, więc przywraca funkcja security definer w bazie.
  */
 async function restoreProject(p) {
   state.selectedId = p.id;
@@ -6072,7 +6069,7 @@ async function restoreProject(p) {
 }
 /**
  * Przywrócenie kilku zaznaczonych projektów z Historii jednym
- * kliknięciem, bez PIN-u. Zostaje w Historii, żeby można było dalej
+ * kliknięciem. Zostaje w Historii, żeby można było dalej
  * porządkować folder; nieudane zostają zaznaczone.
  */
 async function restoreProjects(list) {
@@ -6127,24 +6124,33 @@ async function restoreProjects(list) {
   persistLocal(); renderSyncBar(); renderContent();
 }
 /**
- * Trwałe usunięcie z Historii. PIN sprawdza baza Supabase (funkcja
- * cnc_purge_project z SETUP_SQL) — w kodzie strony nie ma
- * ani PIN-u, ani jego skrótu, a bezpośredni DELETE na tabeli jest
- * zablokowany regułami RLS, więc kolega z kodem firmy nie usunie
- * projektu na stałe bez PIN-u właściciela.
+ * Trwałe usunięcie z Historii, po czerwonym potwierdzeniu na
+ * stronie. Przy wspólnej bazie kasuje funkcja
+ * cnc_purge_project_open z SETUP_SQL za samym kodem firmy —
+ * bezpośredni DELETE na tabeli jest zablokowany regułami RLS.
+ * Bez wspólnej bazy (tryb lokalny) projekt znika tylko z tego
+ * urządzenia.
  *
  * Projekt z niewysłanym usunięciem (pendingSync, „Waiting to send”)
  * najpierw wysyła usunięcie do bazy, żeby funkcja miała co skasować.
- * Nieudana wysyłka NIE blokuje jednak trwałego usuwania: PIN i tak
- * sprawdza baza, a usunięty wiersz (jeśli już tam jest) kasuje sama
- * funkcja. Lokalną kopię kasujemy wtedy tylko, gdy w bazie nie ma
- * już aktywnego wiersza tego projektu (wiersza nie ma wcale albo
- * był już usunięty i funkcja go skasowała) — inaczej projekt
- * wróciłby na listę przy następnej synchronizacji. Dokładny błąd
- * każdego kroku ląduje w konsoli przeglądarki.
- * Zwraca "ok" | "pin" (zły PIN) | "error" (brak połączenia / brak funkcji).
+ * Nieudana wysyłka NIE blokuje jednak trwałego usuwania: usunięty
+ * wiersz (jeśli już tam jest) kasuje sama funkcja. Lokalną kopię
+ * kasujemy wtedy tylko, gdy w bazie nie ma już aktywnego wiersza
+ * tego projektu (wiersza nie ma wcale albo był już usunięty
+ * i funkcja go skasowała) — inaczej projekt wróciłby na listę przy
+ * następnej synchronizacji. Dokładny błąd każdego kroku ląduje
+ * w konsoli przeglądarki.
+ * Zwraca "ok" | "missing" (baza bez funkcji) | "error".
  */
-async function purgeProject(p, pin) {
+async function purgeProject(p) {
+  if (!supabaseConfigured()) {
+    state.projects = state.projects.filter((x) => x.id !== p.id);
+    state.checkedIds.delete(p.id);
+    if (state.selectedId === p.id) state.selectedId = null;
+    persistLocal(); renderSyncBar(); renderContent();
+    return "ok";
+  }
+  if (!state.companyCode) return "error";
   let pushFailed = false;
   if (p.pendingSync) {
     try {
@@ -6152,32 +6158,37 @@ async function purgeProject(p, pin) {
     } catch (err) {
       pushFailed = true;
       console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
-        ": wysyłka usunięcia do bazy nie powiodła się, sprawdzam PIN w bazie dalej.", err);
+        ": wysyłka usunięcia do bazy nie powiodła się, kasuję w bazie dalej.", err);
     }
   }
   let purged;
   try {
-    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_purge_project"), {
+    const res = await fetch(sbUrl("/rest/v1/rpc/cnc_purge_project_open"), {
       method: "POST",
       headers: sbHeaders(),
-      body: JSON.stringify({ p_id: p.id, p_pin: pin }),
+      body: JSON.stringify({ p_id: p.id }),
     });
-    if (!res.ok) throw await supabaseHttpError("cnc_purge_project", res);
+    if (res.status === 404) {
+      console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
+        ": baza nie ma jeszcze funkcji cnc_purge_project_open().");
+      return "missing";
+    }
+    if (!res.ok) throw await supabaseHttpError("cnc_purge_project_open", res);
     purged = await res.json();
   } catch (err) {
     console.error("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
-      ": wywołanie cnc_purge_project nie powiodło się.", err);
+      ": wywołanie cnc_purge_project_open nie powiodło się.", err);
     return "error";
   }
   if (purged !== true) {
     console.warn("[CNC Dxf] Trwałe usuwanie projektu " + p.id +
-      ": baza odrzuciła PIN albo kod firmy.");
-    return "pin";
+      ": baza odrzuciła kod firmy.");
+    return "error";
   }
   if (pushFailed) {
-    // PIN poprawny, a usunięty wiersz (jeśli był w bazie) funkcja już
-    // skasowała. Zwykłe zapytanie widzi tylko aktywne projekty, więc
-    // pusty wynik znaczy: wiersza nie ma w bazie albo był już usunięty.
+    // Usunięty wiersz (jeśli był w bazie) funkcja już skasowała.
+    // Zwykłe zapytanie widzi tylko aktywne projekty, więc pusty
+    // wynik znaczy: wiersza nie ma w bazie albo był już usunięty.
     try {
       const chk = await fetch(
         sbUrl("/rest/v1/projects?select=id&id=eq." + encodeURIComponent(p.id)),
@@ -6224,10 +6235,9 @@ function resetHistoryState() {
   persistLocal();
 }
 /**
- * Pobranie folderu Historia z bazy bez PIN-u: usunięte projekty
- * zwraca funkcja cnc_history_projects_open po sprawdzeniu samego
- * kodu firmy (reguła cnc_select nie wydaje ich zwykłemu zapytaniu).
- * PIN właściciela jest potrzebny tylko do trwałego usuwania. Zwraca
+ * Pobranie folderu Historia z bazy: usunięte projekty zwraca
+ * funkcja cnc_history_projects_open po sprawdzeniu samego kodu
+ * firmy (reguła cnc_select nie wydaje ich zwykłemu zapytaniu). Zwraca
  * {status:"ok",projects} | {status:"missing"} (baza bez funkcji,
  * SQL jeszcze niewykonany) | {status:"error"} (brak połączenia
  * albo kod firmy nie pasuje do bazy).
@@ -6586,12 +6596,11 @@ function renderSyncBar() {
 const SETUP_SQL = [
   "-- CNC Dxf Firma: wspólna baza projektów.",
   "-- Zamień WSZYSTKIE wystąpienia ZMIEN-TEN-KOD-FIRMY na długi,",
-  "-- wspólny kod firmy (np. cnc-firma-7f3k9x2q), a ZMIEN-TEN-PIN",
-  "-- na PIN właściciela tylko do trwałego usuwania z Historii",
-  "-- (PIN zna tylko właściciel, nie zespół) i kliknij Run.",
+  "-- wspólny kod firmy (np. cnc-firma-7f3k9x2q) i kliknij Run.",
   "-- SQL można wykonać jeszcze raz na działającej bazie: projekty",
-  "-- zostają, Historia otworzy się bez PIN-u, a trwałe usuwanie",
-  "-- będzie wymagać PIN-u właściciela.",
+  "-- zostają, a Historia, przywracanie i trwałe usuwanie działają",
+  "-- za samym kodem firmy (trwałe usuwanie po czerwonym",
+  "-- potwierdzeniu na stronie).",
   "create table if not exists public.projects (",
   "  id text primary key,",
   "  company_code text not null,",
@@ -6617,9 +6626,8 @@ const SETUP_SQL = [
   "  with check (company_code = 'ZMIEN-TEN-KOD-FIRMY');",
   "-- Usunięte projekty (folder Historia) nie wychodzą zwykłym",
   "-- zapytaniem ani zwykłą aktualizacją: cnc_select i cnc_update",
-  "-- widzą tylko aktywne projekty. Historię zwraca i przywraca",
-  "-- funkcja za samym kodem firmy, bez PIN-u, a na stałe usuwa",
-  "-- tylko funkcja z PIN-em właściciela poniżej.",
+  "-- widzą tylko aktywne projekty. Historię zwracają, przywracają",
+  "-- i na stałe usuwają funkcje za samym kodem firmy poniżej.",
   "-- Brak polityki DELETE: nikt nie usuwa wierszy bezpośrednio.",
   "grant select, insert, update on public.projects to anon;",
   "revoke delete on public.projects from anon;",
@@ -6639,7 +6647,7 @@ const SETUP_SQL = [
   "    else null end",
   "$$;",
   "grant execute on function public.cnc_history_count() to anon;",
-  "-- Folder Historia bez PIN-u: usunięte projekty za samym kodem firmy.",
+  "-- Folder Historia: usunięte projekty za samym kodem firmy.",
   "create or replace function public.cnc_history_projects_open()",
   "returns jsonb language plpgsql security definer set search_path = public as $$",
   "declare result jsonb;",
@@ -6657,7 +6665,7 @@ const SETUP_SQL = [
   "end;",
   "$$;",
   "grant execute on function public.cnc_history_projects_open() to anon;",
-  "-- Przywracanie z Historii bez PIN-u, za samym kodem firmy.",
+  "-- Przywracanie z Historii za samym kodem firmy.",
   "create or replace function public.cnc_restore_project_open(p_id text)",
   "returns boolean language plpgsql security definer set search_path = public as $$",
   "begin",
@@ -6675,15 +6683,16 @@ const SETUP_SQL = [
   "end;",
   "$$;",
   "grant execute on function public.cnc_restore_project_open(text) to anon;",
-  "-- Stare funkcje Historii za PIN-em już nie są potrzebne.",
+  "-- Stare funkcje Historii już nie są potrzebne.",
   "drop function if exists public.cnc_history_projects(text);",
   "drop function if exists public.cnc_restore_project(text, text);",
-  "-- Trwałe usuwanie z Historii: tylko tu jest potrzebny PIN właściciela.",
-  "create or replace function public.cnc_purge_project(p_id text, p_pin text)",
+  "drop function if exists public.cnc_purge_project(text, text);",
+  "-- Trwałe usuwanie z Historii za samym kodem firmy; strona",
+  "-- najpierw pokazuje czerwone potwierdzenie z listą projektów.",
+  "create or replace function public.cnc_purge_project_open(p_id text)",
   "returns boolean language plpgsql security definer set search_path = public as $$",
   "begin",
-  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY'",
-  "     or p_pin <> 'ZMIEN-TEN-PIN' then",
+  "  if coalesce((current_setting('request.headers', true)::json ->> 'x-company-code'), '') <> 'ZMIEN-TEN-KOD-FIRMY' then",
   "    perform pg_sleep(1);",
   "    return false;",
   "  end if;",
@@ -6693,7 +6702,7 @@ const SETUP_SQL = [
   "  return true;",
   "end;",
   "$$;",
-  "grant execute on function public.cnc_purge_project(text, text) to anon;",
+  "grant execute on function public.cnc_purge_project_open(text) to anon;",
 ].join("\n");
 // --- Lista i szczegóły projektów ---
 function renderContent() {
@@ -6760,7 +6769,7 @@ function renderContent() {
       : inHistory && supabaseConfigured() && state.companyCode && !state.historyLoaded && !state.historyError
         ? t("Wczytuję historię…")
         : inHistory
-          ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Możesz je przywrócić bez PIN-u; PIN właściciela jest potrzebny tylko do usunięcia na stałe.")
+          ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Możesz je przywrócić albo usunąć na stałe — przy usuwaniu na stałe strona zapyta o potwierdzenie.")
           : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
     s += '<p class="dim small" style="text-align:center;padding:2rem 0;line-height:1.55">' + esc(emptyMsg) + "</p>";
   }
@@ -7020,7 +7029,7 @@ async function handleAction(action, id, selected) {
   if (action === "new") { openForm(null); return; }
   if (action === "select" && byId) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
   if (action === "view-projects" || action === "view-history") {
-    // Historia otwiera się od razu, bez PIN-u; w tle odświeżamy
+    // Historia otwiera się od razu; w tle odświeżamy
     // listę usuniętych projektów z bazy.
     state.view = action === "view-history" ? "history" : "projects";
     state.search = "";
@@ -7902,7 +7911,7 @@ function renderModal() {
       esc(t("Przenieść projekt „{name}” do historii?", { name: p.name })) + "</h2>" +
       '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.")) + "</p>" +
+      esc(t("Projekt zniknie z listy głównej i trafi do folderu Historia. Z Historii można go przywrócić albo usunąć na stałe po potwierdzeniu.")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="button" class="btn" id="delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
@@ -7926,7 +7935,7 @@ function renderModal() {
       '<ul class="bulk-names">' + targets.map((p) =>
         "<li>" + esc(p.name) + ' <span class="mono tiny dim">' + esc(dimsText(p)) + "</span></li>").join("") + "</ul>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić bez PIN-u; PIN jest potrzebny tylko do usunięcia na stałe.")) + "</p>" +
+      esc(t("Zaznaczone projekty znikną z listy głównej i trafią do folderu Historia. Z Historii można je przywrócić albo usunąć na stałe po potwierdzeniu.")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="bulk-delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
       '<button type="button" class="btn" id="bulk-delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
@@ -7943,93 +7952,77 @@ function renderModal() {
   }
   if (state.purgeTarget) {
     const p = state.purgeTarget;
-    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
-      esc(t("Usuń na stałe projekt {name}", { name: p.name })) + '" id="purge-back">' +
-      '<form class="modal small" id="purge-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
-      esc(t("Usunąć na stałe projekt „{name}”?", { name: p.name })) + "</h2>" +
-      '<p class="mono tiny dim" style="margin:.4rem 0 0">' + esc(dimsText(p)) + "</p>" +
-      '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć projekt na zawsze.")) + "</p>" +
-      '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input masked" id="purge-pin" name="cnc-owner-pin-purge" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
-      esc(t("PIN właściciela")) + '"></label>' +
+    root.innerHTML = '<div class="modal-back" role="alertdialog" aria-modal="true" aria-label="' +
+      esc(t("Czy jesteś pewien, że chcesz usunąć na stałe?")) + '" id="purge-back">' +
+      '<div class="modal small danger"><h2 style="margin:0;font-size:1.15rem">' +
+      esc(t("Czy jesteś pewien, że chcesz usunąć na stałe?")) + "</h2>" +
+      '<ul class="bulk-names"><li>' + esc(p.name) +
+      ' <span class="mono tiny dim">' + esc(dimsText(p)) + "</span></li></ul>" +
+      '<p class="danger-warn">' +
+      esc(t("Tego nie da się cofnąć. Projekt zniknie na zawsze.")) + "</p>" +
       '<p class="small" id="purge-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="purge-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
-      '<button type="submit" class="btn" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
-      esc(t("Usuń na stałe")) + "</button></div></form></div>";
-    $("#purge-pin").value = ""; $("#purge-pin").focus();
+      '<button type="button" class="btn" id="purge-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
+      esc(t("Usuń na stałe")) + "</button></div></div></div>";
+    $("#purge-cancel").focus();
     $("#purge-cancel").onclick = () => { state.purgeTarget = null; renderModal(); };
     $("#purge-back").onclick = (e) => { if (e.target.id === "purge-back") { state.purgeTarget = null; renderModal(); } };
-    $("#purge-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const pin = $("#purge-pin").value.trim();
-      const err = $("#purge-error");
-      if (!pin) { err.textContent = t("Wpisz PIN."); $("#purge-pin").focus(); return; }
-      if (!supabaseConfigured() || !state.companyCode) {
-        err.textContent = t("Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.");
-        return;
-      }
-      const result = await purgeProject(state.purgeTarget, pin);
+    $("#purge-confirm").onclick = async () => {
+      const confirm = $("#purge-confirm"), cancel = $("#purge-cancel"), err = $("#purge-error");
+      confirm.disabled = true; cancel.disabled = true;
+      confirm.textContent = t("Usuwam…"); err.textContent = "";
+      const result = await purgeProject(state.purgeTarget);
       if (result === "ok") { state.purgeTarget = null; renderModal(); return; }
-      err.textContent = result === "pin"
-        ? t("Zły PIN. Spróbuj ponownie.")
+      err.textContent = result === "missing"
+        ? t("Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.")
         : t("Nie udało się usunąć na stałe. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
-      $("#purge-pin").value = "";
-      $("#purge-pin").focus();
+      confirm.disabled = false; cancel.disabled = false;
+      confirm.textContent = t("Usuń na stałe");
+      cancel.focus();
     };
     return;
   }
   if (state.bulkPurgeTargets) {
     const targets = state.bulkPurgeTargets;
-    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
-      esc(t("Usunąć na stałe zaznaczone projekty? ({n})", { n: targets.length })) + '" id="bulk-purge-back">' +
-      '<form class="modal small" id="bulk-purge-form" autocomplete="off"><h2 style="margin:0;font-size:1.15rem">' +
-      esc(t("Usunąć na stałe zaznaczone projekty? ({n})", { n: targets.length })) + "</h2>" +
+    root.innerHTML = '<div class="modal-back" role="alertdialog" aria-modal="true" aria-label="' +
+      esc(t("Czy jesteś pewien, że chcesz usunąć na stałe?")) + '" id="bulk-purge-back">' +
+      '<div class="modal small danger"><h2 style="margin:0;font-size:1.15rem">' +
+      esc(t("Czy jesteś pewien, że chcesz usunąć na stałe?")) + "</h2>" +
       '<ul class="bulk-names">' + targets.map((p) =>
         "<li>" + esc(p.name) + ' <span class="mono tiny dim">' + esc(dimsText(p)) + "</span></li>").join("") + "</ul>" +
-      '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Tego nie da się cofnąć. Wpisz PIN właściciela, żeby usunąć zaznaczone projekty na zawsze.")) + "</p>" +
-      '<label class="field" style="margin-top:1rem"><span>' + esc(t("PIN właściciela")) + "</span>" +
-      '<input class="input masked" id="bulk-purge-pin" name="cnc-owner-pin-bulk-purge" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="12" value="" aria-label="' +
-      esc(t("PIN właściciela")) + '"></label>' +
+      '<p class="danger-warn">' +
+      esc(t("Tego nie da się cofnąć. Zaznaczone projekty ({n}) znikną na zawsze.", { n: targets.length })) + "</p>" +
       '<p class="small" id="bulk-purge-error" style="color:var(--red);margin:.5rem 0 0"></p>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="bulk-purge-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
-      '<button type="submit" class="btn" id="bulk-purge-submit" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
-      esc(t("Usuń na stałe")) + "</button></div></form></div>";
-    $("#bulk-purge-pin").value = ""; $("#bulk-purge-pin").focus();
+      '<button type="button" class="btn" id="bulk-purge-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
+      esc(t("Usuń na stałe")) + "</button></div></div></div>";
+    $("#bulk-purge-cancel").focus();
     $("#bulk-purge-cancel").onclick = () => { state.bulkPurgeTargets = null; renderModal(); };
     $("#bulk-purge-back").onclick = (e) => { if (e.target.id === "bulk-purge-back") { state.bulkPurgeTargets = null; renderModal(); } };
-    $("#bulk-purge-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const pin = $("#bulk-purge-pin").value.trim();
-      const err = $("#bulk-purge-error"), submit = $("#bulk-purge-submit"), cancel = $("#bulk-purge-cancel");
-      if (!pin) { err.textContent = t("Wpisz PIN."); $("#bulk-purge-pin").focus(); return; }
-      if (!supabaseConfigured() || !state.companyCode) {
-        err.textContent = t("Trwałe usuwanie działa tylko przy podłączonej wspólnej bazie — PIN sprawdza baza, nie strona.");
-        return;
-      }
-      submit.disabled = true; cancel.disabled = true; submit.textContent = t("Usuwam…"); err.textContent = "";
+    $("#bulk-purge-confirm").onclick = async () => {
+      const confirm = $("#bulk-purge-confirm"), cancel = $("#bulk-purge-cancel"), err = $("#bulk-purge-error");
+      confirm.disabled = true; cancel.disabled = true;
+      confirm.textContent = t("Usuwam…"); err.textContent = "";
       const failed = [];
-      let done = 0;
+      let missingFn = false;
       for (const target of state.bulkPurgeTargets) {
-        const result = await purgeProject(target, pin);
-        if (result === "ok") { done += 1; continue; }
-        if (result === "pin" && done === 0) {
-          err.textContent = t("Zły PIN. Spróbuj ponownie.");
-          submit.disabled = false; cancel.disabled = false; submit.textContent = t("Usuń na stałe");
-          $("#bulk-purge-pin").value = "";
-          $("#bulk-purge-pin").focus();
-          return;
-        }
+        const result = await purgeProject(target);
+        if (result === "ok") continue;
         failed.push(target);
+        if (result === "missing") { missingFn = true; break; }
       }
       if (failed.length) {
-        state.bulkPurgeTargets = failed;
+        // Nieudane zostają na liście w modalu, żeby było widać co nie poszło.
+        state.bulkPurgeTargets = missingFn
+          ? state.bulkPurgeTargets.filter((x) => !state.projects.every((y) => y.id !== x.id))
+          : failed;
         renderModal();
         const errAgain = $("#bulk-purge-error");
-        if (errAgain) errAgain.textContent = t("Nie udało się usunąć na stałe części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
+        if (errAgain) errAgain.textContent = missingFn
+          ? t("Baza nie ma jeszcze funkcji cnc_purge_project_open(), więc trwałe usuwanie nie działa. Właściciel musi wykonać w Supabase SQL z tą funkcją.")
+          : t("Nie udało się usunąć na stałe części projektów. Sprawdź połączenie z bazą i spróbuj ponownie; jeśli błąd wraca, zgłoś to właścicielowi.");
         return;
       }
       state.bulkPurgeTargets = null;

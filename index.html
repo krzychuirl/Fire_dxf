@@ -1693,11 +1693,13 @@ function manualDxfFileName(name, width, height, radius) {
  * więc polskie litery nie trafiają do pliku jako znaki.
  * Kształt materiału (2026-12-17): prostokąt (sama deska, jak
  * dotąd), owal/elipsa, koło, łuk u góry albo zaokrąglone rogi.
- * Dla kształtów innych niż prostokąt obrys kształtu trafia do
- * DXF, a w .mpr kontur kształtu tnie się na końcu programu na
- * 3 przejścia (2*t/3, t/3, -3), po literach/kieszeniowaniu.
- * Kieszeniowanie reliefu idzie tylko wewnątrz kształtu, z ramką
- * z marginesu wzdłuż obrysu kształtu.
+ * Przełącznik „Wytnij kształt" (domyślnie WYŁĄCZONY, działa też
+ * dla prostokąta/kwadratu): włączony dokłada na końcu .mpr
+ * wycięcie konturu kształtu na 3 przejścia (2*t/3, t/3, -3),
+ * po literach/kieszeniowaniu, bo na CNC kładzie się prostokątną
+ * deskę. Szerokość ramki (frame) przy wypukłych literach jest
+ * osobnym polem (domyślnie jak dotąd margines 20 mm) — podgląd
+ * i kieszeniowanie reliefu respektują ramkę wzdłuż obrysu.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
  * czyta się normalnie (bez obracania długich rzeczy). */
 const TEXT_FONTS = [
@@ -1759,6 +1761,8 @@ const DEFAULT_TEXT_PARAMS = {
     stepover: 3,
     shape: "rect",
     cornerRadius: 40,
+    cutShape: false,
+    frameWidth: 20,
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1771,6 +1775,8 @@ function parseTextParams(json) {
         if (!raw || typeof raw.text !== "string")
             return null;
         const num = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+        const margin = num(raw.margin, DEFAULT_TEXT_PARAMS.margin);
+        const shape = TEXT_SHAPES.includes(raw.shape) ? raw.shape : "rect";
         return {
             text: raw.text,
             materialWidth: num(raw.materialWidth, DEFAULT_TEXT_PARAMS.materialWidth),
@@ -1779,15 +1785,19 @@ function parseTextParams(json) {
             letterSize: num(raw.letterSize, DEFAULT_TEXT_PARAMS.letterSize),
             letterSpacing: num(raw.letterSpacing, DEFAULT_TEXT_PARAMS.letterSpacing),
             lineSpacing: num(raw.lineSpacing, DEFAULT_TEXT_PARAMS.lineSpacing),
-            margin: num(raw.margin, DEFAULT_TEXT_PARAMS.margin),
+            margin,
             align: ["left", "center", "right"].includes(raw.align) ? raw.align : "center",
             valign: ["top", "middle", "bottom"].includes(raw.valign) ? raw.valign : "middle",
             raised: raw.raised === true,
             reliefDepth: num(raw.reliefDepth, DEFAULT_TEXT_PARAMS.reliefDepth),
             toolDiameter: num(raw.toolDiameter, DEFAULT_TEXT_PARAMS.toolDiameter),
             stepover: num(raw.stepover, DEFAULT_TEXT_PARAMS.stepover),
-            shape: TEXT_SHAPES.includes(raw.shape) ? raw.shape : "rect",
+            shape,
             cornerRadius: num(raw.cornerRadius, DEFAULT_TEXT_PARAMS.cornerRadius),
+            // Starsze projekty: kształt inny niż prostokąt wycinał się
+            // automatycznie, a ramką był margines — zachowujemy to.
+            cutShape: typeof raw.cutShape === "boolean" ? raw.cutShape : shape !== "rect",
+            frameWidth: num(raw.frameWidth, margin),
         };
     }
     catch {
@@ -1804,6 +1814,14 @@ const TEXT_SHAPE_LABEL = {
 };
 function textShapeOf(p) {
     return p && TEXT_SHAPES.includes(p.shape) ? p.shape : "rect";
+}
+/** Szerokość ramki (frame) przy wypukłych literach; starsze projekty: margines. */
+function textFrameWidth(p) {
+    if (p && typeof p.frameWidth === "number" && Number.isFinite(p.frameWidth))
+        return p.frameWidth;
+    if (p && typeof p.margin === "number" && Number.isFinite(p.margin))
+        return p.margin;
+    return DEFAULT_TEXT_PARAMS.frameWidth;
 }
 /**
  * Obrys kształtu materiału jako zamknięta polilinia CCW w układzie
@@ -2039,6 +2057,8 @@ function generateTextEntities(font, p) {
     if (textShapeOf(p) === "rounded" && !(p.cornerRadius > 0))
         return { error: "Pisanie: podaj promień rogów większy od zera." };
     if (p.raised) {
+        if (!(textFrameWidth(p) >= 0))
+            return { error: "Pisanie: szerokość ramki nie może być ujemna." };
         if (!(p.reliefDepth > 0))
             return { error: "Pisanie: głębokość reliefu musi być większa od zera." };
         if (!(p.toolDiameter > 0))
@@ -2150,7 +2170,8 @@ function generateTextEntities(font, p) {
     // Tekst mieści się, gdy cały jego gabaryt leży w kształcie
     // materiału odsuniętym do środka o margines (kształt wypukły,
     // więc wystarczą cztery rogi gabarytu).
-    const insetShape = insetConvexPolygon(shapeOutlinePoints(p), p.margin);
+    const insetShape = insetConvexPolygon(shapeOutlinePoints(p),
+        p.raised ? Math.max(p.margin, textFrameWidth(p)) : p.margin);
     const fits = Boolean(insetShape) &&
         [[bbox.minX + dx, bbox.minY + dy], [bbox.maxX + dx, bbox.minY + dy],
          [bbox.maxX + dx, bbox.maxY + dy], [bbox.minX + dx, bbox.maxY + dy]]
@@ -2211,18 +2232,20 @@ function raisedPocketPaths(letterEntities, p) {
     const R = p.toolDiameter / 2;
     const clearance = R + 0.05;
     // Środek freza zostaje wewnątrz kształtu odsuniętego o
-    // margines + promień freza, więc ramka z marginesu idzie
-    // wzdłuż obrysu kształtu (owal, koło, łuk, zaokrąglone rogi),
-    // a nie prostokąta. Odsunięcie o 0,01 mm mniej, żeby rzędy na
-    // samej granicy ramki nie znikały przez zaokrąglenia.
-    const framePoly = insetConvexPolygon(shapeOutlinePoints(p), p.margin + R - 0.01);
+    // szerokość ramki + promień freza, więc ramka idzie wzdłuż
+    // obrysu kształtu (owal, koło, łuk, zaokrąglone rogi), a nie
+    // prostokąta. Odsunięcie o 0,01 mm mniej, żeby rzędy na samej
+    // granicy ramki nie znikały przez zaokrąglenia.
+    if (!(textFrameWidth(p) >= 0))
+        return { error: "Pisanie: szerokość ramki nie może być ujemna." };
+    const framePoly = insetConvexPolygon(shapeOutlinePoints(p), textFrameWidth(p) + R - 0.01);
     if (!framePoly)
-        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał." };
+        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tą szerokością ramki i frezem. Zmniejsz ramkę albo frez, albo powiększ materiał." };
     const frameBBox = entitiesBBox([{ type: "poly", pts: framePoly, closed: true }]);
     const xmin = frameBBox.minX, xmax = frameBBox.maxX;
     const ymin = frameBBox.minY, ymax = frameBBox.maxY;
     if (!(xmax > xmin) || !(ymax > ymin))
-        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał." };
+        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tą szerokością ramki i frezem. Zmniejsz ramkę albo frez, albo powiększ materiał." };
     const rowCount = Math.max(1, Math.ceil((ymax - ymin) / p.stepover));
     if (rowCount > 1200)
         return { error: "Pisanie: krok kieszeniowania jest za mały dla tego materiału — program .mpr byłby za duży. Zwiększ krok." };
@@ -4432,9 +4455,10 @@ function buildMpr(entities, options) {
     const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
     const pocketBlocks = pocketPaths.map((pts, i) =>
         pocketPathBlock(prepared.length + i + 1, pts, offset));
-    // Pisanie: kontur kształtu materiału (owal, koło, łuk,
-    // zaokrąglone rogi) tnie się na końcu programu, po literach i
-    // kieszeniowaniu, na 3 przejścia jak inne kontury do wycięcia.
+    // Pisanie: kontur kształtu materiału (też prostokąt/kwadrat)
+    // tnie się na końcu programu, po literach i kieszeniowaniu,
+    // na 3 przejścia jak inne kontury do wycięcia — tylko gdy
+    // przełącznik „Wytnij kształt" jest włączony.
     const shapeContour = options.shapeContour && options.shapeContour.pts.length >= 3
         ? options.shapeContour : null;
     let shapeBlock = null;
@@ -6570,7 +6594,7 @@ const EXTRA_EN = {
     "a project note is translated automatically into Polish, English or Moldovan — the original stays below the translation",
   "Pisanie": "Writing",
   "Pisanie / grawer tekstu": "Writing / text engraving",
-  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia": "text on material of the size and thickness you enter; choose the material shape (rectangle, oval, circle, arch on top, rounded corners) and one of dozens of fonts, and set letter size and spacing yourself; in the .mpr the letters in one ZA t-0.5 pass and the shape contour cut at the end in 3 passes",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text on material of the size and thickness you enter; choose the material shape (rectangle, oval, circle, arch on top, rounded corners) and one of dozens of fonts, and set letter size and spacing yourself; in the .mpr the letters in one ZA t-0.5 pass, and the Cut shape switch (off by default) cuts the shape contour at the end in 3 passes",
   "litery {h} mm": "letters {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -6625,7 +6649,7 @@ const EXTRA_EN = {
   "Pisanie: wpisz tekst do wygrawerowania.": "Writing: enter the text to engrave.",
   "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Writing: the text has too much detail for an .mpr program. Shorten the text or make the letters smaller.",
   "Wypukłe litery": "Raised letters",
-  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału": "in Writing, off by default; when on, the background around the letters is milled lower at ZA t minus the relief depth, and the letters and the margin frame stay at material height",
+  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału": "in Writing, off by default; when on, the background around the letters is milled lower at ZA t minus the relief depth, and the letters and the frame of the set width stay at material height",
   "Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału": "Raised letters — the background around the letters is milled lower, the letters stay at material height",
   "Głębokość reliefu (mm)": "Relief depth (mm)",
   "o tyle niżej tło, ZA t-głębokość": "background this much lower, ZA t minus depth",
@@ -6669,6 +6693,23 @@ const EXTRA_EN = {
   "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower only inside the material shape (cutter Ø{tool} mm, stepover {step} mm), and the letters and the margin frame along the shape stay at material height. The DXF contains the letter contours and the shape outline, and the .mpr the background pocketing paths at ZA t-{d} and the shape contour at the end of the program in 3 passes. Check the program in woodWOP before cutting.",
   "Kontur kształtu ZA:": "Shape contour ZA:",
   "(cięcie kształtu na końcu programu, 3 przejścia)": "(shape cut at the end of the program, 3 passes)",
+  "Wytnij kształt": "Cut shape",
+  "ramka {f} mm": "frame {f} mm",
+  "Szerokość ramki (mm)": "Frame width (mm)",
+  "frame — ramka przy wypukłych literach": "frame — the border with raised letters",
+  "Wytnij kształt — na końcu programu .mpr kontur kształtu na 3 przejścia (2*t/3, t/3, -3), także prostokąt/kwadrat": "Cut shape — at the end of the .mpr program the shape contour in 3 passes (2*t/3, t/3, -3), rectangle/square included",
+  "kształt na prostokątnej desce; wycięcie włączysz poniżej": "shape on a rectangular board; switch the cut-out on below",
+  "Pisanie: szerokość ramki nie może być ujemna.": "Writing: the frame width cannot be negative.",
+  "Pisanie: materiał jest za mały na wypukłe litery z tą szerokością ramki i frezem. Zmniejsz ramkę albo frez, albo powiększ materiał.": "Writing: the material is too small for raised letters with this frame width and cutter. Reduce the frame or the cutter, or make the material bigger.",
+  "Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.": "The frame of the set width stays at material height. The cutter pockets the background in paths one stepover apart and keeps a cutter radius away from the letters. Narrow spots narrower than the cutter (e.g. the centres of small letters) will stay at material height — choose a smaller cutter for fine letters.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i wycięcie kształtu na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower only inside the material shape (cutter Ø{tool} mm, stepover {step} mm), and the letters and the {frame} mm frame along the shape stay at material height. The DXF contains the letter contours and the shape outline, and the .mpr the background pocketing paths at ZA t-{d} and the shape cut-out at the end of the program in 3 passes (2*t/3, t/3, -3). Check the program in woodWOP before cutting.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower only inside the material shape (cutter Ø{tool} mm, stepover {step} mm), and the letters and the {frame} mm frame along the shape stay at material height. The DXF contains the letter contours and the shape outline, and the .mpr the background pocketing paths at ZA t-{d}. The material shape is not cut out. Check the program in woodWOP before cutting.",
+  "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Kształt materiału nie jest wycinany — obrys kształtu w DXF jest tylko do podglądu.": "Writing: in the .mpr one ZA t-0.5 pass, 0.5 mm below the material surface. The material shape is not cut out — the shape outline in the DXF is only for the preview.",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału, a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Raised letters: the DXF contains the letter contours and the material shape outline. In the .mpr the background around the letters is pocketed only inside the shape at ZA t-{d} (relief {d} mm), the letters and the {frame} mm frame along the shape stay at material height, and the shape is cut out at the end of the program in 3 passes (2*t/3, t/3, -3). Check the program in woodWOP before cutting.",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the DXF contains the letter contours and the material shape outline. In the .mpr the background around the letters is pocketed only inside the shape at ZA t-{d} (relief {d} mm), and the letters and the {frame} mm frame along the shape stay at material height. The material shape is not cut out. Check the program in woodWOP before cutting.",
+  "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3) — także prostokąt/kwadrat z prostokątnej deski.": "The outline is the material shape. The DXF contains the letter contours and the shape outline; in the .mpr the letters in one ZA t-0.5 pass (0.5 mm below the surface) and the shape cut out at the end of the program in 3 passes (2*t/3, t/3, -3) — rectangle/square from a rectangular board included.",
+  "Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).": "The outline is the material shape, but it is not cut out (switch on “Cut shape” to cut it out of a rectangular board). The DXF contains the letter contours and the shape outline; in the .mpr the letters in one ZA t-0.5 pass (0.5 mm below the surface).",
+  "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.": "The rectangle is the material — it is only in the preview. The DXF and .mpr contain only the letter contours, and in the .mpr one ZA t-0.5 pass (0.5 mm below the surface). Switch on “Cut shape” to also cut out the rectangle/square at the end of the program.",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -6769,7 +6810,7 @@ const EXTRA_MD = {
     "nota proiectului se traduce automat în poloneză, engleză sau moldovenească — originalul rămâne sub traducere",
   "Pisanie": "Scriere",
   "Pisanie / grawer tekstu": "Scriere / gravare text",
-  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia": "text pe materialul de mărimea și grosimea introduse; alegi forma materialului (dreptunghi, oval, cerc, arc sus, colțuri rotunjite) și unul dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr literele într-o singură trecere ZA t-0.5, iar conturul formei se decupează la sfârșit în 3 treceri",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text pe materialul de mărimea și grosimea introduse; alegi forma materialului (dreptunghi, oval, cerc, arc sus, colțuri rotunjite) și unul dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr literele într-o singură trecere ZA t-0.5, iar comutatorul Decupează forma (dezactivat implicit) decupează conturul formei la sfârșit în 3 treceri",
   "litery {h} mm": "litere {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -6824,7 +6865,7 @@ const EXTRA_MD = {
   "Pisanie: wpisz tekst do wygrawerowania.": "Scriere: introdu textul de gravat.",
   "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Scriere: textul are prea multe detalii pentru un program .mpr. Scurtează textul sau micșorează literele.",
   "Wypukłe litery": "Litere reliefate",
-  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału": "în Scriere, dezactivat implicit; activat, fundalul din jurul literelor se frezează mai jos, la ZA t minus adâncimea relief, iar literele și rama din margine rămân la înălțimea materialului",
+  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału": "în Scriere, dezactivat implicit; activat, fundalul din jurul literelor se frezează mai jos, la ZA t minus adâncimea relief, iar literele și rama de lățimea setată rămân la înălțimea materialului",
   "Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału": "Litere reliefate — fundalul din jurul literelor se frezează mai jos, literele rămân la înălțimea materialului",
   "Głębokość reliefu (mm)": "Adâncimea relief (mm)",
   "o tyle niżej tło, ZA t-głębokość": "fundalul cu atât mai jos, ZA t minus adâncime",
@@ -6868,6 +6909,23 @@ const EXTRA_MD = {
   "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos doar în interiorul formei materialului (freză Ø{tool} mm, pas {step} mm), iar literele și rama din margine de-a lungul formei rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul formei, iar .mpr traseele de buzunar al fundalului la ZA t-{d} și conturul formei la sfârșitul programului în 3 treceri. Verifică programul în woodWOP înainte de tăiere.",
   "Kontur kształtu ZA:": "Conturul formei ZA:",
   "(cięcie kształtu na końcu programu, 3 przejścia)": "(decuparea formei la sfârșitul programului, 3 treceri)",
+  "Wytnij kształt": "Decupează forma",
+  "ramka {f} mm": "ramă {f} mm",
+  "Szerokość ramki (mm)": "Lățimea ramei (mm)",
+  "frame — ramka przy wypukłych literach": "frame — rama la literele reliefate",
+  "Wytnij kształt — na końcu programu .mpr kontur kształtu na 3 przejścia (2*t/3, t/3, -3), także prostokąt/kwadrat": "Decupează forma — la sfârșitul programului .mpr conturul formei în 3 treceri (2*t/3, t/3, -3), inclusiv dreptunghi/pătrat",
+  "kształt na prostokątnej desce; wycięcie włączysz poniżej": "forma pe o placă dreptunghiulară; decuparea se activează mai jos",
+  "Pisanie: szerokość ramki nie może być ujemna.": "Scriere: lățimea ramei nu poate fi negativă.",
+  "Pisanie: materiał jest za mały na wypukłe litery z tą szerokością ramki i frezem. Zmniejsz ramkę albo frez, albo powiększ materiał.": "Scriere: materialul este prea mic pentru litere reliefate cu această lățime a ramei și freză. Micșorează rama sau freza, sau mărește materialul.",
+  "Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.": "Rama de lățimea setată rămâne la înălțimea materialului. Freza buzunărește fundalul în trasee la câte un pas și ocolește literele cu raza frezei. Locurile înguste, mai înguste decât freza (ex. centrele literelor mici), vor rămâne la înălțimea materialului — pentru litere fine alege o freză mai mică.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i wycięcie kształtu na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos doar în interiorul formei materialului (freză Ø{tool} mm, pas {step} mm), iar literele și rama de {frame} mm de-a lungul formei rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul formei, iar .mpr traseele de buzunar al fundalului la ZA t-{d} și decuparea formei la sfârșitul programului în 3 treceri (2*t/3, t/3, -3). Verifică programul în woodWOP înainte de tăiere.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos doar în interiorul formei materialului (freză Ø{tool} mm, pas {step} mm), iar literele și rama de {frame} mm de-a lungul formei rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul formei, iar .mpr traseele de buzunar al fundalului la ZA t-{d}. Forma materialului nu se decupează. Verifică programul în woodWOP înainte de tăiere.",
+  "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Kształt materiału nie jest wycinany — obrys kształtu w DXF jest tylko do podglądu.": "Scriere: în .mpr o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului. Forma materialului nu se decupează — conturul formei în DXF este doar pentru previzualizare.",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału, a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: DXF-ul conține contururile literelor și conturul formei materialului. În .mpr fundalul din jurul literelor se buzunărește doar în interiorul formei la ZA t-{d} (relief {d} mm), literele și rama de {frame} mm de-a lungul formei rămân la înălțimea materialului, iar forma se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3). Verifică programul în woodWOP înainte de tăiere.",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: DXF-ul conține contururile literelor și conturul formei materialului. În .mpr fundalul din jurul literelor se buzunărește doar în interiorul formei la ZA t-{d} (relief {d} mm), iar literele și rama de {frame} mm de-a lungul formei rămân la înălțimea materialului. Forma materialului nu se decupează. Verifică programul în woodWOP înainte de tăiere.",
+  "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3) — także prostokąt/kwadrat z prostokątnej deski.": "Conturul este forma materialului. DXF-ul conține contururile literelor și conturul formei; în .mpr literele într-o singură trecere ZA t-0.5 (0,5 mm sub suprafață), iar forma se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3) — inclusiv dreptunghi/pătrat dintr-o placă dreptunghiulară.",
+  "Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).": "Conturul este forma materialului, dar nu se decupează (activează „Decupează forma” ca să o decupezi dintr-o placă dreptunghiulară). DXF-ul conține contururile literelor și conturul formei; în .mpr literele într-o singură trecere ZA t-0.5 (0,5 mm sub suprafață).",
+  "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.": "Dreptunghiul este materialul — este doar în previzualizare. DXF și .mpr conțin doar contururile literelor, iar în .mpr o singură trecere ZA t-0.5 (0,5 mm sub suprafață). Activează „Decupează forma” ca să decupezi și dreptunghiul/pătratul la sfârșitul programului.",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -6894,8 +6952,8 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
-  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia"],
-  ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału"],
+  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
+  ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -7604,7 +7662,8 @@ function dimsText(p) {
     if (tp) {
       parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
       if (textShapeOf(tp) !== "rect") parts.push(t(TEXT_SHAPE_LABEL[textShapeOf(tp)]));
-      if (tp.raised) parts.push(t("Wypukłe litery"));
+      if (tp.raised) parts.push(t("Wypukłe litery"), t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) }));
+      if (tp.cutShape) parts.push(t("Wytnij kształt"));
     }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
@@ -7640,7 +7699,7 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
     // literami przesunięty w dół-prawo. Kolory wprost, żeby
     // podgląd PNG wyglądał tak samo.
     const outlinePts = shapeOutlinePoints(raised);
-    const framePts = insetConvexPolygon(outlinePts, Math.max(0, raised.margin));
+    const framePts = insetConvexPolygon(outlinePts, Math.max(0, textFrameWidth(raised)));
     s += '<path d="' + entityPath({ type: "poly", closed: true, pts: outlinePts }, tx, ty, scale) +
       '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
     if (framePts) {
@@ -7792,7 +7851,7 @@ function mprPreviewFor(eff, mismatch) {
     // tylko tło wokół nich na ZA t-głębokość reliefu.
     const tp = parseTextParams(eff.paramsJson);
     const letters = tp ? letterEntitiesOnly(base, tp) : base;
-    const shapeContour = tp && textShapeOf(tp) !== "rect"
+    const shapeContour = tp && tp.cutShape
       ? { pts: shapeOutlinePoints(tp), depths: mprPassDepths(tmm) } : null;
     if (tp && tp.raised) {
       if (tmm > 0 && tp.reliefDepth >= tmm)
@@ -8415,16 +8474,20 @@ function detailHtml(p) {
         esc(t("font {font}", { font: tp.font })) + " · " +
         esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
         esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
-        esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) + "</p>" +
+        esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) +
+        (tp.raised ? " · " + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) : "") +
+        (tp.cutShape ? " · " + esc(t("Wytnij kształt")) : "") + "</p>" +
         '<p class="tiny dim" style="margin:.3rem 0 0">' +
-        esc(tp.raised && textShapeOf(tp) !== "rect"
-          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.",
-              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover) })
+        esc(tp.raised && tp.cutShape
+          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i wycięcie kształtu na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
+              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover), frame: formatMm(textFrameWidth(tp)) })
           : tp.raised
-          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.",
-              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover) })
-          : textShapeOf(tp) !== "rect"
+          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.",
+              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover), frame: formatMm(textFrameWidth(tp)) })
+          : tp.cutShape
           ? t("Pisanie: w .mpr litery jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału, a kontur kształtu materiału tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). DXF zawiera kontury liter i obrys kształtu.")
+          : textShapeOf(tp) !== "rect"
+          ? t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Kształt materiału nie jest wycinany — obrys kształtu w DXF jest tylko do podglądu.")
           : t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
     }
   }
@@ -8561,7 +8624,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       "</strong></span></p>";
   }
   const shapeTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
-  if (tmm > 0 && shapeTp && textShapeOf(shapeTp) !== "rect") {
+  if (tmm > 0 && shapeTp && shapeTp.cutShape) {
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Kontur kształtu ZA:")) +
       ' <span class="mono"><strong>' +
       mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
@@ -8925,15 +8988,17 @@ function formPreviewHtml(f) {
         esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";
     }
     s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
-      esc(f.text.raised && textShapeOf(f.text) !== "rect"
-        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału, a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
-            { d: formatMm(f.text.reliefDepth) })
+      esc(f.text.raised && f.text.cutShape
+        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału, a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
+            { d: formatMm(f.text.reliefDepth), frame: formatMm(textFrameWidth(f.text)) })
         : f.text.raised
-        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.",
-            { d: formatMm(f.text.reliefDepth) })
+        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. Kształt materiału nie jest wycinany. Sprawdź program w woodWOP przed cięciem.",
+            { d: formatMm(f.text.reliefDepth), frame: formatMm(textFrameWidth(f.text)) })
+        : f.text.cutShape
+        ? t("Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3) — także prostokąt/kwadrat z prostokątnej deski.")
         : textShapeOf(f.text) !== "rect"
-        ? t("Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3).")
-        : t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).")) + "</p>";
+        ? t("Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).")
+        : t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.")) + "</p>";
     return s;
   }
   if (f.kind === "manual") {
@@ -9174,13 +9239,14 @@ function formBodyHtml(f) {
         TEXT_SHAPES.map((shape) => '<option value="' + shape + '"' +
           (textShapeOf(tp) === shape ? " selected" : "") + ">" +
           esc(t(TEXT_SHAPE_LABEL[shape])) + "</option>").join("") + "</select>",
-        t("prostokąt = sama deska; inne kształty wycinają się konturem")) +
+        t("kształt na prostokątnej desce; wycięcie włączysz poniżej")) +
       textField(t("Szerokość materiału (mm)"), "materialWidth") +
       textField(t("Wysokość materiału (mm)"), "materialHeight") +
       (textShapeOf(tp) === "rounded"
         ? textField(t("Promień rogów (mm)"), "cornerRadius", t("zaokrąglenie rogów materiału")) : "") +
       textField(t("Wielkość liter (mm)"), "letterSize", t("wysokość wielkiej litery")) +
       textField(t("Margines (mm)"), "margin", t("od krawędzi materiału")) +
+      textField(t("Szerokość ramki (mm)"), "frameWidth", t("frame — ramka przy wypukłych literach")) +
       textField(t("Odstęp między literami (mm)"), "letterSpacing", t("dodatkowy, 0 = normalny")) +
       textField(t("Odstęp między liniami (mm)"), "lineSpacing", t("od podstawy do podstawy")) +
       fieldHtml(t("Wyrównanie w poziomie"),
@@ -9198,7 +9264,10 @@ function formBodyHtml(f) {
         ? '<p class="tiny dim" style="margin:.4rem 0 0">' +
           esc(t("Koło: średnica to mniejszy z wymiarów materiału, a koło leży na środku materiału.")) + "</p>"
         : "") +
-      '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-raised" ' +
+      '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-cut-shape" ' +
+      (tp.cutShape ? "checked " : "") + 'aria-label="' + esc(t("Wytnij kształt")) + '">' +
+      esc(t("Wytnij kształt — na końcu programu .mpr kontur kształtu na 3 przejścia (2*t/3, t/3, -3), także prostokąt/kwadrat")) + "</label>" +
+      '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-raised" ' +
       (tp.raised ? "checked " : "") + 'aria-label="' + esc(t("Wypukłe litery")) + '">' +
       esc(t("Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału")) + "</label>" +
       (tp.raised
@@ -9208,7 +9277,7 @@ function formBodyHtml(f) {
           textField(t("Krok kieszeniowania (mm)"), "stepover", t("stepover; mniejszy = gładsze tło")) +
           "</div>" +
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
-          esc(t("Margines zostaje jako ramka na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
+          esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
         : "") +
       '<p class="small" style="margin:.9rem 0 .4rem"><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length })) +
       "</strong> <span class=\"dim\">" + esc(t("— kliknij, żeby zobaczyć napis w tym foncie")) + "</span></p>" +
@@ -9413,6 +9482,13 @@ function bindForm(f) {
   const textShape = $("#f-text-shape");
   if (textShape) textShape.onchange = () => {
     f.text.shape = textShape.value;
+    renderFormBody();
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  const textCutShape = $("#f-text-cut-shape");
+  if (textCutShape) textCutShape.onchange = () => {
+    f.text.cutShape = textCutShape.checked;
     renderFormBody();
     refreshTextPreview(f);
     updateFormPreview();
@@ -9635,8 +9711,9 @@ async function saveForm() {
       radiusMm: null, notes: f.notes, thicknessMm,
       dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
         formatMm(tp.materialHeight) + (tp.raised ? "-text-raised" : "-text") +
-        (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") + ".dxf",
-      dxfContent: writeDxf(tp.raised || textShapeOf(tp) !== "rect"
+        (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") +
+        (tp.cutShape ? "-cut" : "") + ".dxf",
+      dxfContent: writeDxf(tp.raised || tp.cutShape || textShapeOf(tp) !== "rect"
         ? [...g.entities, shapeOutlineEntity(tp)]
         : g.entities),
       paramsJson: JSON.stringify(tp),

@@ -1689,6 +1689,13 @@ function manualDxfFileName(name, width, height, radius) {
  * deskę. Szerokość ramki (frame) przy wypukłych literach jest
  * osobnym polem (domyślnie jak dotąd margines 20 mm) — podgląd
  * i kieszeniowanie reliefu respektują ramkę wzdłuż obrysu.
+ * Osobne narzędzia (2026-12-17): groove (grawer liter albo
+ * kieszeniowanie reliefu) i wycinanie kształtu mają osobne
+ * numery TNO wpisywane przed pobraniem .mpr, bo czasem do
+ * każdej czynności idzie inny frez. Pole narzędzia kształtu
+ * pokazuje się tylko przy włączonym „Wytnij kształt" i domyślnie
+ * jest równe groove (puste = jak groove), więc stare projekty
+ * i dotychczasowy sposób pracy działają bez zmian.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
  * czyta się normalnie (bez obracania długich rzeczy). */
 const TEXT_FONTS = [
@@ -4605,6 +4612,12 @@ function buildMpr(entities, options) {
     // przełącznik „Wytnij kształt" jest włączony.
     const shapeContour = options.shapeContour && options.shapeContour.pts.length >= 3
         ? options.shapeContour : null;
+    // Pisanie: wycinanie kształtu może iść innym narzędziem niż
+    // groove (litery/kieszeniowanie). Brak osobnego numeru =
+    // to samo narzędzie co groove, jak dotąd.
+    const shapeToolNo = options.shapeToolNo ?? toolNo;
+    if (shapeContour && (!Number.isInteger(shapeToolNo) || shapeToolNo <= 0))
+        return { error: "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny)." };
     let shapeBlock = null;
     if (shapeContour) {
         const pts = shapeContour.pts;
@@ -4695,7 +4708,7 @@ function buildMpr(entities, options) {
     if (shapeBlock) {
         for (const depth of shapeContour.depths) {
             macros.push(macroBlock(prepared.length + pocketPaths.length + 1,
-                shapeBlock.elementCount, toolNo, depth.expression));
+                shapeBlock.elementCount, shapeToolNo, depth.expression));
         }
     }
     const content = [header, variables, ...contourBlocks,
@@ -4713,6 +4726,8 @@ function buildMpr(entities, options) {
         pocketStartPoints: pocketBlocks.map((b) => b.start),
         shapeStartPoint: shapeBlock ? shapeBlock.start : null,
         depths,
+        toolNo,
+        shapeToolNo: shapeBlock ? shapeToolNo : null,
     };
 }
 /** Nazwa pliku .mpr: slug nazwy projektu (ASCII, bez polskich znaków). */
@@ -6855,6 +6870,12 @@ const EXTRA_EN = {
   "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3) — także prostokąt/kwadrat z prostokątnej deski.": "The outline is the material shape. The DXF contains the letter contours and the shape outline; in the .mpr the letters in one ZA t-0.5 pass (0.5 mm below the surface) and the shape cut out at the end of the program in 3 passes (2*t/3, t/3, -3) — rectangle/square from a rectangular board included.",
   "Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).": "The outline is the material shape, but it is not cut out (switch on “Cut shape” to cut it out of a rectangular board). The DXF contains the letter contours and the shape outline; in the .mpr the letters in one ZA t-0.5 pass (0.5 mm below the surface).",
   "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.": "The rectangle is the material — it is only in the preview. The DXF and .mpr contain only the letter contours, and in the .mpr one ZA t-0.5 pass (0.5 mm below the surface). Switch on “Cut shape” to also cut out the rectangle/square at the end of the program.",
+  "Numer narzędzia TNO — groove (litery)": "Tool number TNO — groove (letters)",
+  "groove: grawer liter albo kieszeniowanie reliefu": "groove: letter engraving or relief pocketing",
+  "Numer narzędzia TNO — wycinanie kształtu": "Tool number TNO — shape cut-out",
+  "osobne narzędzie tylko do wycięcia kształtu; puste = jak groove": "separate tool only for cutting out the shape; empty = same as groove",
+  "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny).": "Enter the TNO tool number for cutting out the shape (each machine has a different one).",
+  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(shape cut at the end of the program, 3 passes, tool TNO {tool})",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -7072,6 +7093,12 @@ const EXTRA_MD = {
   "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kształt wycina się na końcu programu na 3 przejścia (2*t/3, t/3, -3) — także prostokąt/kwadrat z prostokątnej deski.": "Conturul este forma materialului. DXF-ul conține contururile literelor și conturul formei; în .mpr literele într-o singură trecere ZA t-0.5 (0,5 mm sub suprafață), iar forma se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3) — inclusiv dreptunghi/pătrat dintr-o placă dreptunghiulară.",
   "Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).": "Conturul este forma materialului, dar nu se decupează (activează „Decupează forma” ca să o decupezi dintr-o placă dreptunghiulară). DXF-ul conține contururile literelor și conturul formei; în .mpr literele într-o singură trecere ZA t-0.5 (0,5 mm sub suprafață).",
   "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.": "Dreptunghiul este materialul — este doar în previzualizare. DXF și .mpr conțin doar contururile literelor, iar în .mpr o singură trecere ZA t-0.5 (0,5 mm sub suprafață). Activează „Decupează forma” ca să decupezi și dreptunghiul/pătratul la sfârșitul programului.",
+  "Numer narzędzia TNO — groove (litery)": "Numărul sculei TNO — groove (litere)",
+  "groove: grawer liter albo kieszeniowanie reliefu": "groove: gravarea literelor sau buzunarul reliefului",
+  "Numer narzędzia TNO — wycinanie kształtu": "Numărul sculei TNO — decuparea formei",
+  "osobne narzędzie tylko do wycięcia kształtu; puste = jak groove": "sculă separată doar pentru decuparea formei; gol = ca groove",
+  "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny).": "Introdu numărul sculei TNO pentru decuparea formei (fiecare mașină are altul).",
+  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(decuparea formei la sfârșitul programului, 3 treceri, scula TNO {tool})",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -7113,7 +7140,8 @@ const state = {
   actionError: null,
   sync: { status: "local", lastSync: null, busy: false }, // local|ok|error|busy|nocode
   companyCode: "",
-  mprTool: "136",
+  mprTool: "136", // TNO groove / główne narzędzie .mpr (wpisywane przed pobraniem)
+  mprShapeTool: "", // TNO wycinania kształtu w Pisaniu; puste = jak groove
   thicknessDraft: null, // {projectId, value}
   form: null, // {editing, data...}
   view: "projects", // projects | history (folder usuniętych)
@@ -7999,6 +8027,9 @@ function mprPreviewFor(eff, mismatch) {
     const letters = tp ? letterEntitiesOnly(base, tp) : base;
     const shapeContour = tp && tp.cutShape
       ? { pts: shapeOutlinePoints(tp), depths: mprPassDepths(tmm) } : null;
+    // Osobne narzędzie do wycinania kształtu; puste pole = groove.
+    const shapeToolNo = state.mprShapeTool.trim()
+      ? parseNum(state.mprShapeTool) : parseNum(state.mprTool);
     if (tp && tp.raised) {
       if (tmm > 0 && tp.reliefDepth >= tmm)
         return { error: "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t." };
@@ -8013,6 +8044,7 @@ function mprPreviewFor(eff, mismatch) {
         pocketPaths: pocket.paths,
         pocketDepth: "t-" + depthText,
         shapeContour,
+        shapeToolNo,
         workpiece: { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] },
         maxSegments: 12000,
       });
@@ -8022,6 +8054,7 @@ function mprPreviewFor(eff, mismatch) {
       toolNo: parseNum(state.mprTool),
       depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
       shapeContour,
+      shapeToolNo,
       workpiece: tp ? { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] } : undefined,
       maxSegments: 12000,
     });
@@ -8733,6 +8766,13 @@ function mprBoxHtml(p, eff, mismatch) {
   const tmm = tv.trim() ? parseNum(tv) : NaN;
   const changed = state.thicknessDraft && state.thicknessDraft.projectId === p.id && tv.trim() !== numStr(p.thicknessMm);
   const preview = mprPreviewFor(eff, mismatch);
+  // Pisanie: groove i wycinanie kształtu mogą iść innymi
+  // narzędziami. Pole kształtu tylko przy włączonym
+  // „Wytnij kształt"; domyślnie pokazuje numer groove.
+  const textTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
+  const showShapeTool = Boolean(textTp && textTp.cutShape);
+  const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)") : t("Numer narzędzia TNO");
+  const shapeToolValue = state.mprShapeTool.trim() ? state.mprShapeTool : state.mprTool;
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
     "<h3>Program woodWOP (.mpr)</h3>" +
     '<p class="small dim" style="margin:.4rem 0 0">' +
@@ -8748,10 +8788,19 @@ function mprBoxHtml(p, eff, mismatch) {
     '" aria-label="' + esc(t("Grubość materiału t w milimetrach")) + '">' +
     '<span class="hint">' + esc(changed ? t("Niezapisana — zapisz poniżej albo przy pobraniu .mpr")
       : p.thicknessMm ? t("Zapisana przy projekcie") : t("Zapisze się przy projekcie")) + "</span></label>" +
-    '<label class="field"><span>' + esc(t("Numer narzędzia TNO")) + "</span>" +
+    '<label class="field"><span>' + esc(grooveLabel) + "</span>" +
     '<input class="input" id="mpr-tool" inputmode="numeric" value="' + esc(state.mprTool) + '" placeholder="' + esc(t("np. 136")) +
-    '" aria-label="' + esc(t("Numer narzędzia TNO")) + '">' +
-    '<span class="hint">' + esc(t("Każda maszyna ma inny numer")) + "</span></label></div>" +
+    '" aria-label="' + esc(grooveLabel) + '">' +
+    '<span class="hint">' + esc(p.kind === "text"
+      ? t("groove: grawer liter albo kieszeniowanie reliefu")
+      : t("Każda maszyna ma inny numer")) + "</span></label>" +
+    (showShapeTool
+      ? '<label class="field"><span>' + esc(t("Numer narzędzia TNO — wycinanie kształtu")) + "</span>" +
+        '<input class="input" id="mpr-shape-tool" inputmode="numeric" value="' + esc(shapeToolValue) + '" placeholder="' + esc(t("np. 136")) +
+        '" aria-label="' + esc(t("Numer narzędzia TNO — wycinanie kształtu")) + '">' +
+        '<span class="hint">' + esc(t("osobne narzędzie tylko do wycięcia kształtu; puste = jak groove")) + "</span></label>"
+      : "") +
+    "</div>" +
     '<div id="mpr-info">' + mprInfoHtml(p, preview, mismatch, tmm, changed) + "</div></section>";
   return s;
 }
@@ -8779,7 +8828,9 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Kontur kształtu ZA:")) +
       ' <span class="mono"><strong>' +
       mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
-      "</strong></span> " + esc(t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
+      "</strong></span> " + esc(preview && preview.shapeToolNo
+        ? t("(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})", { tool: preview.shapeToolNo })
+        : t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
   }
   if (changed && tmm > 0) {
     s += '<div class="actions"><button type="button" class="btn btn-ghost" data-action="save-thickness" style="border-color:var(--accent);color:var(--accent)">' +
@@ -8830,12 +8881,23 @@ function refreshMprInfo(p) {
 }
 function bindDetail(selected) {
   bindActions(document, selected);
-  const th = $("#mpr-thickness"), tool = $("#mpr-tool");
+  const th = $("#mpr-thickness"), tool = $("#mpr-tool"), shapeTool = $("#mpr-shape-tool");
   if (th && selected) th.oninput = () => {
     state.thicknessDraft = { projectId: selected.id, value: th.value };
     refreshMprInfo(selected);
   };
-  if (tool && selected) tool.oninput = () => { state.mprTool = tool.value; refreshMprInfo(selected); };
+  if (tool && selected) tool.oninput = () => {
+    state.mprTool = tool.value;
+    // Narzędzie kształtu domyślnie równe groove — dopóki
+    // użytkownik nie wpisze osobnego numeru, pole kształtu
+    // podąża za groove.
+    if (shapeTool && !state.mprShapeTool.trim()) shapeTool.value = tool.value;
+    refreshMprInfo(selected);
+  };
+  if (shapeTool && selected) shapeTool.oninput = () => {
+    state.mprShapeTool = shapeTool.value;
+    refreshMprInfo(selected);
+  };
 }
 function bindActions(scope, selected) {
   scope.querySelectorAll("[data-action]").forEach((el) => {

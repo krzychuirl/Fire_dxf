@@ -2204,6 +2204,17 @@ function letterEntitiesOnly(entities, p) {
  * Sąsiednie rzędy łączymy w dłuższe ścieżki tylko tam, gdzie
  * łącznik też omija litery o promień freza (sprawdzane próbkowo),
  * żeby nie było setek osobnych wjazdów w materiał.
+ * Sam raster zostawia schodki na krawędziach liter (końce rzędów
+ * co krok, widać to było w woodWOP jako pikselowane litery),
+ * dlatego na końcu dokładamy przejście wykańczające: gładki
+ * kontur odsunięty o promień freza wokół każdej litery (też
+ * środków liter) i wzdłuż wewnętrznej krawędzi ramki, na tej
+ * samej głębokości reliefu. Wypukłe narożniki liter środek freza
+ * objeżdża łukiem o promieniu freza (narożnik zostaje ostry),
+ * wklęsłe przecięciem prostych odsuniętych (narożnik wychodzi
+ * zaokrąglony promieniem freza — inaczej się nie da). Fragmenty
+ * konturu, które weszłyby w inną literę albo w ramkę, są
+ * przycinane dokładnie na granicy bezpieczeństwa.
  * Zwraca ścieżki jako listy punktów [x, y] w układzie materiału.
  */
 function raisedPocketPaths(letterEntities, p) {
@@ -2510,35 +2521,179 @@ function raisedPocketPaths(letterEntities, p) {
         active = nextActive;
     }
     finished.push(...active);
-    // Wykończenie krawędzi ramki, tylko odcinki omijające litery o
-    // promień freza. Prostokąt: lewa i prawa krawędź (rzędy
-    // wykańczają górę i dół). Inne kształty: cały obrys ramki
-    // wzdłuż kształtu, pocięty tam, gdzie litery podchodzą do ramki.
-    if (textShapeOf(p) === "rect") {
-        for (const x of [xmin, xmax]) {
-            for (const [y1, y2] of allowedIntervals("x", x, ymin, ymax)) {
-                if (y2 - y1 >= 1)
-                    finished.push([[x, y1], [x, y2]]);
+    // --- Przejście wykańczające po konturze (po rastrze) ---
+    // Środek freza idzie dokładnie promień freza (+0,02 mm zapasu)
+    // od konturu litery / wewnętrznej krawędzi ramki, więc krawędź
+    // reliefu jest gładka, bez schodków rastra co krok.
+    const finishOffset = R + 0.02;
+    // Jak pointSafe, ale próg odległości to promień freza (ścieżka
+    // wykańczająca z założenia idzie tuż przy konturze).
+    const finishSafe = (pt) => {
+        if (!pointInConvexPolygon(pt, framePoly, 0.02))
+            return false;
+        let outer = 0, hole = 0;
+        for (const c of contours) {
+            if (pt[0] < c.bbox.minX || pt[0] > c.bbox.maxX ||
+                pt[1] < c.bbox.minY || pt[1] > c.bbox.maxY)
+                continue;
+            if (pointInPolygon(pt, c.pts)) {
+                if (c.hole)
+                    hole++;
+                else
+                    outer++;
             }
         }
-    }
-    else {
-        let run = null;
-        for (let i = 0; i < framePoly.length; i++) {
-            const a = framePoly[i], b = framePoly[(i + 1) % framePoly.length];
-            if (segmentSafe(a, b)) {
-                if (!run)
-                    run = [a];
-                run.push(b);
+        if (outer > 0 && (hole === 0 || outer >= 2))
+            return false;
+        const candidates = edgeIndex.get(Math.floor(pt[0] / cell) + ":" + Math.floor(pt[1] / cell)) ?? [];
+        for (const idx of candidates) {
+            const [a, b] = edges[idx];
+            if (pointSegmentDistance(pt, a, b) < R - 0.01)
+                return false;
+        }
+        return true;
+    };
+    // Zamknięty kontur ścieżki środka freza przycięty do fragmentów
+    // bezpiecznych (nie wchodzi w litery ani w ramkę). Bezpieczeństwo
+    // próbkujemy co 0,15 mm, a granice fragmentów znajdujemy
+    // bisekcją, więc przycięcie jest dokładne, nie co siatkę.
+    // Wierzchołki konturu zostają, próbki na prostych odcinkach nie.
+    const splitSafeRuns = (closedPts) => {
+        const pts = closedPts.filter((pt, i) => i === 0 ||
+            Math.hypot(pt[0] - closedPts[i - 1][0], pt[1] - closedPts[i - 1][1]) > 1e-6);
+        if (pts.length < 2)
+            return [];
+        const samples = [];
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[(i + 1) % pts.length];
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const steps = Math.max(1, Math.ceil(len / 0.15));
+            for (let k = 0; k < steps; k++) {
+                const t = k / steps;
+                samples.push({ pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], vertex: k === 0 });
             }
-            else if (run) {
-                if (run.length >= 2)
-                    finished.push(run);
+        }
+        const safe = samples.map((s) => finishSafe(s.pt));
+        if (safe.every(Boolean))
+            return [[...pts, pts[0]]]; // cały kontur bezpieczny: zamykamy go
+        if (!safe.some(Boolean))
+            return [];
+        // Granica między punktem bezpiecznym a niebezpiecznym.
+        const boundary = (safePt, unsafePt) => {
+            let lo = safePt, hi = unsafePt;
+            for (let i = 0; i < 24; i++) {
+                const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+                if (finishSafe(mid))
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+            return lo;
+        };
+        const runs = [];
+        let run = null;
+        const startIdx = safe.indexOf(false);
+        for (let offset = 1; offset <= samples.length; offset++) {
+            const idx = (startIdx + offset) % samples.length;
+            const prevIdx = (idx - 1 + samples.length) % samples.length;
+            if (safe[idx] && !safe[prevIdx]) {
+                run = [boundary(samples[idx].pt, samples[prevIdx].pt)];
+                if (samples[idx].vertex)
+                    run.push(samples[idx].pt);
+            }
+            else if (safe[idx] && run && samples[idx].vertex) {
+                run.push(samples[idx].pt);
+            }
+            else if (!safe[idx] && safe[prevIdx] && run) {
+                run.push(boundary(samples[prevIdx].pt, samples[idx].pt));
+                runs.push(run);
                 run = null;
             }
         }
-        if (run && run.length >= 2)
+        return runs.filter((r) => {
+            let len = 0;
+            for (let i = 0; i + 1 < r.length; i++)
+                len += Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]);
+            return r.length >= 2 && len >= 0.3;
+        });
+    };
+    // Kontur litery odsunięty na zewnątrz materiału litery o
+    // finishOffset: dla konturu zewnętrznego na zewnątrz litery,
+    // dla otworu (środka litery) do środka otworu. Wypukły
+    // narożnik: łuk o promieniu finishOffset wokół wierzchołka
+    // (próbkowany co 7,5°, gładki w woodWOP). Wklęsły: przecięcie
+    // prostych odsuniętych.
+    const offsetContour = (pts, hole) => {
+        const n = pts.length;
+        if (n < 3)
+            return [];
+        const area = signedArea(pts);
+        // Czy materiał litery leży po lewej stronie kierunku konturu.
+        const materialLeft = hole ? area < 0 : area > 0;
+        const dirs = [], normals = [];
+        for (let i = 0; i < n; i++) {
+            const a = pts[i], b = pts[(i + 1) % n];
+            const dx = b[0] - a[0], dy = b[1] - a[1];
+            const len = Math.hypot(dx, dy);
+            const dir = len > 1e-9 ? [dx / len, dy / len] : (dirs[i - 1] ?? [1, 0]);
+            dirs.push(dir);
+            normals.push(materialLeft ? [dir[1], -dir[0]] : [-dir[1], dir[0]]);
+        }
+        const out = [];
+        for (let i = 0; i < n; i++) {
+            const prev = (i - 1 + n) % n;
+            const pd = dirs[prev], nd = dirs[i];
+            const pn = normals[prev], nn = normals[i];
+            const v = pts[i];
+            const cross = pd[0] * nd[1] - pd[1] * nd[0];
+            const convex = materialLeft ? cross > 1e-10 : cross < -1e-10;
+            if (convex) {
+                const a1 = Math.atan2(pn[1], pn[0]);
+                let sweep = Math.atan2(nn[1], nn[0]) - a1;
+                if (materialLeft) {
+                    while (sweep <= 0)
+                        sweep += Math.PI * 2;
+                }
+                else {
+                    while (sweep >= 0)
+                        sweep -= Math.PI * 2;
+                }
+                const steps = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 24)));
+                for (let k = 0; k <= steps; k++) {
+                    const ang = a1 + (sweep * k) / steps;
+                    out.push([v[0] + finishOffset * Math.cos(ang),
+                        v[1] + finishOffset * Math.sin(ang)]);
+                }
+            }
+            else {
+                const p = [v[0] + pn[0] * finishOffset, v[1] + pn[1] * finishOffset];
+                const q = [v[0] + nn[0] * finishOffset, v[1] + nn[1] * finishOffset];
+                if (Math.abs(cross) < 1e-10) {
+                    out.push(p);
+                    if (pd[0] * nd[0] + pd[1] * nd[1] < 0)
+                        out.push(q); // zawrócenie konturu (kolec)
+                }
+                else {
+                    const t = ((q[0] - p[0]) * nd[1] - (q[1] - p[1]) * nd[0]) / cross;
+                    out.push([p[0] + pd[0] * t, p[1] + pd[1] * t]);
+                }
+            }
+        }
+        return out;
+    };
+    let finishPathCount = 0;
+    for (const c of contours) {
+        for (const run of splitSafeRuns(offsetContour(c.pts, c.hole))) {
             finished.push(run);
+            finishPathCount++;
+        }
+    }
+    // Wewnętrzna krawędź ramki wzdłuż kształtu (też prostokąt:
+    // wszystkie cztery boki), przycięta tam, gdzie litery
+    // podchodzą do ramki bliżej niż promień freza.
+    for (const run of splitSafeRuns(framePoly)) {
+        finished.push(run);
+        finishPathCount++;
     }
     const paths = finished
         .map((path) => path.filter((pt, i) => i === 0 ||
@@ -2554,7 +2709,7 @@ function raisedPocketPaths(letterEntities, p) {
     }
     if (paths.length > 1500 || segmentCount > 20000)
         return { error: "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza." };
-    return { paths, pathCount: paths.length, segmentCount, lengthMm, rowCount: rowCount + 1, actualStep };
+    return { paths, pathCount: paths.length, finishPathCount, segmentCount, lengthMm, rowCount: rowCount + 1, actualStep };
 }
 function serializeDxfEntities(entities) {
     const out = [];
@@ -6658,6 +6813,7 @@ const EXTRA_EN = {
   "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał.": "Writing: I found no background to pocket around the letters. Make the letters or the cutter smaller, or the material bigger.",
   "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza.": "Writing: pocketing the background would make the .mpr program too large. Increase the stepover or the cutter diameter.",
   "ścieżek kieszeniowania tła: {n}": "background pocketing paths: {n}",
+  "Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.": "A separate contour pass finishes the letter and frame edges, so there are no raster steps. Sharp inner corners (letter notches, frame corners) will come out rounded with the cutter radius R{r} mm — the preview shows the ideal shape.",
   "długość ścieżek ok. {m} mm": "path length approx. {m} mm",
   "Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the DXF contains the letter contours and the material outline. In the .mpr the background around the letters is pocketed at ZA t-{d} (relief {d} mm), and the letters and the margin frame stay at material height. Check the program in woodWOP before cutting.",
   "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower (cutter Ø{tool} mm, stepover {step} mm), and the letters and the margin frame stay at material height. The DXF contains the letter contours and the material outline, and the .mpr the background pocketing paths at ZA t-{d}. Check the program in woodWOP before cutting.",
@@ -6874,6 +7030,7 @@ const EXTRA_MD = {
   "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał.": "Scriere: nu am găsit fundal de buzunărit în jurul literelor. Micșorează literele sau freza, sau mărește materialul.",
   "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza.": "Scriere: buzunărirea fundalului ar da un program .mpr prea mare. Mărește pasul de buzunar sau diametrul frezei.",
   "ścieżek kieszeniowania tła: {n}": "trasee de buzunar al fundalului: {n}",
+  "Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.": "Un traseu separat pe contur finisează marginile literelor și ale ramei, fără trepte de raster. Colțurile interioare ascuțite (crestăturile literelor, colțurile ramei) vor ieși rotunjite cu raza frezei R{r} mm — previzualizarea arată forma ideală.",
   "długość ścieżek ok. {m} mm": "lungimea traseelor aprox. {m} mm",
   "Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: DXF-ul conține contururile literelor și conturul materialului. În .mpr fundalul din jurul literelor se buzunărește la ZA t-{d} (relief {d} mm), iar literele și rama din margine rămân la înălțimea materialului. Verifică programul în woodWOP înainte de tăiere.",
   "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos (freză Ø{tool} mm, pas {step} mm), iar literele și rama din margine rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul materialului, iar .mpr traseele de buzunar al fundalului la ZA t-{d}. Verifică programul în woodWOP înainte de tăiere.",
@@ -8477,7 +8634,12 @@ function detailHtml(p) {
           ? t("Pisanie: w .mpr litery jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału, a kontur kształtu materiału tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). DXF zawiera kontury liter i obrys kształtu.")
           : textShapeOf(tp) !== "rect"
           ? t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Kształt materiału nie jest wycinany — obrys kształtu w DXF jest tylko do podglądu.")
-          : t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
+          : t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>" +
+        (tp.raised
+          ? '<p class="tiny dim" style="margin:.3rem 0 0">' +
+            esc(t("Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.",
+              { r: formatMm(tp.toolDiameter / 2) })) + "</p>"
+          : "");
     }
   }
   if (p.deletedAt) {
@@ -8971,6 +9133,11 @@ function formPreviewHtml(f) {
       esc(t("konturów liter: {n}", { n: g.contourCount })) +
       (g.pocket ? " · " + esc(t("ścieżek kieszeniowania tła: {n}", { n: g.pocket.pathCount })) +
         " · " + esc(t("długość ścieżek ok. {m} mm", { m: formatMm(Math.round(g.pocket.lengthMm)) })) : "") + "</p>";
+    if (f.text.raised) {
+      s += '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(t("Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.",
+          { r: formatMm(f.text.toolDiameter / 2) })) + "</p>";
+    }
     if (!g.fits) {
       s += '<p class="form-warn" style="margin-top:.5rem">' +
         esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";

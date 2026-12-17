@@ -24,6 +24,19 @@
   (z potwierdzeniem) usuwa go z chmury i urządzeń przy synchronizacji.
   Bez nowego SQL — działają na istniejących regułach tabeli projects.
 
+  Bezpieczeństwo projektów (też bez nowego SQL): przycisk „Kopia
+  zapasowa" w pasku synchronizacji pobiera jeden plik JSON ze
+  wszystkimi projektami, folderem Historia i biblioteką fontów /
+  dingbats (bez kodu firmy w pliku), a „Wczytaj kopię" pokazuje
+  podgląd, co wróci, i dopiero po potwierdzeniu przywraca dane
+  (nadpisuje projekty o tym samym id, reszty nie rusza). Przy
+  edycji projektu poprzednia wersja zapisuje się w jego danych
+  (maks. 10 wersji, limit rozmiaru) i można ją przywrócić z panelu
+  „Wersje" w szczegółach — wersje synchronizują się z projektem.
+  Wypukłe litery w Pisaniu mają podgląd 3D reliefu (przycisk
+  „Podgląd 3D" w szczegółach projektu i w formularzu): obracanie
+  palcem/myszką, zoom szczypaniem/kółkiem, grubość materiału.
+
   Wspólna baza: wypełnij CONFIG na początku skryptu na dole pliku
   (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj w Supabase SQL
   z konstantej SETUP_SQL w kodzie (instrukcji nie ma na stronie —
@@ -294,6 +307,24 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .dingbat-head{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0 0 .35rem}
 .dingbat-head h4{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
 .dingbat-del{flex:none}
+/* Bezpieczeństwo projektów: kopia zapasowa, historia wersji, 3D. */
+.alert-ok{border-color:var(--green);color:var(--text)}
+.backup-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.75rem 0 0}
+.backup-counts div{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);padding:.6rem .75rem;min-width:0}
+.backup-counts strong{display:block;font-size:1.15rem}
+.backup-counts span{font-size:.8rem;color:var(--dim)}
+.versions-panel{margin-top:1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);padding:.9rem;min-width:0}
+.versions-panel h3{margin:0;font-size:1rem}
+.version-row{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-top:.75rem;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.6rem .75rem;min-width:0}
+.version-thumb{flex:none;width:8.5rem;max-width:100%}
+.version-thumb .preview-svg{max-height:6.5rem}
+.version-thumb .preview-empty{min-height:4rem}
+.version-meta{flex:1;min-width:min(12rem,100%)}
+.relief3d-canvas{display:block;width:100%;height:min(58dvh,26rem);min-height:16rem;border-radius:var(--radius);
+  border:1px solid var(--border);background:var(--canvas);touch-action:none;cursor:grab}
+.relief3d-canvas:active{cursor:grabbing}
+.relief3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -8067,6 +8098,56 @@ const EXTRA_EN = {
   "Font ({size}) jest zapisany tylko na tym urządzeniu, więc zniknie tylko stąd. Projekty, które już go używają, zachowają gotowe kontury — DXF i .mpr działają dalej.": "The font ({size}) is saved only on this device, so it will disappear only from here. Projects that already use it keep their finished outlines — DXF and .mpr keep working.",
   "Font dingbats „{font}” usunięty. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "The dingbats font “{font}” was deleted. Its symbols are in the text — upload the file again to keep editing them, or remove the symbols from the text.",
   "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a czerwonym przyciskiem „Usuń z chmury” usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font or your own dingbats (a file up to 2 MB is saved in the company cloud and downloads to every device after entering the company code, so clearing the browser does not remove it; up to about 700 kB it is also saved in the project for colleagues; each font shows its size and the library total, and the red “Delete from the cloud” button deletes a font from the cloud and devices after confirmation; insert glyphs from your dingbats from the grid in the Symbols panel), insert symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
+
+  // Bezpieczeństwo: kopia zapasowa, historia wersji, podgląd 3D
+  "Kopia zapasowa do pliku": "Backup to a file",
+  "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu": "the Backup button downloads one JSON file with all projects, the History folder and the font/dingbats library (without the company code); Load backup shows a preview and restores after confirmation",
+  "Historia wersji projektu": "Project version history",
+  "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić": "when you edit, the previous version is saved with the project (max 10); the Versions panel in the project details shows dates and previews, and a chosen version can be restored",
+  "Podgląd 3D reliefu": "3D relief preview",
+  "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "view raised letters in Writing in 3D with the 3D preview button — rotate with a finger or mouse and see the letters, frame and material thickness",
+  "Kopia zapasowa": "Backup",
+  "Wczytaj kopię": "Load backup",
+  "Kopia zapasowa projektów": "Project backup",
+  "Odświeżam dane z chmury firmy, żeby kopia była aktualna…": "Refreshing data from the company cloud so the backup is up to date…",
+  "Jeden plik JSON ze wszystkimi projektami, folderem Historia, historiami wersji i biblioteką własnych fontów oraz dingbats. Kod firmy nie trafia do pliku. Zapisz kopię w bezpiecznym miejscu, np. na dysku albo w mailu do siebie.": "One JSON file with all projects, the History folder, version histories and your font and dingbats library. The company code is not in the file. Keep the backup somewhere safe, e.g. on a drive or in an email to yourself.",
+  "projektów": "projects",
+  "w folderze Historia": "in the History folder",
+  "własnych fontów": "of your fonts",
+  "własnych dingbats": "of your dingbats",
+  "Pobierz kopię (JSON)": "Download backup (JSON)",
+  "Wczytaj kopię zapasową": "Load a backup",
+  "kopia z {date}": "backup from {date}",
+  "Wróci: {n} projektów ({new} nowych, {over} nadpisze istniejące o tym samym id), {f} fontów i {d} dingbats. Pozostałe projekty i fonty zostają bez zmian.": "Coming back: {n} projects ({new} new, {over} will overwrite existing ones with the same id), {f} fonts and {d} dingbats. Other projects and fonts stay unchanged.",
+  "Stan sprzed wczytania zapisze się w historii wersji nadpisywanych projektów, więc import da się cofnąć. Po potwierdzeniu dane wyślą się do chmury firmy przy synchronizacji i zobaczy je cały zespół.": "The state before loading is saved in the version history of overwritten projects, so the import can be undone. After confirmation the data is sent to the company cloud at sync and the whole team will see it.",
+  "Przywracam…": "Restoring…",
+  "Przywróć kopię": "Restore backup",
+  "Wybierz plik kopii zapasowej": "Choose a backup file",
+  "Ten plik nie jest kopią zapasową CNC Dxf Firma (nie da się go odczytać jako JSON). Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.": "This file is not a CNC Dxf Firma backup (it cannot be read as JSON). Choose a backup file downloaded with the “Backup” button.",
+  "Ten plik nie jest kopią zapasową CNC Dxf Firma. Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.": "This file is not a CNC Dxf Firma backup. Choose a backup file downloaded with the “Backup” button.",
+  "Ta kopia zapasowa pochodzi z nowszej wersji strony. Odśwież stronę i spróbuj ponownie.": "This backup comes from a newer version of the site. Refresh the page and try again.",
+  "Nie udało się odczytać pliku kopii.": "Could not read the backup file.",
+  "Nie udało się przywrócić kopii. Sprawdź plik i połączenie z bazą, potem spróbuj ponownie.": "Could not restore the backup. Check the file and the database connection, then try again.",
+  "Kopia zapasowa przywrócona: {n} projektów, {f} fontów i {d} dingbats. Dane wysyłają się do chmury firmy przy synchronizacji.": "Backup restored: {n} projects, {f} fonts and {d} dingbats. The data is sent to the company cloud at sync.",
+  "Wersje ({n})": "Versions ({n})",
+  "Historia wersji": "Version history",
+  "Przy każdej edycji poprzednia wersja zapisuje się tutaj (maks. {n} wersji). Przywrócenie wybranej wersji zapisze obecną jako kolejną wersję, więc nic nie zginie.": "On every edit the previous version is saved here (max {n} versions). Restoring a chosen version saves the current one as another version, so nothing is lost.",
+  "Brak poprzednich wersji — pierwsza pojawi się po edycji projektu.": "No previous versions yet — the first one appears after you edit the project.",
+  "Podgląd wersji z {date}": "Preview of the version from {date}",
+  "Przywróć projekt z Historii, żeby przywracać wersje.": "Restore the project from History to restore versions.",
+  "Przywróć tę wersję": "Restore this version",
+  "Przywrócić wersję projektu?": "Restore this project version?",
+  "Przywrócić wersję z {date}?": "Restore the version from {date}?",
+  "Projekt „{name}” wróci do stanu z tej daty. Obecny stan zapisze się jako najnowsza wersja, więc przywrócenie da się cofnąć z panelu Wersje.": "Project “{name}” will go back to its state from that date. The current state is saved as the newest version, so the restore can be undone from the Versions panel.",
+  "Przywrócono wersję z {date}. Poprzedni stan jest zapisany jako najnowsza wersja.": "Restored the version from {date}. The previous state is saved as the newest version.",
+  "Podgląd 3D": "3D preview",
+  "Zamknij": "Close",
+  "Trójwymiarowy podgląd tabliczki z wypukłymi literami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Three-dimensional preview of the plaque with raised letters. Drag with a finger or mouse to rotate; the keyboard arrows rotate too.",
+  "grubość poglądowa t {t} mm — wpisz grubość materiału w projekcie": "indicative thickness t {t} mm — enter the material thickness in the project",
+  "grubość t {t} mm": "thickness t {t} mm",
+  "relief {d} mm": "relief {d} mm",
+  "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.": "Drag with a finger or mouse to rotate the plaque. Pinching or the mouse wheel zooms, double-click returns to the starting view. The letters and frame are at material height, the background lower by the relief depth.",
+  "Widok początkowy": "Starting view",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -8395,6 +8476,56 @@ const EXTRA_MD = {
   "Font ({size}) jest zapisany tylko na tym urządzeniu, więc zniknie tylko stąd. Projekty, które już go używają, zachowają gotowe kontury — DXF i .mpr działają dalej.": "Fontul ({size}) este salvat doar pe acest dispozitiv, așa că va dispărea doar de aici. Proiectele care îl folosesc deja păstrează contururile gata — DXF și .mpr funcționează în continuare.",
   "Font dingbats „{font}” usunięty. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "Fontul dingbats „{font}” a fost șters. Simbolurile lui sunt în text — încarcă fișierul din nou ca să le editezi în continuare sau șterge simbolurile din text.",
   "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a czerwonym przyciskiem „Usuń z chmury” usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu sau dingbats proprii TTF/OTF/WOFF/WOFF2 (un fișier de până la 2 MB se salvează în cloudul firmei și se descarcă pe fiecare dispozitiv după introducerea codului firmei, așa că ștergerea browserului nu îl îndepărtează; până la aprox. 700 kB se salvează și în proiect pentru colegi; la fiecare font se vede mărimea și totalul bibliotecii, iar cu butonul roșu „Șterge din cloud” ștergi fontul din cloud și de pe dispozitive după confirmare; glifele din dingbats proprii le inserezi din grila din panoul Simboluri), inserează simboluri din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
+
+  // Bezpieczeństwo: kopia zapasowa, historia wersji, podgląd 3D
+  "Kopia zapasowa do pliku": "Copie de rezervă în fișier",
+  "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu": "butonul Copie de rezervă descarcă un fișier JSON cu toate proiectele, Istoricul și biblioteca de fonturi/dingbats (fără codul firmei); Încarcă copia arată o previzualizare și restaurează după confirmare",
+  "Historia wersji projektu": "Istoricul versiunilor proiectului",
+  "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić": "la editare versiunea anterioară se salvează la proiect (max. 10); panoul Versiuni din detaliile proiectului arată datele și previzualizările, iar o versiune aleasă poate fi restaurată",
+  "Podgląd 3D reliefu": "Previzualizare 3D a reliefului",
+  "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "literele reliefate din Scriere le vezi în 3D cu butonul Previzualizare 3D — rotești cu degetul sau mouse-ul și vezi literele, rama și grosimea materialului",
+  "Kopia zapasowa": "Copie de rezervă",
+  "Wczytaj kopię": "Încarcă copia",
+  "Kopia zapasowa projektów": "Copia de rezervă a proiectelor",
+  "Odświeżam dane z chmury firmy, żeby kopia była aktualna…": "Reîmprospătez datele din cloudul firmei, ca să copia fie actuală…",
+  "Jeden plik JSON ze wszystkimi projektami, folderem Historia, historiami wersji i biblioteką własnych fontów oraz dingbats. Kod firmy nie trafia do pliku. Zapisz kopię w bezpiecznym miejscu, np. na dysku albo w mailu do siebie.": "Un fișier JSON cu toate proiectele, folderul Istoric, istoricele versiunilor și biblioteca de fonturi și dingbats proprii. Codul firmei nu ajunge în fișier. Păstrează copia într-un loc sigur, de ex. pe un disc sau într-un e-mail către tine.",
+  "projektów": "proiecte",
+  "w folderze Historia": "în folderul Istoric",
+  "własnych fontów": "fonturi proprii",
+  "własnych dingbats": "dingbats proprii",
+  "Pobierz kopię (JSON)": "Descarcă copia (JSON)",
+  "Wczytaj kopię zapasową": "Încarcă copia de rezervă",
+  "kopia z {date}": "copie din {date}",
+  "Wróci: {n} projektów ({new} nowych, {over} nadpisze istniejące o tym samym id), {f} fontów i {d} dingbats. Pozostałe projekty i fonty zostają bez zmian.": "Revine: {n} proiecte ({new} noi, {over} vor suprascrie cele existente cu același id), {f} fonturi și {d} dingbats. Celelalte proiecte și fonturi rămân neschimbate.",
+  "Stan sprzed wczytania zapisze się w historii wersji nadpisywanych projektów, więc import da się cofnąć. Po potwierdzeniu dane wyślą się do chmury firmy przy synchronizacji i zobaczy je cały zespół.": "Starea dinaintea încărcării se salvează în istoricul versiunilor proiectelor suprascrise, deci importul poate fi anulat. După confirmare datele se trimit în cloudul firmei la sincronizare și le vede toată echipa.",
+  "Przywracam…": "Restaurez…",
+  "Przywróć kopię": "Restaurează copia",
+  "Wybierz plik kopii zapasowej": "Alege fișierul copiei de rezervă",
+  "Ten plik nie jest kopią zapasową CNC Dxf Firma (nie da się go odczytać jako JSON). Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.": "Acest fișier nu este o copie de rezervă CNC Dxf Firma (nu poate fi citit ca JSON). Alege un fișier de copie descărcat cu butonul „Copie de rezervă”.",
+  "Ten plik nie jest kopią zapasową CNC Dxf Firma. Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.": "Acest fișier nu este o copie de rezervă CNC Dxf Firma. Alege un fișier de copie descărcat cu butonul „Copie de rezervă”.",
+  "Ta kopia zapasowa pochodzi z nowszej wersji strony. Odśwież stronę i spróbuj ponownie.": "Această copie de rezervă provine dintr-o versiune mai nouă a paginii. Reîncarcă pagina și încearcă din nou.",
+  "Nie udało się odczytać pliku kopii.": "Nu s-a putut citi fișierul copiei.",
+  "Nie udało się przywrócić kopii. Sprawdź plik i połączenie z bazą, potem spróbuj ponownie.": "Nu s-a putut restaura copia. Verifică fișierul și conexiunea cu baza, apoi încearcă din nou.",
+  "Kopia zapasowa przywrócona: {n} projektów, {f} fontów i {d} dingbats. Dane wysyłają się do chmury firmy przy synchronizacji.": "Copia de rezervă a fost restaurată: {n} proiecte, {f} fonturi și {d} dingbats. Datele se trimit în cloudul firmei la sincronizare.",
+  "Wersje ({n})": "Versiuni ({n})",
+  "Historia wersji": "Istoricul versiunilor",
+  "Przy każdej edycji poprzednia wersja zapisuje się tutaj (maks. {n} wersji). Przywrócenie wybranej wersji zapisze obecną jako kolejną wersję, więc nic nie zginie.": "La fiecare editare versiunea anterioară se salvează aici (max. {n} versiuni). Restaurarea unei versiuni alese salvează versiunea curentă ca încă una, deci nimic nu se pierde.",
+  "Brak poprzednich wersji — pierwsza pojawi się po edycji projektu.": "Încă nu sunt versiuni anterioare — prima apare după editarea proiectului.",
+  "Podgląd wersji z {date}": "Previzualizarea versiunii din {date}",
+  "Przywróć projekt z Historii, żeby przywracać wersje.": "Restaurează proiectul din Istoric ca să restaurezi versiuni.",
+  "Przywróć tę wersję": "Restaurează această versiune",
+  "Przywrócić wersję projektu?": "Restaurezi versiunea proiectului?",
+  "Przywrócić wersję z {date}?": "Restaurezi versiunea din {date}?",
+  "Projekt „{name}” wróci do stanu z tej daty. Obecny stan zapisze się jako najnowsza wersja, więc przywrócenie da się cofnąć z panelu Wersje.": "Proiectul „{name}” revine la starea din acea dată. Starea curentă se salvează ca cea mai nouă versiune, deci restaurarea poate fi anulată din panoul Versiuni.",
+  "Przywrócono wersję z {date}. Poprzedni stan jest zapisany jako najnowsza wersja.": "Versiunea din {date} a fost restaurată. Starea anterioară este salvată ca cea mai nouă versiune.",
+  "Podgląd 3D": "Previzualizare 3D",
+  "Zamknij": "Închide",
+  "Trójwymiarowy podgląd tabliczki z wypukłymi literami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Previzualizare tridimensională a plăcuței cu litere reliefate. Trage cu degetul sau mouse-ul ca să rotești; săgețile de pe tastatură rotesc și ele.",
+  "grubość poglądowa t {t} mm — wpisz grubość materiału w projekcie": "grosime orientativă t {t} mm — introdu grosimea materialului în proiect",
+  "grubość t {t} mm": "grosime t {t} mm",
+  "relief {d} mm": "relief {d} mm",
+  "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.": "Trage cu degetul sau mouse-ul ca să rotești plăcuța. Ciupirea sau rotița mouse-ului mărește, dublu clic revine la vederea inițială. Literele și rama sunt la înălțimea materialului, fundalul mai jos cu adâncimea reliefului.",
+  "Widok początkowy": "Vedere inițială",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -8425,6 +8556,9 @@ const RULES = [
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
   ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a czerwonym przyciskiem „Usuń z chmury” usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
+  ["Kopia zapasowa do pliku", "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu"],
+  ["Historia wersji projektu", "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić"],
+  ["Podgląd 3D reliefu", "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału"],
 ];
 
 const state = {
@@ -8454,6 +8588,11 @@ const state = {
   pendingDownload: null,
   fontDeleteTarget: null, // {type:"font"|"dingbat", id} — potwierdzenie usunięcia z chmury
   formScrollTop: null, // pozycja przewijania formularza na czas potwierdzenia
+  notice: null, // zielony komunikat po kopii zapasowej / przywróceniu wersji
+  backup: null, // {mode:"export"|"import", ...} — okno kopii zapasowej
+  versionsOpenId: null, // projekt z otwartym panelem historii wersji
+  versionRestoreTarget: null, // {projectId, savedAt} — potwierdzenie przywrócenia wersji
+  relief3d: null, // {tp, entities, thickness, name} — podgląd 3D reliefu
 };
 let baseT = makeT(state.lang);
 function t(source, vars) {
@@ -8530,21 +8669,105 @@ function normalizeNotesTranslations(v) {
   }
   return out;
 }
+const VERSION_LIMIT = 10; // poprzednich wersji przy projekcie
+const VERSIONS_MAX_BYTES = 2000000; // łączny limit wersji, żeby nie zapełnić chmury
+function finiteOrNull(v) {
+  const n = Number(v);
+  return v !== null && v !== undefined && v !== "" && Number.isFinite(n) ? n : null;
+}
 function normalizeProject(p) {
   if (!p || typeof p !== "object" || !p.id || !p.name || !KIND_LABEL[p.kind]) return null;
   return {
     id: String(p.id), name: String(p.name), kind: p.kind,
-    widthMm: p.widthMm ?? null, heightMm: p.heightMm ?? null, radiusMm: p.radiusMm ?? null,
-    thicknessMm: p.thicknessMm ?? null, notes: p.notes || "",
+    widthMm: finiteOrNull(p.widthMm), heightMm: finiteOrNull(p.heightMm),
+    radiusMm: finiteOrNull(p.radiusMm),
+    thicknessMm: finiteOrNull(p.thicknessMm),
+    notes: typeof p.notes === "string" ? p.notes : "",
     notesLang: ["pl", "en", "md"].includes(p.notesLang) ? p.notesLang : null,
     notesTranslations: normalizeNotesTranslations(p.notesTranslations),
-    dxfName: p.dxfName ?? null, dxfContent: p.dxfContent ?? null,
-    paramsJson: p.paramsJson ?? null,
-    imageName: p.imageName ?? null, imageDataUrl: p.imageDataUrl ?? null,
-    createdAt: p.createdAt || Date.now(), updatedAt: p.updatedAt || p.createdAt || Date.now(),
-    deletedAt: p.deletedAt || null,
+    dxfName: typeof p.dxfName === "string" ? p.dxfName : null,
+    dxfContent: typeof p.dxfContent === "string" ? p.dxfContent : null,
+    paramsJson: typeof p.paramsJson === "string" ? p.paramsJson : null,
+    imageName: typeof p.imageName === "string" ? p.imageName : null,
+    imageDataUrl: typeof p.imageDataUrl === "string" &&
+      p.imageDataUrl.startsWith("data:image/") ? p.imageDataUrl : null,
+    createdAt: finiteOrNull(p.createdAt) || Date.now(),
+    updatedAt: finiteOrNull(p.updatedAt) || finiteOrNull(p.createdAt) || Date.now(),
+    deletedAt: finiteOrNull(p.deletedAt),
     pendingSync: Boolean(p.pendingSync),
+    versions: normalizeVersions(p.versions),
   };
+}
+/**
+ * Poprzednie wersje projektu zapisane w jego danych (kolumna data
+ * w Supabase, bez nowego SQL): [{savedAt, project}] od najnowszej.
+ * Migawka nie trzyma własnych wersji ani pendingSync. Limit liczby
+ * i łącznego rozmiaru chroni chmurę przed zapełnieniem.
+ */
+function normalizeVersions(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const entry of v) {
+    if (!entry || typeof entry !== "object" || !entry.project) continue;
+    const snapshot = normalizeProjectSnapshot(entry.project);
+    if (!snapshot) continue;
+    out.push({ savedAt: finiteOrNull(entry.savedAt) || snapshot.updatedAt, project: snapshot });
+    if (out.length >= VERSION_LIMIT) break;
+  }
+  out.sort((a, b) => b.savedAt - a.savedAt);
+  return capVersions(out);
+}
+function normalizeProjectSnapshot(p) {
+  if (!p || typeof p !== "object" || !p.id || !p.name || !KIND_LABEL[p.kind]) return null;
+  const copy = Object.assign({}, p, { versions: [], pendingSync: false });
+  const normalized = normalizeProject(copy);
+  if (normalized) normalized.versions = [];
+  return normalized;
+}
+function capVersions(list) {
+  const out = [];
+  let bytes = 0;
+  for (const entry of list.slice(0, VERSION_LIMIT)) {
+    const size = JSON.stringify(entry).length;
+    if (out.length && bytes + size > VERSIONS_MAX_BYTES) break;
+    if (!out.length && size > VERSIONS_MAX_BYTES) break;
+    bytes += size;
+    out.push(entry);
+  }
+  return out;
+}
+/** Migawka projektu do historii wersji (bez wersji i pendingSync). */
+function projectSnapshot(p) {
+  const { versions, pendingSync, ...rest } = p;
+  return JSON.parse(JSON.stringify(rest));
+}
+/**
+ * Czy edycja zmienia projekt na tyle, żeby zapisać poprzednią
+ * wersję. Sama grubość (zapisywana też przy pobieraniu .mpr)
+ * i tłumaczenia uwag wersji nie tworzą.
+ */
+function versionWorthyChange(before, after) {
+  const strip = (p) => {
+    const { versions, pendingSync, updatedAt, thicknessMm, notesTranslations, ...rest } = p;
+    return JSON.stringify(rest);
+  };
+  return strip(before) !== strip(after);
+}
+/**
+ * Dokłada poprzednią wersję do zapisywanego projektu: przy edycji
+ * migawka stanu sprzed zmiany ląduje na początku listy wersji.
+ * Nowy projekt i zapis bez istotnej zmiany zachowują listę wersji.
+ */
+function withVersionHistory(before, after) {
+  const existing = before && Array.isArray(before.versions) ? before.versions : [];
+  if (!before || !versionWorthyChange(before, after)) {
+    after.versions = capVersions(existing.slice());
+    return after;
+  }
+  const entry = { savedAt: before.updatedAt || Date.now(), project: projectSnapshot(before) };
+  const rest = existing.filter((v) => v.savedAt !== entry.savedAt);
+  after.versions = capVersions([entry, ...rest]);
+  return after;
 }
 function sortProjects() {
   state.projects.sort((a, b) => (b.createdAt - a.createdAt) || String(b.id).localeCompare(String(a.id)));
@@ -8958,9 +9181,20 @@ function renderFormBodyPreservingScroll() {
   const backAgain = document.querySelector(".modal-back");
   if (backAgain) backAgain.scrollTop = top;
 }
-/** Zapis projektu: najpierw lokalnie, potem do wspólnej bazy. */
-async function saveProject(p) {
+/**
+ * Zapis projektu: najpierw lokalnie, potem do wspólnej bazy.
+ * Przy edycji poprzednia wersja zapisuje się w danych projektu
+ * (historia wersji, maks. VERSION_LIMIT) i synchronizuje razem
+ * z nim — bez nowego SQL. opts.skipVersion: wołający sam ustawił
+ * listę wersji (przywracanie wybranej wersji).
+ */
+async function saveProject(p, opts) {
   const idx = state.projects.findIndex((x) => x.id === p.id);
+  if (!opts || !opts.skipVersion) {
+    withVersionHistory(idx >= 0 ? state.projects[idx] : null, p);
+  } else {
+    p.versions = capVersions(Array.isArray(p.versions) ? p.versions : []);
+  }
   p.pendingSync = supabaseConfigured();
   if (idx >= 0) state.projects[idx] = p; else state.projects.unshift(p);
   sortProjects();
@@ -8977,6 +9211,250 @@ async function saveProject(p) {
     persistLocal(); renderSyncBar(); renderContent();
   }
 }
+// --- Kopia zapasowa do pliku (bezpieczeństwo projektów) ---
+// Jeden plik JSON: wszystkie projekty (też folder Historia i ich
+// historie wersji) oraz biblioteka własnych fontów i dingbats.
+// Kod firmy NIE trafia do pliku. Import pokazuje podgląd, co wróci,
+// i dopiero po potwierdzeniu nadpisuje projekty/fonty o tym samym
+// id — pozostałe dane zostają nietknięte. Bez nowego SQL: po
+// imporcie projekty i fonty wysyłają się zwykłą synchronizacją.
+const BACKUP_APP = "cnc-dxf-firma";
+const BACKUP_VERSION = 1;
+function backupProjectData(p) {
+  const { pendingSync, ...rest } = p;
+  return JSON.parse(JSON.stringify(rest));
+}
+function backupFontData(entry) {
+  return {
+    id: entry.id, name: entry.name, fileName: entry.fileName || "",
+    size: entry.size || 0, data: entry.deleted ? "" : entry.data,
+    updatedAt: entry.updatedAt || 0, deleted: Boolean(entry.deleted),
+  };
+}
+function buildBackup() {
+  return {
+    app: BACKUP_APP, type: "backup", version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    projects: state.projects.map(backupProjectData),
+    fonts: customFontsRaw().map(backupFontData),
+    dingbats: customDingbatsRaw().map(backupFontData),
+  };
+}
+function backupCounts(projects, fonts, dingbats) {
+  return {
+    active: projects.filter((p) => !p.deletedAt).length,
+    history: projects.filter((p) => p.deletedAt).length,
+    fonts: fonts.filter((e) => !e.deleted).length,
+    dingbats: dingbats.filter((e) => !e.deleted).length,
+  };
+}
+function normalizeBackupFont(entry) {
+  if (!entry || typeof entry !== "object" ||
+      typeof entry.id !== "string" || !entry.id ||
+      typeof entry.name !== "string" || !entry.name) return null;
+  const deleted = entry.deleted === true;
+  const data = typeof entry.data === "string" ? entry.data.replace(/\s+/g, "") : "";
+  if (!deleted && (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data))) return null;
+  return {
+    id: entry.id, name: entry.name,
+    fileName: typeof entry.fileName === "string" ? entry.fileName : "",
+    size: finiteOrNull(entry.size) || 0,
+    data: deleted ? "" : data,
+    updatedAt: finiteOrNull(entry.updatedAt) || 0,
+    cloud: false, pending: false, deleted,
+  };
+}
+/** Parsuje i sprawdza plik kopii; zwraca dane albo rzuca komunikat PL. */
+function parseBackup(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch {
+    throw new Error("Ten plik nie jest kopią zapasową CNC Dxf Firma (nie da się go odczytać jako JSON). Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.");
+  }
+  if (!raw || typeof raw !== "object" || raw.app !== BACKUP_APP ||
+      raw.type !== "backup" || !Array.isArray(raw.projects)) {
+    throw new Error("Ten plik nie jest kopią zapasową CNC Dxf Firma. Wybierz plik kopii pobrany przyciskiem „Kopia zapasowa”.");
+  }
+  if (Number(raw.version) > BACKUP_VERSION) {
+    throw new Error("Ta kopia zapasowa pochodzi z nowszej wersji strony. Odśwież stronę i spróbuj ponownie.");
+  }
+  const byId = new Map();
+  for (const item of raw.projects.slice(0, 5000)) {
+    const p = normalizeProject(item);
+    if (!p) continue;
+    p.pendingSync = false;
+    const prev = byId.get(p.id);
+    if (!prev || (p.updatedAt || 0) >= (prev.updatedAt || 0)) byId.set(p.id, p);
+  }
+  const fontsOf = (list) => {
+    const map = new Map();
+    for (const item of (Array.isArray(list) ? list : []).slice(0, 500)) {
+      const entry = normalizeBackupFont(item);
+      if (entry) map.set(entry.id, entry);
+    }
+    return [...map.values()];
+  };
+  return {
+    exportedAt: typeof raw.exportedAt === "string" ? raw.exportedAt : null,
+    projects: [...byId.values()],
+    fonts: fontsOf(raw.fonts),
+    dingbats: fontsOf(raw.dingbats),
+  };
+}
+/** Podgląd importu: ile wraca, ile nadpisze istniejące, ile nowych. */
+function backupImportStats(data) {
+  const projectIds = new Set(state.projects.map((p) => p.id));
+  const fontIds = new Set(customFontsRaw().map((e) => e.id));
+  const dingbatIds = new Set(customDingbatsRaw().map((e) => e.id));
+  const counts = backupCounts(data.projects, data.fonts, data.dingbats);
+  return Object.assign(counts, {
+    projectsNew: data.projects.filter((p) => !projectIds.has(p.id)).length,
+    projectsOverwrite: data.projects.filter((p) => projectIds.has(p.id)).length,
+    fontsNew: data.fonts.filter((e) => !e.deleted && !fontIds.has(e.id)).length,
+    fontsOverwrite: data.fonts.filter((e) => !e.deleted && fontIds.has(e.id)).length,
+    dingbatsNew: data.dingbats.filter((e) => !e.deleted && !dingbatIds.has(e.id)).length,
+    dingbatsOverwrite: data.dingbats.filter((e) => !e.deleted && dingbatIds.has(e.id)).length,
+  });
+}
+async function openBackupExport() {
+  state.backup = { mode: "export", busy: supabaseConfigured() && Boolean(state.companyCode) };
+  renderModal();
+  if (state.backup.busy) {
+    // Najpierw świeże dane z chmury (też folder Historia), żeby
+    // kopia zawierała stan zespołu, a nie tylko tego urządzenia.
+    await syncNow(true);
+    if (state.backup && state.backup.mode === "export") {
+      state.backup.busy = false;
+      renderModal();
+    }
+  }
+}
+function downloadBackup() {
+  const data = buildBackup();
+  const day = new Date().toISOString().slice(0, 10);
+  state.backup = null;
+  askDownload(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+    "cnc-dxf-firma-kopia-" + day + ".json",
+  );
+}
+function chooseBackupFile() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.className = "hidden";
+  input.setAttribute("aria-label", t("Wybierz plik kopii zapasowej"));
+  document.body.appendChild(input);
+  input.onchange = async () => {
+    const file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    try {
+      const data = parseBackup(await file.text());
+      state.backup = { mode: "import", data, fileName: file.name, busy: false, error: null };
+    } catch (err) {
+      state.backup = { mode: "import", data: null, fileName: file.name, busy: false,
+        error: err && err.message ? err.message : "Nie udało się odczytać pliku kopii." };
+    }
+    renderModal();
+  };
+  input.click();
+}
+/** Przywraca wiersz projektu z Historii w bazie (funkcja za kodem firmy). */
+async function restoreRowInCloud(id) {
+  const res = await fetch(sbUrl("/rest/v1/rpc/cnc_restore_project_open"), {
+    method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_id: id }),
+  });
+  return res.ok && (await res.json()) === true;
+}
+/**
+ * Przywrócenie kopii po potwierdzeniu: projekty i fonty o tym
+ * samym id nadpisuje kopia, pozostałe zostają. Stan sprzed importu
+ * dokłada się do historii wersji nadpisywanych projektów, więc
+ * import też da się cofnąć z panelu Wersje. Potem zwykła
+ * synchronizacja wysyła wszystko do chmury firmy.
+ */
+async function applyBackupImport() {
+  const backup = state.backup;
+  if (!backup || backup.mode !== "import" || !backup.data || backup.busy) return;
+  backup.busy = true;
+  backup.error = null;
+  renderModal();
+  try {
+    if (supabaseConfigured() && state.companyCode) await syncNow(true);
+    const data = backup.data;
+    const deletedImports = [];
+    const resurrectImports = [];
+    for (const imported of data.projects) {
+      const idx = state.projects.findIndex((x) => x.id === imported.id);
+      const existing = idx >= 0 ? state.projects[idx] : null;
+      const merged = Object.assign({}, imported, {
+        pendingSync: supabaseConfigured(),
+        versions: capVersions([
+          ...(existing && versionWorthyChange(existing, imported)
+            ? [{ savedAt: existing.updatedAt || Date.now(), project: projectSnapshot(existing) }]
+            : []),
+          ...(imported.versions || []),
+        ].sort((a, b) => b.savedAt - a.savedAt)),
+      });
+      if (idx >= 0) state.projects[idx] = merged; else state.projects.unshift(merged);
+      if (merged.deletedAt) deletedImports.push(merged);
+      else if (existing && existing.deletedAt) resurrectImports.push(merged);
+    }
+    for (const [type, entries] of [["font", data.fonts], ["dingbat", data.dingbats]]) {
+      if (!entries.length) continue;
+      const lib = fontLibraryOf(type);
+      const byId = new Map(lib.raw().map((e) => [e.id, e]));
+      for (const entry of entries) {
+        byId.set(entry.id, Object.assign({}, entry, {
+          cloud: false,
+          pending: entry.deleted || (entry.size || 0) <= CUSTOM_FONT_CLOUD_LIMIT,
+        }));
+      }
+      const merged = [...byId.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      lib.save(merged);
+      for (const entry of merged)
+        if (!entry.deleted && entry.data) registerCustomFontFace(entry);
+    }
+    importEmbeddedFontsFromProjects(state.projects);
+    sortProjects();
+    persistLocal();
+    if (supabaseConfigured() && state.companyCode) {
+      // Projekt z kopii aktywny, a w bazie w Historii: najpierw
+      // przywracamy wiersz funkcją bazy, inaczej PATCH go nie
+      // zobaczy i kopia z Historii wróciłaby przy synchronizacji.
+      for (const p of resurrectImports) {
+        try { await restoreRowInCloud(p.id); } catch { /* pendingSync zostaje */ }
+      }
+      // Projekt z kopii w Historii: najpierw wysyłamy jego treść
+      // jako aktywną, potem synchronizacja przenosi go do Historii
+      // funkcją bazy (sama funkcja zmienia tylko deletedAt).
+      for (const p of deletedImports) {
+        try {
+          await pushProject(Object.assign({}, p, { deletedAt: null, pendingSync: true }));
+        } catch { /* synchronizacja spróbuje jeszcze raz */ }
+        p.pendingSync = true;
+      }
+      persistLocal();
+    }
+    state.backup = null;
+    state.notice = t("Kopia zapasowa przywrócona: {n} projektów, {f} fontów i {d} dingbats. Dane wysyłają się do chmury firmy przy synchronizacji.", {
+      n: data.projects.length,
+      f: data.fonts.filter((e) => !e.deleted).length,
+      d: data.dingbats.filter((e) => !e.deleted).length,
+    });
+    state.actionError = null;
+    renderSyncBar(); renderContent(); renderModal();
+    if (supabaseConfigured() && state.companyCode) syncNow(true);
+  } catch (err) {
+    console.error("[CNC Dxf] Import kopii zapasowej nie powiódł się.", err);
+    if (state.backup) {
+      state.backup.busy = false;
+      state.backup.error = "Nie udało się przywrócić kopii. Sprawdź plik i połączenie z bazą, potem spróbuj ponownie.";
+      renderModal();
+    }
+  }
+}
+
 // Usunięcie z listy głównej: projekt trafia do folderu Historia.
 async function moveProjectToHistory(p) {
   await moveProjectsToHistory([p]);
@@ -9668,12 +10146,18 @@ function renderSyncBar() {
     '<span><strong>' + esc(title) + '</strong> <span class="dim small">' + esc(desc) + "</span></span>";
   if (pending > 0) s += '<span class="chip chip-amber">' + esc(t("Do wysłania: {n}", { n: pending })) + "</span>";
   s += '<span class="spacer"></span>';
+  s += '<button type="button" class="btn btn-ghost" id="backup-export">' +
+    esc(t("Kopia zapasowa")) + "</button>" +
+    '<button type="button" class="btn btn-ghost" id="backup-import">' +
+    esc(t("Wczytaj kopię")) + "</button>";
   if (configured) {
     s += '<button type="button" class="btn btn-ghost" id="sync-refresh" ' + (state.sync.busy ? "disabled" : "") + ">" +
       esc(state.sync.busy ? t("Odświeżam…") : pending > 0 ? t("Wyślij ponownie") : t("Odśwież")) + "</button>";
     s += '<button type="button" class="btn btn-ghost" id="logout-btn">' + esc(t("Wyloguj")) + "</button>";
   }
   bar.innerHTML = s;
+  $("#backup-export").onclick = () => openBackupExport();
+  $("#backup-import").onclick = () => chooseBackupFile();
   const refresh = $("#sync-refresh");
   if (refresh) refresh.onclick = () => syncNow(true);
   const logout = $("#logout-btn");
@@ -10023,7 +10507,9 @@ async function maybeTranslateNotes(p) {
 // --- Lista i szczegóły projektów ---
 function renderContent() {
   const errBox = $("#action-error");
-  errBox.innerHTML = state.actionError ? '<p class="alert">' + esc(state.actionError) + "</p>" : "";
+  errBox.innerHTML =
+    (state.notice ? '<p class="alert alert-ok">' + esc(state.notice) + "</p>" : "") +
+    (state.actionError ? '<p class="alert">' + esc(state.actionError) + "</p>" : "");
   const root = $("#content");
   if (supabaseConfigured() && !state.companyCode) { root.innerHTML = ""; return; }
   if (state.projects.length === 0 && (!supabaseConfigured() || state.historyRemoteCount === 0)) {
@@ -10275,6 +10761,12 @@ function detailHtml(p) {
   if (p.deletedAt) {
     s += '<button type="button" class="btn btn-primary grow" data-action="restore" data-id="' + esc(p.id) +
       '" aria-label="' + esc(t("Przywróć projekt {name}", { name: p.name })) + '">' + esc(t("Przywróć")) + "</button>" +
+      (raisedPreviewOf(p)
+        ? '<button type="button" class="btn btn-ghost" data-action="relief-3d">' + esc(t("Podgląd 3D")) + "</button>"
+        : "") +
+      '<button type="button" class="btn btn-ghost" data-action="versions" aria-expanded="' +
+      (state.versionsOpenId === p.id) + '">' +
+      esc(t("Wersje ({n})", { n: (p.versions || []).length })) + "</button>" +
       '<button type="button" class="btn-danger-outline" data-action="purge" data-id="' + esc(p.id) +
       '" aria-label="' + esc(t("Usuń na stałe projekt {name}", { name: p.name })) +
       '" style="padding:.65rem 1rem">' + esc(t("Usuń na stałe")) + "</button></div>";
@@ -10298,12 +10790,57 @@ function detailHtml(p) {
   }
   s += '<button type="button" class="btn btn-ghost" data-action="edit">' +
     esc(p.kind === "image" ? t("Przerób obraz") : t("Edytuj")) + "</button>" +
+    (raisedPreviewOf(p)
+      ? '<button type="button" class="btn btn-ghost" data-action="relief-3d">' + esc(t("Podgląd 3D")) + "</button>"
+      : "") +
+    '<button type="button" class="btn btn-ghost" data-action="versions" aria-expanded="' +
+    (state.versionsOpenId === p.id) + '">' +
+    esc(t("Wersje ({n})", { n: (p.versions || []).length })) + "</button>" +
     '<button type="button" class="btn-danger-outline" data-action="delete" data-id="' + esc(p.id) +
     '" aria-label="' + esc(t("Usuń projekt {name}", { name: p.name })) + '" style="padding:.65rem 1rem">' + esc(t("Usuń")) + "</button></div>";
   if (!noDrawing) s += mprWarningHtml();
+  if (state.versionsOpenId === p.id) s += versionsPanelHtml(p);
   if (p.dxfContent || entities.length > 0) s += mprBoxHtml(p, eff, mismatch);
   }
+  if (p.deletedAt && state.versionsOpenId === p.id) s += versionsPanelHtml(p);
   return s + "</div></section>";
+}
+/**
+ * Historia wersji projektu: poprzednie wersje z datą i podglądem
+ * rysunku. Przywrócenie wybranej wersji zapisuje też obecną jako
+ * wersję, więc da się cofnąć. W folderze Historia lista jest tylko
+ * do wglądu — najpierw przywróć projekt na listę główną.
+ */
+function versionsPanelHtml(p) {
+  const versions = p.versions || [];
+  let s = '<section class="versions-panel" aria-label="' + esc(t("Historia wersji projektu")) + '">' +
+    "<h3>" + esc(t("Historia wersji")) + "</h3>" +
+    '<p class="small dim" style="margin:.35rem 0 0">' +
+    esc(t("Przy każdej edycji poprzednia wersja zapisuje się tutaj (maks. {n} wersji). Przywrócenie wybranej wersji zapisze obecną jako kolejną wersję, więc nic nie zginie.", { n: VERSION_LIMIT })) +
+    "</p>";
+  if (!versions.length) {
+    s += '<p class="small dim" style="margin:.6rem 0 0">' +
+      esc(t("Brak poprzednich wersji — pierwsza pojawi się po edycji projektu.")) + "</p>";
+  }
+  for (const version of versions) {
+    const snap = version.project;
+    const when = new Date(version.savedAt).toLocaleString(dateLocale(state.lang),
+      { dateStyle: "medium", timeStyle: "short" });
+    s += '<div class="version-row"><div class="version-thumb">' +
+      previewSvg(projectBaseEntities(effectiveProject(snap)), false,
+        t("Podgląd wersji z {date}", { date: when }), null,
+        snap.kind === "text", raisedPreviewOf(snap)) + "</div>" +
+      '<div class="version-meta"><strong>' + esc(when) + "</strong>" +
+      '<div class="small" style="margin-top:.15rem;overflow-wrap:break-word">' + esc(snap.name) + "</div>" +
+      '<div class="mono tiny dim" style="margin-top:.15rem">' + esc(dimsText(snap)) +
+      " · " + esc(t(KIND_LABEL[snap.kind])) + "</div></div>" +
+      (p.deletedAt
+        ? '<span class="tiny dim">' + esc(t("Przywróć projekt z Historii, żeby przywracać wersje.")) + "</span>"
+        : '<button type="button" class="btn btn-ghost" data-action="version-restore" data-id="' +
+          esc(p.id + "|" + version.savedAt) + '">' + esc(t("Przywróć tę wersję")) + "</button>") +
+      "</div>";
+  }
+  return s + "</section>";
 }
 function mprBoxHtml(p, eff, mismatch) {
   const tv = thicknessValue(p);
@@ -10452,6 +10989,7 @@ function bindActions(scope, selected) {
 }
 async function handleAction(action, id, selected) {
   state.actionError = null;
+  state.notice = null;
   const byId = id ? state.projects.find((p) => p.id === id) : null;
   if (action === "new") { openForm(null); return; }
   if (action === "select" && byId) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
@@ -10482,8 +11020,24 @@ async function handleAction(action, id, selected) {
     }
     return;
   }
+  if (action === "version-restore" && id) {
+    const sep = id.lastIndexOf("|");
+    const projectId = id.slice(0, sep);
+    const savedAt = Number(id.slice(sep + 1));
+    if (state.projects.some((x) => x.id === projectId) && Number.isFinite(savedAt)) {
+      state.versionRestoreTarget = { projectId, savedAt };
+      renderModal();
+    }
+    return;
+  }
   const p = selected;
   if (!p) return;
+  if (action === "versions") {
+    state.versionsOpenId = state.versionsOpenId === p.id ? null : p.id;
+    renderContent();
+    return;
+  }
+  if (action === "relief-3d") { openRelief3dFromProject(p); return; }
   const eff = effectiveProject(p);
   const mismatch = sizeMismatch(eff);
   if (action === "edit") { openForm(p); return; }
@@ -10565,6 +11119,36 @@ async function handleAction(action, id, selected) {
   }
   if (action === "download-png") { downloadPng(p); return; }
 }
+/**
+ * Przywrócenie wybranej wersji projektu. Obecny stan zapisuje się
+ * jako najnowsza wersja, więc przywrócenie da się cofnąć. Folder
+ * (aktywny/Historia) zostaje jak teraz — wersja nie wskrzesza
+ * projektu z Historii ani go tam nie przenosi.
+ */
+async function restoreProjectVersion(projectId, savedAt) {
+  const current = state.projects.find((x) => x.id === projectId);
+  const version = current && (current.versions || []).find((v) => v.savedAt === savedAt);
+  if (!current || !version) return;
+  const restored = Object.assign({}, JSON.parse(JSON.stringify(version.project)), {
+    id: current.id,
+    createdAt: current.createdAt,
+    deletedAt: current.deletedAt || null,
+    updatedAt: Date.now(),
+    pendingSync: false,
+    versions: capVersions([
+      { savedAt: current.updatedAt || Date.now(), project: projectSnapshot(current) },
+      ...(current.versions || []).filter((v) => v.savedAt !== savedAt),
+    ]),
+  });
+  state.selectedId = current.id;
+  state.thicknessDraft = null;
+  await saveProject(restored, { skipVersion: true });
+  state.notice = t("Przywrócono wersję z {date}. Poprzedni stan jest zapisany jako najnowsza wersja.", {
+    date: new Date(savedAt).toLocaleString(dateLocale(state.lang),
+      { dateStyle: "medium", timeStyle: "short" }),
+  });
+  renderContent();
+}
 function downloadPng(p) {
   const svg = $("#detail-preview");
   if (!svg) return;
@@ -10590,6 +11174,232 @@ function downloadPng(p) {
     }, "image/png");
   };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+}
+
+// --- Podgląd 3D reliefu (wypukłe litery w Pisaniu) ---
+// Tabliczka rysowana na canvasie: kształt materiału o grubości t,
+// ramka i litery na wysokości materiału, tło niżej o głębokość
+// reliefu. Obracanie palcem/myszką (przeciąganie), zoom szczypaniem
+// albo kółkiem, strzałki na klawiaturze, reset widoku przyciskiem.
+// Bez bibliotek 3D — rzuty i cieniowanie ścian liczy ten kod.
+function openRelief3d(tp, entities, thickness, name) {
+  const letters = (entities || [])
+    .filter((e) => e.type === "poly" && e.closed && e.pts && e.pts.length >= 3)
+    .map((e) => decimatePoints(e.pts, 0.35));
+  const relief = Math.max(0.1, tp.reliefDepth || 3);
+  const assumed = !(thickness > relief);
+  state.relief3d = {
+    tp, letters, name: name || "",
+    thickness: assumed ? relief + 12 : thickness,
+    assumed,
+    view: { yaw: -24, tilt: 38, zoom: 1 },
+  };
+  renderModal();
+}
+function openRelief3dFromProject(p) {
+  const tp = raisedPreviewOf(p);
+  if (!tp) return;
+  const draft = state.thicknessDraft && state.thicknessDraft.projectId === p.id
+    ? parseNum(state.thicknessDraft.value) : NaN;
+  openRelief3d(tp, letterEntitiesOnly(projectBaseEntities(effectiveProject(p)), tp),
+    draft > 0 ? draft : p.thicknessMm, p.name);
+}
+function decimatePoints(pts, minDist) {
+  const out = [];
+  for (const pt of pts) {
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= minDist) out.push(pt);
+  }
+  if (out.length > 1 &&
+      Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < minDist)
+    out.pop();
+  return out.length >= 3 ? out : pts;
+}
+function signedArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return a / 2;
+}
+function ensureCcw(pts) {
+  return signedArea(pts) >= 0 ? pts : pts.slice().reverse();
+}
+function drawRelief3d(canvas, model) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw || !ch) return;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const tp = model.tp;
+  const W = tp.materialWidth, H = tp.materialHeight;
+  const T = model.thickness, relief = Math.max(0.1, tp.reliefDepth || 3);
+  const floorZ = T - relief;
+  const outline = ensureCcw(decimatePoints(shapeOutlinePoints(tp), 0.5));
+  const frameRaw = insetShapePoints(tp, Math.max(0, textFrameWidth(tp)));
+  const frame = frameRaw ? ensureCcw(decimatePoints(frameRaw, 0.5)) : outline;
+  const { yaw, tilt, zoom } = model.view;
+  const cy = Math.cos(yaw * Math.PI / 180), sy = Math.sin(yaw * Math.PI / 180);
+  const ct = Math.cos(tilt * Math.PI / 180), st = Math.sin(tilt * Math.PI / 180);
+  // Model: x w prawo, y w górę materiału, z do widza (0 = tył deski).
+  // Obrót wokół osi y (yaw), potem pochylenie jak oglądanie z góry.
+  const rotate = (x, y, z) => {
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    return [x1, y * ct + z1 * st, -y * st + z1 * ct];
+  };
+  const focal = Math.max(W, H) * 3.2;
+  const projectRaw = (x, y, z) => {
+    const [rx, ry, rz] = rotate(x - W / 2, y - H / 2, z - T / 2);
+    const persp = focal / Math.max(1, focal - rz);
+    return [rx * persp, ry * persp, rz];
+  };
+  // Dopasowanie do canvasu z obrysu deski (przód i tył).
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const z of [0, T]) for (const [x, y] of outline) {
+    const [px, py] = projectRaw(x, y, z);
+    minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+    minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+  }
+  const pad = 26;
+  const scale = Math.min((cw - pad * 2) / Math.max(1, maxX - minX),
+    (ch - pad * 2) / Math.max(1, maxY - minY)) * zoom;
+  const cx = cw / 2 - ((minX + maxX) / 2) * scale;
+  const cyy = ch / 2 + ((minY + maxY) / 2) * scale;
+  const project = (x, y, z) => {
+    const [px, py, rz] = projectRaw(x, y, z);
+    return [cx + px * scale, cyy - py * scale, rz];
+  };
+  const light = [-0.45, 0.75, 0.65];
+  const lightLen = Math.hypot(...light);
+  const shade = (base, normal) => {
+    const [nx, ny, nz] = rotate(normal[0], normal[1], normal[2]);
+    const dot = Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) / lightLen);
+    const k = 0.52 + 0.48 * dot;
+    return "rgb(" + base.map((v) => Math.round(Math.min(255, v * k))).join(",") + ")";
+  };
+  const faces = [];
+  const addFace = (paths, fill, stroke) => {
+    let depth = 0, count = 0;
+    const projected = paths.map((path) => path.map(([x, y, z]) => {
+      const p = project(x, y, z);
+      depth += p[2]; count += 1;
+      return p;
+    }));
+    faces.push({ paths: projected, fill, stroke, depth: count ? depth / count : 0 });
+  };
+  const wallFaces = (pts, zLow, zHigh, base, inward) => {
+    const ccw = signedArea(pts) >= 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.01) continue;
+      let nx = (ccw ? dy : -dy) / len, ny = (ccw ? -dx : dx) / len;
+      if (inward) { nx = -nx; ny = -ny; }
+      const [, , nz] = rotate(nx, ny, 0);
+      if (nz <= 0.02) continue; // ściana odwrócona od widza
+      addFace([[[x1, y1, zLow], [x2, y2, zLow], [x2, y2, zHigh], [x1, y1, zHigh]]],
+        shade(base, [nx, ny, 0]), null);
+    }
+  };
+  const flatFace = (polys, z, fill) => {
+    addFace(polys.map((pts) => pts.map(([x, y]) => [x, y, z])), fill, "rgba(90,64,32,.5)");
+  };
+  // Tył i boki deski (grubość materiału), dno kieszeni, ściany
+  // ramki i liter, na końcu powierzchnie na wysokości materiału.
+  flatFace([outline], 0, "#8a6b42");
+  wallFaces(outline, 0, T, [150, 116, 72], false);
+  flatFace([frame, ...model.letters], floorZ, "#b28c5c");
+  wallFaces(frame, floorZ, T, [176, 140, 92], true);
+  for (const pts of model.letters) wallFaces(pts, floorZ, T, [186, 150, 100], false);
+  flatFace([outline, frame], T, "#e6d2ac");
+  if (model.letters.length) flatFace(model.letters, T, "#f0deb8");
+  // Cień pod tabliczką.
+  ctx.beginPath();
+  outline.forEach(([x, y], i) => {
+    const [px, py] = project(x, y, 0);
+    if (i === 0) ctx.moveTo(px, py + 16); else ctx.lineTo(px, py + 16);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.fill();
+  faces.sort((a, b) => a.depth - b.depth);
+  for (const face of faces) {
+    ctx.beginPath();
+    for (const path of face.paths) {
+      path.forEach(([px, py], i) => {
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+    }
+    ctx.fillStyle = face.fill;
+    ctx.fill("evenodd");
+    if (face.stroke) {
+      ctx.strokeStyle = face.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
+function bindRelief3d(canvas, model) {
+  const pointers = new Map();
+  let lastPinch = 0;
+  const redraw = () => drawRelief3d(canvas, model);
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastPinch = 0;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinch > 0 && dist > 0) {
+        model.view.zoom = Math.max(0.6, Math.min(2.6, model.view.zoom * dist / lastPinch));
+        redraw();
+      }
+      lastPinch = dist;
+      return;
+    }
+    model.view.yaw = Math.max(-70, Math.min(70, model.view.yaw + (e.clientX - prev.x) * 0.35));
+    model.view.tilt = Math.max(4, Math.min(78, model.view.tilt - (e.clientY - prev.y) * 0.3));
+    redraw();
+  });
+  const release = (e) => { pointers.delete(e.pointerId); lastPinch = 0; };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    model.view.zoom = Math.max(0.6, Math.min(2.6,
+      model.view.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+    redraw();
+  }, { passive: false });
+  canvas.addEventListener("dblclick", () => {
+    model.view = { yaw: -24, tilt: 38, zoom: 1 };
+    redraw();
+  });
+  canvas.addEventListener("keydown", (e) => {
+    const step = 6;
+    if (e.key === "ArrowLeft") model.view.yaw = Math.max(-70, model.view.yaw - step);
+    else if (e.key === "ArrowRight") model.view.yaw = Math.min(70, model.view.yaw + step);
+    else if (e.key === "ArrowUp") model.view.tilt = Math.min(78, model.view.tilt + step);
+    else if (e.key === "ArrowDown") model.view.tilt = Math.max(4, model.view.tilt - step);
+    else return;
+    e.preventDefault();
+    redraw();
+  });
+  requestAnimationFrame(redraw);
 }
 
 // --- Formularz projektu (5 rodzajów, dodatkowe opcje domyślnie wyłączone) ---
@@ -11195,7 +12005,9 @@ function formBodyHtml(f) {
           textField(t("Krok kieszeniowania (mm)"), "stepover", t("stepover; mniejszy = gładsze tło")) +
           "</div>" +
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
-          esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
+          esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>" +
+          '<div class="actions"><button type="button" class="btn btn-ghost" id="f-relief-3d">' +
+          esc(t("Podgląd 3D reliefu")) + "</button></div>"
         : "") +
       (textShapeOf(tp) === "archband" ? "" :
       '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-arc" ' +
@@ -11501,6 +12313,12 @@ function bindForm(f) {
     renderFormBody();
     refreshTextPreview(f);
     updateFormPreview();
+  };
+  const relief3dBtn = $("#f-relief-3d");
+  if (relief3dBtn) relief3dBtn.onclick = () => {
+    const g = f.textResult;
+    openRelief3d(f.text, g && !("error" in g) ? g.entities : [],
+      parseNum(f.thickness), f.name);
   };
   const textArc = $("#f-text-arc");
   if (textArc) textArc.onchange = () => {
@@ -12028,6 +12846,149 @@ function renderModal() {
     };
     return;
   }
+  if (state.relief3d) {
+    const model = state.relief3d;
+    const tp = model.tp;
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+      esc(t("Podgląd 3D reliefu")) + '" id="relief3d-back">' +
+      '<div class="modal"><div class="modal-head"><h2>' + esc(t("Podgląd 3D reliefu")) +
+      (model.name ? ' <span class="dim" style="font-size:1rem">' + esc(model.name) + "</span>" : "") +
+      '</h2><button type="button" class="btn btn-ghost" id="relief3d-close" style="border-radius:999px">' +
+      esc(t("✕ Zamknij")) + "</button></div>" +
+      '<canvas class="relief3d-canvas" id="relief3d-canvas" tabindex="0" role="img" aria-label="' +
+      esc(t("Trójwymiarowy podgląd tabliczki z wypukłymi literami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.")) +
+      '"></canvas>' +
+      '<div class="chips" style="margin-top:.75rem">' +
+      '<span class="chip chip-accent mono">' + esc(t("Materiał {w} × {h} mm",
+        { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + "</span>" +
+      '<span class="chip mono">' + esc(model.assumed
+        ? t("grubość poglądowa t {t} mm — wpisz grubość materiału w projekcie", { t: formatMm(model.thickness) })
+        : t("grubość t {t} mm", { t: formatMm(model.thickness) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("relief {d} mm", { d: formatMm(tp.reliefDepth) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) + "</span></div>" +
+      '<p class="small dim" style="margin:.6rem 0 0">' +
+      esc(t("Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.")) + "</p>" +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+      '<button type="button" class="btn btn-ghost" id="relief3d-reset" style="flex:1">' +
+      esc(t("Widok początkowy")) + "</button>" +
+      '<button type="button" class="btn btn-primary" id="relief3d-ok" style="flex:1">' +
+      esc(t("Zamknij")) + "</button></div></div></div>";
+    const close3d = () => { state.relief3d = null; renderModal(); };
+    $("#relief3d-close").onclick = close3d;
+    $("#relief3d-ok").onclick = close3d;
+    $("#relief3d-back").onclick = (e) => { if (e.target.id === "relief3d-back") close3d(); };
+    const canvas = $("#relief3d-canvas");
+    bindRelief3d(canvas, model);
+    $("#relief3d-reset").onclick = () => {
+      model.view = { yaw: -24, tilt: 38, zoom: 1 };
+      drawRelief3d(canvas, model);
+    };
+    return;
+  }
+  if (state.backup) {
+    const backup = state.backup;
+    const countsHtml = (counts) =>
+      '<div class="backup-counts">' +
+      "<div><strong>" + counts.active + "</strong><span>" + esc(t("projektów")) + "</span></div>" +
+      "<div><strong>" + counts.history + "</strong><span>" + esc(t("w folderze Historia")) + "</span></div>" +
+      "<div><strong>" + counts.fonts + "</strong><span>" + esc(t("własnych fontów")) + "</span></div>" +
+      "<div><strong>" + counts.dingbats + "</strong><span>" + esc(t("własnych dingbats")) + "</span></div></div>";
+    if (backup.mode === "export") {
+      const counts = backupCounts(state.projects, customFontsRaw(), customDingbatsRaw());
+      root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+        esc(t("Kopia zapasowa projektów")) + '" id="backup-back">' +
+        '<div class="modal small"><h2 style="margin:0;font-size:1.15rem">' +
+        esc(t("Kopia zapasowa projektów")) + "</h2>" +
+        '<p class="small dim" style="margin:.6rem 0 0;line-height:1.55">' +
+        esc(backup.busy
+          ? t("Odświeżam dane z chmury firmy, żeby kopia była aktualna…")
+          : t("Jeden plik JSON ze wszystkimi projektami, folderem Historia, historiami wersji i biblioteką własnych fontów oraz dingbats. Kod firmy nie trafia do pliku. Zapisz kopię w bezpiecznym miejscu, np. na dysku albo w mailu do siebie.")) +
+        "</p>" + countsHtml(counts) +
+        '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+        '<button type="button" class="btn btn-ghost" id="backup-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
+        '<button type="button" class="btn btn-primary" id="backup-download" style="flex:1" ' +
+        (backup.busy ? "disabled" : "") + ">" + esc(t("Pobierz kopię (JSON)")) + "</button></div></div></div>";
+      $("#backup-cancel").onclick = () => { state.backup = null; renderModal(); };
+      $("#backup-back").onclick = (e) => {
+        if (e.target.id === "backup-back") { state.backup = null; renderModal(); }
+      };
+      $("#backup-download").onclick = () => downloadBackup();
+      return;
+    }
+    // Import: podgląd, co wróci, i potwierdzenie.
+    const data = backup.data;
+    const stats = data ? backupImportStats(data) : null;
+    const exported = data && data.exportedAt
+      ? new Date(data.exportedAt).toLocaleString(dateLocale(state.lang),
+          { dateStyle: "medium", timeStyle: "short" }) : null;
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+      esc(t("Wczytaj kopię zapasową")) + '" id="backup-back">' +
+      '<div class="modal small"><h2 style="margin:0;font-size:1.15rem">' +
+      esc(t("Wczytaj kopię zapasową")) + "</h2>" +
+      '<p class="mono tiny dim" style="margin:.4rem 0 0;overflow-wrap:break-word">' +
+      esc(backup.fileName || "") + (exported ? " · " + esc(t("kopia z {date}", { date: exported })) : "") + "</p>" +
+      (backup.error
+        ? '<p class="form-error" style="margin-top:.75rem">' + esc(t(backup.error)) + "</p>"
+        : countsHtml(stats) +
+          '<p class="small" style="margin:.75rem 0 0;line-height:1.55">' +
+          esc(t("Wróci: {n} projektów ({new} nowych, {over} nadpisze istniejące o tym samym id), {f} fontów i {d} dingbats. Pozostałe projekty i fonty zostają bez zmian.", {
+            n: data.projects.length, new: stats.projectsNew, over: stats.projectsOverwrite,
+            f: stats.fonts, d: stats.dingbats,
+          })) + "</p>" +
+          '<p class="small dim" style="margin:.5rem 0 0;line-height:1.55">' +
+          esc(t("Stan sprzed wczytania zapisze się w historii wersji nadpisywanych projektów, więc import da się cofnąć. Po potwierdzeniu dane wyślą się do chmury firmy przy synchronizacji i zobaczy je cały zespół.")) + "</p>") +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+      '<button type="button" class="btn btn-ghost" id="backup-cancel" style="flex:1" ' +
+      (backup.busy ? "disabled" : "") + ">" + esc(t("Anuluj")) + "</button>" +
+      (data
+        ? '<button type="button" class="btn btn-primary" id="backup-apply" style="flex:1" ' +
+          (backup.busy ? "disabled" : "") + ">" +
+          esc(backup.busy ? t("Przywracam…") : t("Przywróć kopię")) + "</button>"
+        : "") +
+      "</div></div></div>";
+    $("#backup-cancel").onclick = () => { state.backup = null; renderModal(); };
+    $("#backup-back").onclick = (e) => {
+      if (e.target.id === "backup-back" && !backup.busy) { state.backup = null; renderModal(); }
+    };
+    const applyBtn = $("#backup-apply");
+    if (applyBtn) applyBtn.onclick = () => applyBackupImport();
+    return;
+  }
+  if (state.versionRestoreTarget) {
+    const target = state.versionRestoreTarget;
+    const project = state.projects.find((x) => x.id === target.projectId);
+    const version = project && (project.versions || []).find((v) => v.savedAt === target.savedAt);
+    if (!project || !version) {
+      state.versionRestoreTarget = null;
+    } else {
+      const when = new Date(target.savedAt).toLocaleString(dateLocale(state.lang),
+        { dateStyle: "medium", timeStyle: "short" });
+      root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+        esc(t("Przywrócić wersję projektu?")) + '" id="version-back">' +
+        '<div class="modal small"><h2 style="margin:0;font-size:1.15rem">' +
+        esc(t("Przywrócić wersję z {date}?", { date: when })) + "</h2>" +
+        '<ul class="bulk-names"><li>' + esc(version.project.name) +
+        ' <span class="mono tiny dim">' + esc(dimsText(version.project)) + "</span></li></ul>" +
+        '<p class="small dim" style="margin:.6rem 0 0;line-height:1.55">' +
+        esc(t("Projekt „{name}” wróci do stanu z tej daty. Obecny stan zapisze się jako najnowsza wersja, więc przywrócenie da się cofnąć z panelu Wersje.", { name: project.name })) + "</p>" +
+        '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+        '<button type="button" class="btn btn-ghost" id="version-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
+        '<button type="button" class="btn btn-primary" id="version-confirm" style="flex:1">' +
+        esc(t("Przywróć tę wersję")) + "</button></div></div></div>";
+      $("#version-cancel").focus();
+      $("#version-cancel").onclick = () => { state.versionRestoreTarget = null; renderModal(); };
+      $("#version-back").onclick = (e) => {
+        if (e.target.id === "version-back") { state.versionRestoreTarget = null; renderModal(); }
+      };
+      $("#version-confirm").onclick = async () => {
+        const t2 = state.versionRestoreTarget;
+        state.versionRestoreTarget = null;
+        renderModal();
+        await restoreProjectVersion(t2.projectId, t2.savedAt);
+      };
+      return;
+    }
+  }
   if (state.deleteTarget) {
     const p = state.deleteTarget;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
@@ -12297,7 +13258,10 @@ $("#rules-btn").addEventListener("click", () => { state.rulesOpen = !state.rules
 $("#new-project-btn").addEventListener("click", () => openForm(null));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (state.fontDeleteTarget) { state.fontDeleteTarget = null; renderModal(); }
+  if (state.relief3d) { state.relief3d = null; renderModal(); }
+  else if (state.backup && !state.backup.busy) { state.backup = null; renderModal(); }
+  else if (state.versionRestoreTarget) { state.versionRestoreTarget = null; renderModal(); }
+  else if (state.fontDeleteTarget) { state.fontDeleteTarget = null; renderModal(); }
   else if (state.pendingDownload) { state.pendingDownload = null; renderModal(); }
   else if (state.deleteTarget) { state.deleteTarget = null; renderModal(); }
   else if (state.bulkDeleteTargets) { state.bulkDeleteTargets = null; renderModal(); }

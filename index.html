@@ -6153,6 +6153,14 @@ function pocketPathBlock(index, path, offset) {
 }
 function buildMpr(entities, options) {
     const { thickness, toolNo } = options;
+    // Groove / Pisanie / dingbats (zasada Chrisa z 2026-12-17):
+    // głębokość wszystkich linii to jedna zmienna depth na górze
+    // pliku, a każde makro ma ZA="t-depth" — w woodWOP zmienia
+    // głębokość w jednym wpisie, nie w każdej linii osobno.
+    // Cięcie kształtu i otworów zostaje na 3 przejściach jak dotąd.
+    const depthVariable = options.depthVariable ?? null;
+    if (depthVariable && !(depthVariable.value > 0))
+        return { error: "Głębokość depth musi być większa od zera." };
     if (!(thickness > 0))
         return { error: "Wpisz grubość materiału t większą od zera." };
     if (!Number.isInteger(toolNo) || toolNo <= 0)
@@ -6270,6 +6278,10 @@ function buildMpr(entities, options) {
         'KM="width"',
         `t="${fmt(thickness)}"`,
         'KM="thickness"',
+        ...(depthVariable ? [
+            `depth="${fmt(depthVariable.value)}"`,
+            `KM="${depthVariable.comment}"`,
+        ] : []),
     ].join("\r\n");
     const contourBlocks = [];
     const startPoints = [];
@@ -6333,6 +6345,7 @@ function buildMpr(entities, options) {
         pocketStartPoints: pocketBlocks.map((b) => b.start),
         shapeStartPoint: cutBlocks.length ? cutBlocks[0].start : null,
         depths,
+        depthVariable,
         toolNo,
         shapeToolNo: (cutBlocks.length || holeBlocks.length) ? shapeToolNo : null,
     };
@@ -8333,7 +8346,7 @@ const EXTRA_EN = {
   "odstęp liter {n} mm": "letter spacing {n} mm",
   "odstęp linii {n} mm": "line spacing {n} mm",
   "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.": "Writing: in the .mpr one ZA t-0.5 pass, 0.5 mm below the material surface. The material rectangle is only in the preview — the DXF and .mpr contain only the letter contours.",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.": "Enter the material thickness and the TNO tool number for the machine you will write on. Letters are milled in one ZA t-0.5 pass, 0.5 mm below the material surface.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią materiału.": "Enter the material thickness and the TNO tool number for the machine you will write on. Letters are milled in one ZA t-depth pass (depth=0.5), 0.5 mm below the material surface.",
   "Przejazd ZA (pisanie):": "ZA pass (writing):",
   "(0,5 mm pod powierzchnią, jeden przejazd)": "(0.5 mm below the surface, one pass)",
   "Materiał": "Material",
@@ -8369,7 +8382,7 @@ const EXTRA_EN = {
   "— kliknij, żeby zobaczyć napis w tym foncie": "— tap to see the text in this font",
   "Wybór fontu": "Font choice",
   "Font {font}": "Font {font}",
-  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.": "Material thickness for writing. Letters are milled in one ZA t-0.5 pass, 0.5 mm below the surface.",
+  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią.": "Material thickness for writing. Letters are milled in one ZA t-depth pass (depth=0.5), 0.5 mm below the surface.",
   "Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5.": "Writing: enter the material thickness t — the .mpr program writes the letters at depth t-0.5.",
   "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.": "Could not download the font. Check the internet connection and try again.",
   "Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.": "Could not load the font library. Check the internet connection and try again.",
@@ -8400,7 +8413,7 @@ const EXTRA_EN = {
   "ścieżek kieszeniowania tła: {n}": "background pocketing paths: {n}",
   "Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.": "A separate contour pass finishes the letter and frame edges, so there are no raster steps. Sharp inner corners (letter notches, frame corners) will come out rounded with the cutter radius R{r} mm — the preview shows the ideal shape.",
   "długość ścieżek ok. {m} mm": "path length approx. {m} mm",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Enter the material thickness and the TNO tool number for the machine you will write on. The background around the letters is pocketed at ZA t-{d}, and the letters and the frame stay at material height. The cutter diameter in the project (Ø{tool} mm) must match the TNO tool.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-depth (depth={d}), a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Enter the material thickness and the TNO tool number for the machine you will write on. The background around the letters is pocketed at ZA t-depth (depth={d}), and the letters and the frame stay at material height. The cutter diameter in the project (Ø{tool} mm) must match the TNO tool.",
   "Kieszeniowanie tła ZA:": "Background pocketing ZA:",
   "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, cutter Ø{tool} mm, stepover {step} mm)",
   "Kształt materiału": "Material shape",
@@ -8791,9 +8804,10 @@ const EXTRA_EN = {
   "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem.": "The preview shows the door upright. The DXF contains the door outline and groove lines, and the .mpr mills only the groove lines{ramka} with the cutter centre at ZA t-{d} — the door outline is not milled. Groove width depends on the TNO cutter diameter. Long doors go horizontal in the DXF and .mpr, top on the left. Check the program in woodWOP before cutting.",
   "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.": "The preview shows the door upright. The DXF contains the door outline and groove lines, and the .mpr mills only the groove lines{ramka} with the cutter centre at ZA t-{d} — the door outline is not milled. Groove width depends on the TNO cutter diameter. Short doors have the top at the top as normal in the DXF and .mpr. Check the program in woodWOP before cutting.",
   "Numer narzędzia TNO — groove": "Tool number TNO — groove",
-  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.": "Enter the door thickness and the TNO tool number for the machine you will mill on. The groove lines{ramka} are milled with the cutter centre in one pass at ZA t-{d}, and the door outline is not milled.",
+  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-depth (depth={d}), a obrys drzwi nie jest frezowany.": "Enter the door thickness and the TNO tool number for the machine you will mill on. The groove lines{ramka} are milled with the cutter centre in one pass at ZA t-depth (depth={d}), and the door outline is not milled.",
   "średnica tego freza ustala szerokość linii groove": "this cutter diameter sets the groove line width",
   "Groove ZA:": "Groove ZA:",
+  "Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna depth na górze programu (w woodWOP w zmiennych). Wszystkie linie mają ZA t-depth.": "Change the depth of all lines in one entry: the depth variable at the top of the program (in the woodWOP variables). Every line uses ZA t-depth.",
   "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(groove depth {d} mm, one pass with the cutter centre)",
   "Drzwi": "Door",
   "linii groove: {n}": "groove lines: {n}",
@@ -8939,7 +8953,7 @@ const EXTRA_MD = {
   "odstęp liter {n} mm": "spațiu între litere {n} mm",
   "odstęp linii {n} mm": "spațiu între linii {n} mm",
   "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.": "Scriere: în .mpr o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului. Dreptunghiul materialului este doar în previzualizare — DXF și .mpr conțin doar contururile literelor.",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Literele se frezează într-o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią materiału.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Literele se frezează într-o singură trecere ZA t-depth (depth=0.5), adică 0,5 mm sub suprafața materialului.",
   "Przejazd ZA (pisanie):": "Trecere ZA (scriere):",
   "(0,5 mm pod powierzchnią, jeden przejazd)": "(0,5 mm sub suprafață, o singură trecere)",
   "Materiał": "Material",
@@ -8975,7 +8989,7 @@ const EXTRA_MD = {
   "— kliknij, żeby zobaczyć napis w tym foncie": "— atinge ca să vezi textul în acest font",
   "Wybór fontu": "Alegerea fontului",
   "Font {font}": "Font {font}",
-  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.": "Grosimea materialului pentru scriere. Literele se frezează într-o singură trecere ZA t-0.5, adică 0,5 mm sub suprafață.",
+  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią.": "Grosimea materialului pentru scriere. Literele se frezează într-o singură trecere ZA t-depth (depth=0.5), adică 0,5 mm sub suprafață.",
   "Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5.": "Scriere: introdu grosimea materialului t — programul .mpr scrie literele la adâncimea t-0.5.",
   "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.": "Nu s-a putut descărca fontul. Verifică internetul și încearcă din nou.",
   "Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.": "Nu s-a putut încărca biblioteca de fonturi. Verifică internetul și încearcă din nou.",
@@ -9006,7 +9020,7 @@ const EXTRA_MD = {
   "ścieżek kieszeniowania tła: {n}": "trasee de buzunar al fundalului: {n}",
   "Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.": "Un traseu separat pe contur finisează marginile literelor și ale ramei, fără trepte de raster. Colțurile interioare ascuțite (crestăturile literelor, colțurile ramei) vor ieși rotunjite cu raza frezei R{r} mm — previzualizarea arată forma ideală.",
   "długość ścieżek ok. {m} mm": "lungimea traseelor aprox. {m} mm",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Fundalul din jurul literelor se buzunărește la ZA t-{d}, iar literele și rama rămân la înălțimea materialului. Diametrul frezei din proiect (Ø{tool} mm) trebuie să corespundă sculei TNO.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-depth (depth={d}), a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Fundalul din jurul literelor se buzunărește la ZA t-depth (depth={d}), iar literele și rama rămân la înălțimea materialului. Diametrul frezei din proiect (Ø{tool} mm) trebuie să corespundă sculei TNO.",
   "Kieszeniowanie tła ZA:": "Buzunărirea fundalului ZA:",
   "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, freză Ø{tool} mm, pas {step} mm)",
   "Kształt materiału": "Forma materialului",
@@ -9397,9 +9411,10 @@ const EXTRA_MD = {
   "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem.": "Previzualizarea arată ușa vertical. DXF conține conturul ușii și liniile groove, iar .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-{d} — conturul ușii nu se frezează. Lățimea groove depinde de diametrul frezei TNO. Ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga. Verifică programul în woodWOP înainte de tăiere.",
   "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.": "Previzualizarea arată ușa vertical. DXF conține conturul ușii și liniile groove, iar .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-{d} — conturul ușii nu se frezează. Lățimea groove depinde de diametrul frezei TNO. Ușile scurte au partea de sus normal, sus, în DXF și .mpr. Verifică programul în woodWOP înainte de tăiere.",
   "Numer narzędzia TNO — groove": "Numărul sculei TNO — groove",
-  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.": "Introdu grosimea ușii și numărul sculei TNO pentru mașina pe care vei freza. Liniile groove{ramka} se frezează cu centrul frezei într-o trecere la ZA t-{d}, iar conturul ușii nu se frezează.",
+  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-depth (depth={d}), a obrys drzwi nie jest frezowany.": "Introdu grosimea ușii și numărul sculei TNO pentru mașina pe care vei freza. Liniile groove{ramka} se frezează cu centrul frezei într-o trecere la ZA t-depth (depth={d}), iar conturul ușii nu se frezează.",
   "średnica tego freza ustala szerokość linii groove": "diametrul acestei freze stabilește lățimea liniei groove",
   "Groove ZA:": "Groove ZA:",
+  "Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna depth na górze programu (w woodWOP w zmiennych). Wszystkie linie mają ZA t-depth.": "Schimbi adâncimea tuturor liniilor dintr-o singură intrare: variabila depth din partea de sus a programului (în variabilele woodWOP). Toate liniile folosesc ZA t-depth.",
   "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(adâncime groove {d} mm, o trecere cu centrul frezei)",
   "Drzwi": "Ușă",
   "linii groove: {n}": "linii groove: {n}",
@@ -11053,7 +11068,8 @@ function mprPreviewFor(eff, mismatch) {
       return buildMpr(letters, {
         thickness: tmm,
         toolNo: parseNum(state.mprTool),
-        depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
+        depths: [{ expression: "t-depth", value: tmm - 0.5 }],
+        depthVariable: { value: 0.5, comment: "writing depth" },
         maxSegments: 12000,
       });
     }
@@ -11088,14 +11104,14 @@ function mprPreviewFor(eff, mismatch) {
       for (const [dx, dy] of layout.positions)
         for (const path of pocket.paths)
           pocketPaths.push(path.map(([x, y]) => [x + dx, y + dy]));
-      const depthText = String(Math.round(tp.reliefDepth * 1000) / 1000);
       const preview = buildMpr(letters, {
         thickness: tmm,
         toolNo: parseNum(state.mprTool),
         depths: [],
         skipContours: true,
         pocketPaths,
-        pocketDepth: "t-" + depthText,
+        pocketDepth: "t-depth",
+        depthVariable: { value: tp.reliefDepth, comment: "relief depth" },
         cutContours,
         holeContours,
         shapeToolNo,
@@ -11113,7 +11129,8 @@ function mprPreviewFor(eff, mismatch) {
     const preview = buildMpr(lettersAll, {
       thickness: tmm,
       toolNo: parseNum(state.mprTool),
-      depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
+      depths: [{ expression: "t-depth", value: tmm - 0.5 }],
+      depthVariable: { value: 0.5, comment: "writing depth" },
       cutContours,
       holeContours,
       shapeToolNo,
@@ -12053,12 +12070,12 @@ function mprBoxHtml(p, eff, mismatch) {
     "<h3>Program woodWOP (.mpr)</h3>" +
     '<p class="small dim" style="margin:.4rem 0 0">' +
     esc(p.kind === "text" && raisedPreviewOf(p)
-      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.",
+      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-depth (depth={d}), a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.",
           { d: formatMm(raisedPreviewOf(p).reliefDepth), tool: formatMm(raisedPreviewOf(p).toolDiameter) })
       : p.kind === "text"
-      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.")
+      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią materiału.")
       : p.kind === "groove" && grooveParams
-      ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.",
+      ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-depth (depth={d}), a obrys drzwi nie jest frezowany.",
           { ramka: grooveParams.mode.startsWith("framed-") ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
@@ -12090,25 +12107,29 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   const raisedTp = raisedPreviewOf(p);
   if (tmm > 0 && raisedTp) {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Kieszeniowanie tła ZA:")) +
-      ' <span class="mono"><strong>t-' + (Math.round(raisedTp.reliefDepth * 1000) / 1000) + " = " +
+      ' <span class="mono"><strong>t-depth (depth=' + (Math.round(raisedTp.reliefDepth * 1000) / 1000) + ") = " +
       formatMm(tmm - raisedTp.reliefDepth) + " mm</strong></span> " +
       esc(t("(relief {d} mm, frez Ø{tool} mm, krok {step} mm)",
         { d: formatMm(raisedTp.reliefDepth), tool: formatMm(raisedTp.toolDiameter), step: formatMm(raisedTp.stepover) })) + "</p>";
   } else if (tmm > 0 && p.kind === "groove") {
     const gp = parseGrooveParams(p.paramsJson);
     if (gp) s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Groove ZA:")) +
-      ' <span class="mono"><strong>t-' + formatMm(gp.depth) + " = " +
+      ' <span class="mono"><strong>t-depth (depth=' + formatMm(gp.depth) + ") = " +
       formatMm(tmm - gp.depth) + " mm</strong></span> " +
       esc(t("(głębokość groove {d} mm, jeden przejazd środkiem freza)", { d: formatMm(gp.depth) })) + "</p>";
   } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
-      ' <span class="mono"><strong>t-0.5 = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
+      ' <span class="mono"><strong>t-depth (depth=0.5) = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
       esc(t("(0,5 mm pod powierzchnią, jeden przejazd)")) + "</p>";
   } else if (tmm > 0) {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejścia ZA (t na 3):")) +
       ' <span class="mono"><strong>' +
       mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span></p>";
+  }
+  if (tmm > 0 && (p.kind === "groove" || p.kind === "text")) {
+    s += '<p class="small" style="margin:.4rem 0 0">' +
+      esc(t("Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna depth na górze programu (w woodWOP w zmiennych). Wszystkie linie mają ZA t-depth.")) + "</p>";
   }
   const shapeTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
   if (tmm > 0 && shapeTp && shapeTp.cutShape) {
@@ -13817,10 +13838,10 @@ function grooveSummaryText(g) {
 function grooveMpr(g, thickness, toolNo) {
   if (thickness > 0 && g.params.depth >= thickness)
     return { error: "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t." };
-  const depthText = String(Math.round(g.params.depth * 1000) / 1000);
   const preview = buildMpr(g.dxfEntities, {
     thickness, toolNo, depths: [], skipContours: true,
-    pocketPaths: g.paths, pocketDepth: "t-" + depthText,
+    pocketPaths: g.paths, pocketDepth: "t-depth",
+    depthVariable: { value: g.params.depth, comment: "groove depth" },
     workpiece: { sizeX: g.sizeX, sizeY: g.sizeY, offset: [0, 0] },
   });
   preview.groove = g;
@@ -14765,7 +14786,7 @@ function formBodyHtml(f) {
         : f.kind === "text" && f.text.raised
         ? t("Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.")
         : f.kind === "text"
-        ? t("Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.")
+        ? t("Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-depth (depth=0.5), czyli 0,5 mm pod powierzchnią.")
         : t("Zapisuje się przy projekcie i trafia do programu .mpr. Przejścia liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) +
     fieldHtml(t("Uwagi"),
       '<textarea class="input" id="f-notes" rows="3" aria-label="' + esc(t("Uwagi")) + '" placeholder="' +

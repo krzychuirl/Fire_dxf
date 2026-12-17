@@ -279,6 +279,11 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
   box-shadow:0 14px 22px -16px rgba(0,0,0,.8)}
 @media(min-width:640px){.text-preview-sticky{margin-left:-1.5rem;margin-right:-1.5rem;padding-left:1.5rem;padding-right:1.5rem}}
 .text-preview-sticky .preview-svg{max-height:min(34vh,17rem);max-height:min(34dvh,17rem)}
+/* Groove designer: wysokie drzwi potrzebują wyższego podglądu,
+   wyśrodkowanego, żeby linie było widać przy suwakach. */
+.groove-preview-sticky .preview-svg{width:auto;max-width:100%;height:min(38vh,20rem);height:min(38dvh,20rem);max-height:min(38vh,20rem);max-height:min(38dvh,20rem);margin:0 auto}
+.groove-card-preview{width:auto;max-width:100%;height:15rem;margin:0 auto}
+.groove-detail-preview{width:auto;max-width:100%;height:min(62vh,36rem);height:min(62dvh,36rem);margin:0 auto}
 /* Ustawienia Pisania na telefonie w dwóch kolumnach — więcej pól
    widać naraz pod przyklejonym podglądem. */
 @media(max-width:639px){
@@ -1537,7 +1542,7 @@ function round2(n) {
 function physicalElementSize(kind, widthMm, heightMm) {
     if (!(widthMm && widthMm > 0) || !(heightMm && heightMm > 0))
         return null;
-    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text" || kind === "shelf")
+    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text" || kind === "shelf" || kind === "groove")
         return { width: widthMm, height: heightMm };
     return orientationForLength(Math.max(widthMm, heightMm)) === "normalna"
         ? { width: heightMm, height: widthMm }
@@ -8712,6 +8717,63 @@ const EXTRA_EN = {
   "pręty Ø{d} mm przez warstwy": "Ø{d} mm rods through the layers",
   "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Automatic note translation is off. Turn it on to send the note text to the external MyMemory translation service and translate it into your language.",
   "Włącz tłumaczenie uwag (MyMemory)": "Turn on note translation (MyMemory)",
+  "Groove designer": "Groove designer",
+  "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; liczba linii, odstęp, głębokość i marginesy ustawiasz w projekcie drzwiowym, a DXF i .mpr powstają z podglądu": "groove lines on a door: vertical, horizontal, diagonal with an adjustable angle, or diagonal in a frame; set the number of lines, spacing, depth and margins in the door project, and the DXF and .mpr are built from the preview",
+  "Pionowe": "Vertical",
+  "Poziome": "Horizontal",
+  "Na ukos": "Diagonal",
+  "Ukos w ramce": "Diagonal in a frame",
+  "linie: {n}": "lines: {n}",
+  "odstęp {s} mm": "spacing {s} mm",
+  "kąt {a}°": "angle {a}°",
+  "margines ramki {m} mm": "frame margin {m} mm",
+  "głębokość {d} mm": "depth {d} mm",
+  "Groove designer: wybierz układ linii.": "Groove designer: choose a line layout.",
+  "Groove designer: podaj szerokość drzwi 100–3000 mm i wysokość 100–4000 mm.": "Groove designer: enter a door width of 100–3000 mm and height of 100–4000 mm.",
+  "Groove designer: liczba linii musi być całkowita, od 1 do 100.": "Groove designer: the number of lines must be a whole number from 1 to 100.",
+  "Groove designer: odstęp między liniami musi być większy od zera.": "Groove designer: the spacing between lines must be greater than zero.",
+  "Groove designer: głębokość groove musi być większa od zera i nie większa niż 30 mm.": "Groove designer: the groove depth must be greater than zero and no more than 30 mm.",
+  "Groove designer: marginesy nie mogą być ujemne i muszą zostawiać miejsce na linie.": "Groove designer: margins cannot be negative and must leave room for the lines.",
+  "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny.": "Groove designer: the vertical lines do not fit between the side margins. Reduce the number of lines or spacing, or reduce the side margin.",
+  "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny.": "Groove designer: the horizontal lines do not fit between the top and bottom margins. Reduce the number of lines or spacing, or reduce the top and bottom margin.",
+  "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome.": "Groove designer: the diagonal angle must be from -80° to -5° or from 5° to 80°. For 0°, choose horizontal lines.",
+  "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę.": "Groove designer: the frame margin cannot be negative and must leave room for the frame.",
+  "Groove designer: linie na ukos nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz margines ramki.": "Groove designer: the diagonal lines do not fit inside the frame. Reduce the number of lines or spacing, change the angle, or reduce the frame margin.",
+  "Groove designer: linie na ukos nie mieszczą się między marginesami. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz marginesy.": "Groove designer: the diagonal lines do not fit between the margins. Reduce the number of lines or spacing, change the angle, or reduce the margins.",
+  "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t.": "Groove designer: the groove depth must be smaller than the door thickness t.",
+  "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Groove designer: project parameters are missing — open the edit form and save the project again.",
+  "Groove designer: podaj grubość drzwi t — program .mpr frezuje linie na głębokość t minus głębokość groove.": "Groove designer: enter the door thickness t — the .mpr program mills the lines at t minus the groove depth.",
+  " i ramkę": " and the frame",
+  " i ramka": " and frame",
+  "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem.": "The preview shows the door upright. The DXF contains the door outline and groove lines, and the .mpr mills only the groove lines{ramka} with the cutter centre at ZA t-{d} — the door outline is not milled. Groove width depends on the TNO cutter diameter. Long doors go horizontal in the DXF and .mpr, top on the left. Check the program in woodWOP before cutting.",
+  "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.": "The preview shows the door upright. The DXF contains the door outline and groove lines, and the .mpr mills only the groove lines{ramka} with the cutter centre at ZA t-{d} — the door outline is not milled. Groove width depends on the TNO cutter diameter. Short doors have the top at the top as normal in the DXF and .mpr. Check the program in woodWOP before cutting.",
+  "Numer narzędzia TNO — groove": "Tool number TNO — groove",
+  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.": "Enter the door thickness and the TNO tool number for the machine you will mill on. The groove lines{ramka} are milled with the cutter centre in one pass at ZA t-{d}, and the door outline is not milled.",
+  "średnica tego freza ustala szerokość linii groove": "this cutter diameter sets the groove line width",
+  "Groove ZA:": "Groove ZA:",
+  "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(groove depth {d} mm, one pass with the cutter centre)",
+  "Drzwi": "Door",
+  "linii groove: {n}": "groove lines: {n}",
+  "ramka": "frame",
+  "ścieżek w programie: {n}": "paths in the program: {n}",
+  "Podgląd linii groove na drzwiach": "Preview of groove lines on the door",
+  "np. Groove drzwi 813 — ukos w ramce": "e.g. Door groove 813 — diagonal in a frame",
+  "Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Groove lines on a door: vertical, horizontal, diagonal, or diagonal in a frame. The pattern is centred on the door, spacing is between line centres, and margins are the smallest distance from the lines to the edge. The preview at the top shows the door upright and recalculates at once.",
+  "Układ linii groove": "Groove line layout",
+  "Szerokość drzwi (mm)": "Door width (mm)",
+  "Wysokość drzwi (mm)": "Door height (mm)",
+  "Liczba linii": "Number of lines",
+  "Odstęp między liniami (mm)": "Spacing between lines (mm)",
+  "Kąt ukosu (°)": "Diagonal angle (°)",
+  "Głębokość groove (mm)": "Groove depth (mm)",
+  "Margines ramki (mm)": "Frame margin (mm)",
+  "Margines boczny (mm)": "Side margin (mm)",
+  "Margines górny i dolny (mm)": "Top and bottom margin (mm)",
+  "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "The frame runs at the given distance from the door edge, and the diagonal lines are clipped to the frame and meet it at their ends. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
+  "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Diagonal lines are clipped to the margin rectangle. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
+  "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Lines end at the margins. Groove width depends on the TNO cutter diameter entered when downloading the .mpr.",
+  "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "The DXF contains the door outline and groove lines. The .mpr program mills only the groove lines{ramka} with the cutter centre at ZA t-depth, and long doors go horizontal in the DXF and .mpr, top on the left.",
+  "Grubość drzwi t. Linie groove frezują się na ZA t-głębokość groove, więc t musi być większe od głębokości.": "Door thickness t. Groove lines are milled at ZA t-groove depth, so t must be greater than the depth.",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -9237,6 +9299,63 @@ const EXTRA_MD = {
   "pręty Ø{d} mm przez warstwy": "tije Ø{d} mm prin straturi",
   "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Traducerea automată a notei este oprită. Activeaz-o ca textul notei să fie trimis la serviciul extern de traducere MyMemory și tradus în limba ta.",
   "Włącz tłumaczenie uwag (MyMemory)": "Activează traducerea notelor (MyMemory)",
+  "Groove designer": "Groove designer",
+  "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; liczba linii, odstęp, głębokość i marginesy ustawiasz w projekcie drzwiowym, a DXF i .mpr powstają z podglądu": "linii groove pe ușă: verticale, orizontale, diagonale cu unghi reglabil sau diagonale în ramă; numărul de linii, spațiul, adâncimea și marginile le setezi în proiectul de ușă, iar DXF și .mpr se fac din previzualizare",
+  "Pionowe": "Verticale",
+  "Poziome": "Orizontale",
+  "Na ukos": "Diagonale",
+  "Ukos w ramce": "Diagonale în ramă",
+  "linie: {n}": "linii: {n}",
+  "odstęp {s} mm": "spațiu {s} mm",
+  "kąt {a}°": "unghi {a}°",
+  "margines ramki {m} mm": "marginea ramei {m} mm",
+  "głębokość {d} mm": "adâncime {d} mm",
+  "Groove designer: wybierz układ linii.": "Groove designer: alege așezarea liniilor.",
+  "Groove designer: podaj szerokość drzwi 100–3000 mm i wysokość 100–4000 mm.": "Groove designer: introdu lățimea ușii 100–3000 mm și înălțimea 100–4000 mm.",
+  "Groove designer: liczba linii musi być całkowita, od 1 do 100.": "Groove designer: numărul de linii trebuie să fie întreg, de la 1 la 100.",
+  "Groove designer: odstęp między liniami musi być większy od zera.": "Groove designer: spațiul dintre linii trebuie să fie mai mare decât zero.",
+  "Groove designer: głębokość groove musi być większa od zera i nie większa niż 30 mm.": "Groove designer: adâncimea groove trebuie să fie mai mare decât zero și cel mult 30 mm.",
+  "Groove designer: marginesy nie mogą być ujemne i muszą zostawiać miejsce na linie.": "Groove designer: marginile nu pot fi negative și trebuie să lase loc pentru linii.",
+  "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny.": "Groove designer: liniile verticale nu încap între marginile laterale. Micșorează numărul de linii sau spațiul ori micșorează marginea laterală.",
+  "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny.": "Groove designer: liniile orizontale nu încap între marginile de sus și de jos. Micșorează numărul de linii sau spațiul ori micșorează marginea de sus și de jos.",
+  "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome.": "Groove designer: unghiul diagonalei trebuie să fie de la -80° la -5° sau de la 5° la 80°. Pentru 0° alege linii orizontale.",
+  "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę.": "Groove designer: marginea ramei nu poate fi negativă și trebuie să lase loc pentru ramă.",
+  "Groove designer: linie na ukos nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz margines ramki.": "Groove designer: liniile diagonale nu încap în ramă. Micșorează numărul de linii sau spațiul, schimbă unghiul ori micșorează marginea ramei.",
+  "Groove designer: linie na ukos nie mieszczą się między marginesami. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz marginesy.": "Groove designer: liniile diagonale nu încap între margini. Micșorează numărul de linii sau spațiul, schimbă unghiul ori micșorează marginile.",
+  "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t.": "Groove designer: adâncimea groove trebuie să fie mai mică decât grosimea ușii t.",
+  "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Groove designer: lipsesc parametrii proiectului — deschide editarea și salvează proiectul din nou.",
+  "Groove designer: podaj grubość drzwi t — program .mpr frezuje linie na głębokość t minus głębokość groove.": "Groove designer: introdu grosimea ușii t — programul .mpr frezează liniile la t minus adâncimea groove.",
+  " i ramkę": " și rama",
+  " i ramka": " și ramă",
+  "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem.": "Previzualizarea arată ușa vertical. DXF conține conturul ușii și liniile groove, iar .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-{d} — conturul ușii nu se frezează. Lățimea groove depinde de diametrul frezei TNO. Ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga. Verifică programul în woodWOP înainte de tăiere.",
+  "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.": "Previzualizarea arată ușa vertical. DXF conține conturul ușii și liniile groove, iar .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-{d} — conturul ușii nu se frezează. Lățimea groove depinde de diametrul frezei TNO. Ușile scurte au partea de sus normal, sus, în DXF și .mpr. Verifică programul în woodWOP înainte de tăiere.",
+  "Numer narzędzia TNO — groove": "Numărul sculei TNO — groove",
+  "Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.": "Introdu grosimea ușii și numărul sculei TNO pentru mașina pe care vei freza. Liniile groove{ramka} se frezează cu centrul frezei într-o trecere la ZA t-{d}, iar conturul ușii nu se frezează.",
+  "średnica tego freza ustala szerokość linii groove": "diametrul acestei freze stabilește lățimea liniei groove",
+  "Groove ZA:": "Groove ZA:",
+  "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(adâncime groove {d} mm, o trecere cu centrul frezei)",
+  "Drzwi": "Ușă",
+  "linii groove: {n}": "linii groove: {n}",
+  "ramka": "ramă",
+  "ścieżek w programie: {n}": "trasee în program: {n}",
+  "Podgląd linii groove na drzwiach": "Previzualizarea liniilor groove pe ușă",
+  "np. Groove drzwi 813 — ukos w ramce": "de ex. Groove ușă 813 — diagonale în ramă",
+  "Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Linii groove pe ușă: verticale, orizontale, diagonale sau diagonale în ramă. Modelul este centrat pe ușă, spațiul este între centrele liniilor, iar marginile sunt distanța minimă de la linii la margine. Previzualizarea de sus arată ușa vertical și se recalculează imediat.",
+  "Układ linii groove": "Așezarea liniilor groove",
+  "Szerokość drzwi (mm)": "Lățimea ușii (mm)",
+  "Wysokość drzwi (mm)": "Înălțimea ușii (mm)",
+  "Liczba linii": "Numărul de linii",
+  "Odstęp między liniami (mm)": "Spațiul dintre linii (mm)",
+  "Kąt ukosu (°)": "Unghiul diagonalei (°)",
+  "Głębokość groove (mm)": "Adâncimea groove (mm)",
+  "Margines ramki (mm)": "Marginea ramei (mm)",
+  "Margines boczny (mm)": "Marginea laterală (mm)",
+  "Margines górny i dolny (mm)": "Marginea de sus și de jos (mm)",
+  "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Rama merge la distanța dată de marginea ușii, iar liniile diagonale se taie la ramă și ajung la ea cu capetele. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
+  "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Liniile diagonale se taie la dreptunghiul marginilor. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
+  "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Liniile se termină la margini. Lățimea groove depinde de diametrul frezei TNO introdus la descărcarea .mpr.",
+  "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "DXF conține conturul ușii și liniile groove. Programul .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-adâncime, iar ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga.",
+  "Grubość drzwi t. Linie groove frezują się na ZA t-głębokość groove, więc t musi być większe od głębokości.": "Grosimea ușii t. Liniile groove se frezează la ZA t-adâncimea groove, deci t trebuie să fie mai mare decât adâncimea.",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -9249,6 +9368,7 @@ const KIND_LABEL = {
   arch: "Tylko łuk",
   text: "Pisanie",
   shelf: "Półka falowa",
+  groove: "Groove designer",
 };
 // Zakładki listy: „Projekty" to projekty drzwiowe, „Inne projekty"
 // to projekty niezwiązane z drzwiami (Pisanie i Półka falowa),
@@ -9286,6 +9406,7 @@ const RULES = [
   ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
   ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
+  ["Groove designer", "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; liczba linii, odstęp, głębokość i marginesy ustawiasz w projekcie drzwiowym, a DXF i .mpr powstają z podglądu"],
   ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
 ];
 
@@ -10527,6 +10648,12 @@ function manualGenerated(p) {
   return generateManualElement(size.width, size.height, p.radiusMm);
 }
 function projectBaseEntities(p) {
+  if (p.kind === "groove") {
+    const params = parseGrooveParams(p.paramsJson);
+    const g = params ? generateGroove(params) : null;
+    if (g && !("error" in g)) return g.previewEntities;
+    return p.dxfContent ? parseDxf(p.dxfContent) : [];
+  }
   if (p.kind === "shelf") {
     const params = parseShelfParams(p.paramsJson);
     const g = params ? generateShelf(params) : null;
@@ -10594,6 +10721,11 @@ function dimsText(p) {
       if (tp.arcOn && !bandGeom) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
     }
   }
+  if (p.kind === "groove") {
+    const gp = parseGrooveParams(p.paramsJson);
+    const g = gp ? generateGroove(gp) : null;
+    if (g && !("error" in g)) parts.push(grooveSummaryText(g));
+  }
   if (p.kind === "shelf") {
     const sp = parseShelfParams(p.paramsJson);
     if (sp) {
@@ -10614,7 +10746,7 @@ function raisedPreviewOf(p) {
   const tp = parseTextParams(p.paramsJson);
   return tp && tp.raised ? tp : null;
 }
-function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
+function previewSvg(entities, showDims, label, idAttr, forceNormal, raised, extraClass) {
   const bbox = entitiesBBox(entities);
   if (!bbox) return '<div class="preview-empty">' + esc(t("Brak rysunku do podglądu")) + "</div>";
   const w = Math.max(1, bbox.maxX - bbox.minX), h = Math.max(1, bbox.maxY - bbox.minY);
@@ -10626,7 +10758,7 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
   const gridStep = Math.max(8, 100 * scale);
   const pid = "grid" + (++previewSeq);
   let s = '<svg ' + (idAttr ? 'id="' + idAttr + '" ' : "") + 'viewBox="0 0 ' + vw + " " + vh +
-    '" class="preview-svg" role="img" aria-label="' + esc(label) + '">';
+    '" class="preview-svg' + (extraClass ? " " + extraClass : "") + '" role="img" aria-label="' + esc(label) + '">';
   s += '<defs><pattern id="' + pid + '" width="' + gridStep + '" height="' + gridStep +
     '" patternUnits="userSpaceOnUse"><path d="M ' + gridStep + " 0 L 0 0 0 " + gridStep +
     '" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs>';
@@ -10737,6 +10869,12 @@ function repairReportHtml(repair, note) {
  *  wgrany plik po automatycznej naprawie. */
 function effectiveProject(p) {
   if (!p) return null;
+  if (p.kind === "groove") {
+    const params = parseGrooveParams(p.paramsJson);
+    const g = params ? generateGroove(params) : null;
+    if (g && !("error" in g)) return Object.assign({}, p, { dxfContent: g.dxf });
+    return p;
+  }
   if (p.kind === "shelf") {
     const params = parseShelfParams(p.paramsJson);
     const g = params ? generateShelf(params) : null;
@@ -10780,7 +10918,7 @@ function filteredProjects() {
   return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
     Object.values(p.notesTranslations || {}).some((v) => v.toLowerCase().includes(q)) ||
-    ((p.kind === "text" || p.kind === "shelf") && (p.paramsJson || "").toLowerCase().includes(q)) ||
+    ((p.kind === "text" || p.kind === "shelf" || p.kind === "groove" || p.kind === "groove") && (p.paramsJson || "").toLowerCase().includes(q)) ||
     dimsText(p).toLowerCase().includes(q));
 }
 function thicknessValue(p) {
@@ -10789,6 +10927,15 @@ function thicknessValue(p) {
 }
 function mprPreviewFor(eff, mismatch) {
   if (!eff) return null;
+  if (eff.kind === "groove") {
+    const params = parseGrooveParams(eff.paramsJson);
+    if (!params) return { error: "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
+    const g = generateGroove(params);
+    if ("error" in g) return g;
+    const tvGroove = thicknessValue(eff);
+    const tGroove = tvGroove.trim() ? parseNum(tvGroove) : NaN;
+    return grooveMpr(g, tGroove, parseNum(state.mprTool));
+  }
   if (eff.kind === "shelf") {
     const params = parseShelfParams(eff.paramsJson);
     if (!params) return { error: "Półka falowa: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
@@ -11442,7 +11589,7 @@ function renderContent() {
       'aria-label="' + esc(t("Zaznacz projekt {name}", { name: p.name })) + '"></label>' +
       '<button type="button" class="open" data-action="select" data-id="' + esc(p.id) + '" aria-pressed="' + active +
       '" aria-label="' + esc(t("Pokaż projekt {name}", { name: p.name })) + '">' +
-      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name }), null, p.kind === "text" || p.kind === "shelf", raisedPreviewOf(p)) +
+      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name }), null, p.kind === "text" || p.kind === "shelf" || p.kind === "groove", raisedPreviewOf(p), p.kind === "groove" ? "groove-card-preview" : "") +
       '<span class="project-name">' + esc(p.name) + "</span>" +
       '<span class="chips"><span class="chip chip-accent mono">' + esc(dimsText(p)) + "</span>" +
       '<span class="chip">' + esc(t(KIND_LABEL[p.kind])) + "</span>" +
@@ -11513,7 +11660,7 @@ function detailHtml(p) {
     '<span class="chip">' + esc(new Date(p.createdAt).toLocaleDateString(dateLocale(state.lang))) + "</span>" +
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
-    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text" || p.kind === "shelf", raisedPreviewOf(p)) + "</div>" +
+    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text" || p.kind === "shelf" || p.kind === "groove", raisedPreviewOf(p), p.kind === "groove" ? "groove-detail-preview" : "") + "</div>" +
     (p.kind === "text"
       ? '<button type="button" class="btn btn-amber btn-3d" data-action="relief-3d">' +
         esc(t("Podgląd 3D — obracaj palcem")) +
@@ -11605,6 +11752,20 @@ function detailHtml(p) {
           esc(t("Pobierz .mpr — deska {n}", { n: i + 1 })) + "</button>").join("") + "</div>" +
           mprWarningHtml();
       }
+    } else if (g && "error" in g) {
+      s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
+    }
+  }
+  if (p.kind === "groove") {
+    const gp = parseGrooveParams(p.paramsJson);
+    const g = gp ? generateGroove(gp) : null;
+    if (g && !("error" in g)) {
+      s += '<p class="small" style="margin:.6rem 0 0"><strong>' + esc(grooveSummaryText(g)) + "</strong></p>" +
+        '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(t(g.orientation === "poziom"
+          ? "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem."
+          : "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.",
+          { ramka: gp.mode === "framed-diagonal" ? t(" i ramkę") : "", d: formatMm(gp.depth) })) + "</p>";
     } else if (g && "error" in g) {
       s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
     }
@@ -11727,7 +11888,7 @@ function versionsPanelHtml(p) {
     s += '<div class="version-row"><div class="version-thumb">' +
       previewSvg(projectBaseEntities(effectiveProject(snap)), false,
         t("Podgląd wersji z {date}", { date: when }), null,
-        snap.kind === "text", raisedPreviewOf(snap)) + "</div>" +
+        snap.kind === "text" || snap.kind === "shelf" || snap.kind === "groove", raisedPreviewOf(snap)) + "</div>" +
       '<div class="version-meta"><strong>' + esc(when) + "</strong>" +
       '<div class="small" style="margin-top:.15rem;overflow-wrap:break-word">' + esc(snap.name) + "</div>" +
       '<div class="mono tiny dim" style="margin-top:.15rem">' + esc(dimsText(snap)) +
@@ -11806,7 +11967,9 @@ function mprBoxHtml(p, eff, mismatch) {
     : textTp && textTp.screwHolesOn && !textTp.cutShape
     ? t("Numer narzędzia TNO — otwory na wkręty")
     : t("Numer narzędzia TNO — wycinanie kształtu");
-  const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)") : t("Numer narzędzia TNO");
+  const grooveParams = p.kind === "groove" ? parseGrooveParams(p.paramsJson) : null;
+  const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)")
+    : p.kind === "groove" ? t("Numer narzędzia TNO — groove") : t("Numer narzędzia TNO");
   const shapeToolValue = state.mprShapeTool;
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
     "<h3>Program woodWOP (.mpr)</h3>" +
@@ -11816,6 +11979,9 @@ function mprBoxHtml(p, eff, mismatch) {
           { d: formatMm(raisedPreviewOf(p).reliefDepth), tool: formatMm(raisedPreviewOf(p).toolDiameter) })
       : p.kind === "text"
       ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.")
+      : p.kind === "groove" && grooveParams
+      ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.",
+          { ramka: grooveParams.mode === "framed-diagonal" ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
     '<label class="field"><span>' + esc(t("Grubość materiału t (mm)")) + "</span>" +
@@ -11828,6 +11994,8 @@ function mprBoxHtml(p, eff, mismatch) {
     '" aria-label="' + esc(grooveLabel) + '">' +
     '<span class="hint">' + esc(p.kind === "text"
       ? t("groove: grawer liter albo kieszeniowanie reliefu")
+      : p.kind === "groove"
+      ? t("średnica tego freza ustala szerokość linii groove")
       : t("Każda maszyna ma inny numer")) + "</span></label>" +
     (showShapeTool
       ? '<label class="field"><span>' + esc(shapeToolLabel) + "</span>" +
@@ -11848,6 +12016,12 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       formatMm(tmm - raisedTp.reliefDepth) + " mm</strong></span> " +
       esc(t("(relief {d} mm, frez Ø{tool} mm, krok {step} mm)",
         { d: formatMm(raisedTp.reliefDepth), tool: formatMm(raisedTp.toolDiameter), step: formatMm(raisedTp.stepover) })) + "</p>";
+  } else if (tmm > 0 && p.kind === "groove") {
+    const gp = parseGrooveParams(p.paramsJson);
+    if (gp) s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Groove ZA:")) +
+      ' <span class="mono"><strong>t-' + formatMm(gp.depth) + " = " +
+      formatMm(tmm - gp.depth) + " mm</strong></span> " +
+      esc(t("(głębokość groove {d} mm, jeden przejazd środkiem freza)", { d: formatMm(gp.depth) })) + "</p>";
   } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
       ' <span class="mono"><strong>t-0.5 = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
@@ -11888,7 +12062,17 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   if (preview && "error" in preview) {
     s += '<p class="form-warn" style="margin-top:.75rem">' + esc(translateMessage(state.lang, preview.error)) + "</p>";
   } else if (preview) {
-    if (preview.pocketPathCount > 0) {
+    if (p.kind === "groove" && preview.groove) {
+      const first = preview.pocketStartPoints && preview.pocketStartPoints[0];
+      s += '<p class="small" style="margin:.75rem 0 0">' +
+        esc(t("Drzwi")) +
+        ' <span class="mono"><strong>' + formatMm(preview.groove.params.doorWidth) + " × " +
+        formatMm(preview.groove.params.doorHeight) + " mm</strong></span> · " +
+        esc(t("linii groove: {n}", { n: preview.groove.params.lineCount })) +
+        (preview.groove.frameRect ? " · " + esc(t("ramka")) : "") +
+        " · " + esc(t("ścieżek w programie: {n}", { n: preview.pocketPathCount })) +
+        (first ? " · start: " + '<span class="mono">(' + formatMm(first[0]) + ", " + formatMm(first[1]) + ")</span>" : "") + "</p>";
+    } else if (preview.pocketPathCount > 0) {
       const first = preview.pocketStartPoints && preview.pocketStartPoints[0];
       s += '<p class="small" style="margin:.75rem 0 0">' +
         esc(shapeTp && shapeTp.copiesOn ? t("Deska") : t("Materiał")) +
@@ -13090,6 +13274,187 @@ function openShelf3dFromProject(p) {
   openShelf3d(g, p.name);
 }
 
+/* ===== Groove designer (linie groove na drzwiach) =====
+ * Projekt drzwiowy: rozmiar drzwi i linie groove pionowe, poziome,
+ * na ukos (regulowany kąt) albo na ukos w ramce. Wzór jest
+ * wyśrodkowany na drzwiach, odstęp jest między środkami linii,
+ * a marginesy są najmniejszą odległością linii od krawędzi.
+ * Ukos przycina się do prostokąta marginesów, a ukos w ramce do
+ * samej ramki (końce linii dochodzą do ramki). Podgląd pokazuje
+ * drzwi pionowo; DXF i .mpr trzymają zasadę orientacji: długie
+ * drzwi w poziomie z górą po lewej, krótkie normalnie. DXF ma
+ * obrys drzwi do orientacji, ale .mpr frezuje tylko linie groove
+ * i ramkę, środkiem freza, jednym przejazdem ZA t-głębokość.
+ */
+const GROOVE_MODES = ["vertical", "horizontal", "diagonal", "framed-diagonal"];
+const GROOVE_MODE_LABEL = {
+  vertical: "Pionowe",
+  horizontal: "Poziome",
+  diagonal: "Na ukos",
+  "framed-diagonal": "Ukos w ramce",
+};
+const DEFAULT_GROOVE = {
+  mode: "vertical", doorWidth: 813, doorHeight: 2032,
+  lineCount: 5, spacing: 100, angle: 45, depth: 4,
+  marginX: 100, marginY: 100, frameMargin: 100,
+};
+function parseGrooveParams(json) {
+  if (!json) return null;
+  try {
+    const raw = JSON.parse(json);
+    if (!raw || typeof raw !== "object") return null;
+    const p = Object.assign({}, DEFAULT_GROOVE);
+    if (GROOVE_MODES.includes(raw.mode)) p.mode = raw.mode;
+    for (const key of ["doorWidth", "doorHeight", "lineCount", "spacing",
+        "angle", "depth", "marginX", "marginY", "frameMargin"]) {
+      if (typeof raw[key] === "number" && Number.isFinite(raw[key])) p[key] = raw[key];
+    }
+    return p;
+  } catch { return null; }
+}
+function grooveClipSegment(center, dir, rect) {
+  let t0 = -Infinity, t1 = Infinity;
+  const axes = [
+    [center[0], dir[0], rect.x1, rect.x2],
+    [center[1], dir[1], rect.y1, rect.y2],
+  ];
+  for (const [c, d, lo, hi] of axes) {
+    if (Math.abs(d) < 1e-12) {
+      if (c < lo || c > hi) return null;
+      continue;
+    }
+    let a = (lo - c) / d, b = (hi - c) / d;
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, b);
+    if (t1 < t0) return null;
+  }
+  if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 - t0 < 10) return null;
+  return [
+    [center[0] + dir[0] * t0, center[1] + dir[1] * t0],
+    [center[0] + dir[0] * t1, center[1] + dir[1] * t1],
+  ];
+}
+function generateGroove(p) {
+  if (!p || !GROOVE_MODES.includes(p.mode))
+    return { error: "Groove designer: wybierz układ linii." };
+  if (!(p.doorWidth >= 100 && p.doorWidth <= 3000) ||
+      !(p.doorHeight >= 100 && p.doorHeight <= 4000))
+    return { error: "Groove designer: podaj szerokość drzwi 100–3000 mm i wysokość 100–4000 mm." };
+  if (!Number.isInteger(p.lineCount) || p.lineCount < 1 || p.lineCount > 100)
+    return { error: "Groove designer: liczba linii musi być całkowita, od 1 do 100." };
+  if (!(p.spacing > 0 && p.spacing <= 2000))
+    return { error: "Groove designer: odstęp między liniami musi być większy od zera." };
+  if (!(p.depth > 0 && p.depth <= 30))
+    return { error: "Groove designer: głębokość groove musi być większa od zera i nie większa niż 30 mm." };
+  const W = p.doorWidth, H = p.doorHeight;
+  const span = (p.lineCount - 1) * p.spacing;
+  const offsets = Array.from({ length: p.lineCount },
+    (_, i) => (i - (p.lineCount - 1) / 2) * p.spacing);
+  let lines = [];
+  let frameRect = null;
+  if (p.mode === "vertical" || p.mode === "horizontal" || p.mode === "diagonal") {
+    if (!(p.marginX >= 0 && p.marginX < W / 2) ||
+        !(p.marginY >= 0 && p.marginY < H / 2))
+      return { error: "Groove designer: marginesy nie mogą być ujemne i muszą zostawiać miejsce na linie." };
+  }
+  if (p.mode === "vertical") {
+    if (span > W - 2 * p.marginX + 1e-9)
+      return { error: "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny." };
+    lines = offsets.map((off) => [[W / 2 + off, p.marginY], [W / 2 + off, H - p.marginY]]);
+  } else if (p.mode === "horizontal") {
+    if (span > H - 2 * p.marginY + 1e-9)
+      return { error: "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny." };
+    lines = offsets.map((off) => [[p.marginX, H / 2 + off], [W - p.marginX, H / 2 + off]]);
+  } else {
+    if (!(Math.abs(p.angle) >= 5 && Math.abs(p.angle) <= 80))
+      return { error: "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome." };
+    let rect;
+    if (p.mode === "framed-diagonal") {
+      if (!(p.frameMargin >= 0 && p.frameMargin < Math.min(W, H) / 2))
+        return { error: "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę." };
+      rect = { x1: p.frameMargin, y1: p.frameMargin,
+        x2: W - p.frameMargin, y2: H - p.frameMargin };
+      frameRect = rect;
+    } else {
+      rect = { x1: p.marginX, y1: p.marginY, x2: W - p.marginX, y2: H - p.marginY };
+    }
+    const rad = p.angle * Math.PI / 180;
+    const dir = [Math.cos(rad), Math.sin(rad)];
+    const normal = [-Math.sin(rad), Math.cos(rad)];
+    const center = [(rect.x1 + rect.x2) / 2, (rect.y1 + rect.y2) / 2];
+    for (const off of offsets) {
+      const seg = grooveClipSegment(
+        [center[0] + normal[0] * off, center[1] + normal[1] * off], dir, rect);
+      if (!seg)
+        return { error: p.mode === "framed-diagonal"
+          ? "Groove designer: linie na ukos nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz margines ramki."
+          : "Groove designer: linie na ukos nie mieszczą się między marginesami. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz marginesy." };
+      lines.push(seg);
+    }
+  }
+  const orientation = orientationForLength(Math.max(W, H));
+  const toDrawing = ([u, v]) => orientation === "normalna" ? [u, v] : [H - v, u];
+  const outline = [[0, 0], [W, 0], [W, H], [0, H]];
+  const framePts = frameRect
+    ? [[frameRect.x1, frameRect.y1], [frameRect.x2, frameRect.y1],
+       [frameRect.x2, frameRect.y2], [frameRect.x1, frameRect.y2]]
+    : null;
+  const previewEntities = [{ type: "poly", closed: true, pts: outline }];
+  if (framePts) previewEntities.push({ type: "poly", closed: true, pts: framePts });
+  for (const [a, b] of lines)
+    previewEntities.push({ type: "line", x1: a[0], y1: a[1], x2: b[0], y2: b[1] });
+  const dxfEntities = previewEntities.map((e) => e.type === "line"
+    ? (() => { const a = toDrawing([e.x1, e.y1]), b = toDrawing([e.x2, e.y2]);
+        return { type: "line", x1: a[0], y1: a[1], x2: b[0], y2: b[1] }; })()
+    : { type: "poly", closed: true, pts: e.pts.map(toDrawing) });
+  const paths = [];
+  if (frameRect) {
+    // Ramka zaczyna i kończy się na środku dolnego odcinka, nie w rogu.
+    const midX = (frameRect.x1 + frameRect.x2) / 2;
+    paths.push([[midX, frameRect.y1], [frameRect.x2, frameRect.y1],
+      [frameRect.x2, frameRect.y2], [frameRect.x1, frameRect.y2],
+      [frameRect.x1, frameRect.y1], [midX, frameRect.y1]].map(toDrawing));
+  }
+  for (const seg of lines) paths.push(seg.map(toDrawing));
+  const totalLength = paths.reduce((sum, path) => {
+    for (let i = 1; i < path.length; i++)
+      sum += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    return sum;
+  }, 0);
+  return {
+    params: p, orientation, lines, frameRect, previewEntities, dxfEntities,
+    dxf: writeDxf(dxfEntities), paths,
+    sizeX: orientation === "normalna" ? W : H,
+    sizeY: orientation === "normalna" ? H : W,
+    totalLength,
+  };
+}
+function grooveSummaryText(g) {
+  const p = g.params;
+  const parts = [t(GROOVE_MODE_LABEL[p.mode]),
+    t("linie: {n}", { n: p.lineCount })];
+  if (p.lineCount > 1) parts.push(t("odstęp {s} mm", { s: formatMm(p.spacing) }));
+  if (p.mode === "diagonal" || p.mode === "framed-diagonal")
+    parts.push(t("kąt {a}°", { a: formatMm(p.angle) }));
+  if (p.mode === "framed-diagonal")
+    parts.push(t("margines ramki {m} mm", { m: formatMm(p.frameMargin) }));
+  parts.push(t("głębokość {d} mm", { d: formatMm(p.depth) }));
+  return parts.join(" · ");
+}
+function grooveMpr(g, thickness, toolNo) {
+  if (thickness > 0 && g.params.depth >= thickness)
+    return { error: "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t." };
+  const depthText = String(Math.round(g.params.depth * 1000) / 1000);
+  const preview = buildMpr(g.dxfEntities, {
+    thickness, toolNo, depths: [], skipContours: true,
+    pocketPaths: g.paths, pocketDepth: "t-" + depthText,
+    workpiece: { sizeX: g.sizeX, sizeY: g.sizeY, offset: [0, 0] },
+  });
+  preview.groove = g;
+  return preview;
+}
+
 // --- Formularz projektu (rodzaje projektów, dodatkowe opcje domyślnie wyłączone) ---
 function parseTraceForm(json) {
   const fallback = { settings: Object.assign({}, DEFAULT_TRACE_SETTINGS), targetW: "500", targetH: "", preserveAspect: false };
@@ -13125,6 +13490,8 @@ function openForm(editing) {
     shelf: (editing && editing.kind === "shelf" && parseShelfParams(editing.paramsJson)) ||
       Object.assign({}, DEFAULT_SHELF),
     shelfView: { yaw: -30, tilt: 24, zoom: 1 },
+    groove: (editing && editing.kind === "groove" && parseGrooveParams(editing.paramsJson)) ||
+      Object.assign({}, DEFAULT_GROOVE),
     // Domyślne słowo Pisania idzie za językiem interfejsu:
     // PL „Napis", EN/MD „Text" (próbka fontu i podgląd też).
     text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
@@ -13142,6 +13509,7 @@ function openForm(editing) {
     dingbatUploading: false, dingbatError: null, dingbatNote: null, dingbatNoteFont: null,
   };
   if (!editing && f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
+  if (!editing && f.kind === "groove" && !f.thickness.trim()) f.thickness = "44";
   if (editing && editing.kind === "manual") {
     f.width = numStr(editing.widthMm); f.height = numStr(editing.heightMm);
   }
@@ -13305,6 +13673,18 @@ function formPreviewHtml(f) {
   }
   if (f.kind === "text") return textPreviewStickyHtml(f);
   if (f.kind === "shelf") return shelfPreviewHtml(f);
+  if (f.kind === "groove") {
+    const g = generateGroove(f.groove);
+    if ("error" in g) return '<p class="form-error" style="margin:0">' + esc(translateMessage(state.lang, g.error)) + "</p>";
+    const tmm = parseNum(f.thickness);
+    return previewSvg(g.previewEntities, true, t("Podgląd linii groove na drzwiach"), null, true, null) +
+      '<p class="small" style="margin:.45rem 0 0"><strong>' + esc(grooveSummaryText(g)) + "</strong> · " +
+      esc(t("długość ścieżek ok. {m} mm", { m: formatMm(Math.round(g.totalLength)) })) + "</p>" +
+      (tmm > 0 && f.groove.depth >= tmm
+        ? '<p class="form-warn" style="margin:.45rem 0 0">' +
+          esc(t("Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t.")) + "</p>"
+        : "");
+  }
   if (f.kind === "manual") {
     const touched = f.width.trim() !== "" || f.height.trim() !== "" || f.radius.trim() !== "";
     if (!touched) return "";
@@ -13571,9 +13951,9 @@ function formBodyHtml(f) {
     const kinds = f.fromView === "other"
       ? [["text", t("Pisanie")], ["shelf", t("Półka falowa")]]
       : f.fromView === "projects"
-        ? [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
+        ? [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")], ["arch", t("Tylko łuk")],
            ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]]
-        : [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
+        : [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")], ["arch", t("Tylko łuk")],
            ["text", t("Pisanie")], ["shelf", t("Półka falowa")],
            ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
     s += '<div class="kind-group" role="group" aria-label="' + esc(t("Rodzaj projektu")) + '">' +
@@ -13602,12 +13982,18 @@ function formBodyHtml(f) {
     // przy każdej zmianie suwaka, obracasz palcem albo myszką.
     s += '<div class="text-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div></div>";
   }
+  if (f.kind === "groove") {
+    // Podgląd drzwi przyklejony u góry formularza — linie widać
+    // przy każdej zmianie suwaka, bez przewijania na dół.
+    s += '<div class="text-preview-sticky groove-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div></div>";
+  }
   s += '<div class="form-grid">' +
     fieldHtml(t("Nazwa projektu"),
       '<input class="input" id="f-name" value="' + esc(f.name) + '" aria-label="' + esc(t("Nazwa projektu")) +
       '" placeholder="' + esc(f.kind === "arch" ? t("np. Sam łuk ramy 900 R450")
         : f.kind === "text" ? t("np. Napis na deskę")
-        : f.kind === "shelf" ? t("np. Półka falowa do salonu") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
+        : f.kind === "shelf" ? t("np. Półka falowa do salonu")
+        : f.kind === "groove" ? t("np. Groove drzwi 813 — ukos w ramce") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
   if (f.kind === "generator") {
     s += '<div class="grid4">' +
       paramFieldHtml(f, t("Wysokość (mm)"), "height") +
@@ -13913,6 +14299,47 @@ function formBodyHtml(f) {
       esc(t("Grubość materiału t to grubość płyty, z której wycinasz warstwy — pole grubości poniżej idzie za suwakiem grubości płyty. Przejścia .mpr liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) + "</p>" +
       '<div id="f-shelf-details" style="margin-top:.75rem">' + shelfDetailsHtml(f) + "</div></section>";
   }
+
+  if (f.kind === "groove") {
+    const gp = f.groove;
+    const grooveField = (key, label, min, max, step, unit) =>
+      '<div class="shelf-param"><span><span>' + esc(t(label)) + '</span><output id="groove-out-' +
+      key + '">' + esc(formatMm(gp[key]) + unit) + "</output></span>" +
+      '<input type="range" data-groove="' + key + '" min="' + min + '" max="' + max +
+      '" step="' + step + '" value="' + gp[key] + '" aria-label="' + esc(t(label)) + '">' +
+      '<input class="input" data-groove-num="' + key + '" inputmode="decimal" value="' +
+      esc(String(gp[key])) + '" aria-label="' + esc(t(label)) + '"></div>';
+    s += '<section class="sub-box" aria-label="' + esc(t("Groove designer")) + '">' +
+      '<p class="small dim" style="margin:0">' +
+      esc(t("Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.")) + "</p>" +
+      '<div class="kind-group" role="group" aria-label="' + esc(t("Układ linii groove")) + '" style="margin:.75rem 0 0">' +
+      GROOVE_MODES.map((mode) => '<button type="button" data-groove-mode="' + mode +
+        '" aria-pressed="' + (gp.mode === mode) + '" class="' +
+        (gp.mode === mode ? "btn-primary" : "btn-ghost") + '">' +
+        esc(t(GROOVE_MODE_LABEL[mode])) + "</button>").join("") + "</div>" +
+      '<div class="grid2" style="margin-top:.75rem">' +
+      grooveField("doorWidth", "Szerokość drzwi (mm)", 300, 1500, 1, " mm") +
+      grooveField("doorHeight", "Wysokość drzwi (mm)", 500, 3000, 1, " mm") +
+      grooveField("lineCount", "Liczba linii", 1, 40, 1, "") +
+      grooveField("spacing", "Odstęp między liniami (mm)", 10, 500, 5, " mm") +
+      (gp.mode === "diagonal" || gp.mode === "framed-diagonal"
+        ? grooveField("angle", "Kąt ukosu (°)", -75, 75, 1, "°") : "") +
+      grooveField("depth", "Głębokość groove (mm)", 1, 12, 0.5, " mm") +
+      (gp.mode === "framed-diagonal"
+        ? grooveField("frameMargin", "Margines ramki (mm)", 0, 400, 5, " mm")
+        : grooveField("marginX", "Margines boczny (mm)", 0, 400, 5, " mm") +
+          grooveField("marginY", "Margines górny i dolny (mm)", 0, 600, 5, " mm")) +
+      "</div>" +
+      '<p class="tiny dim" style="margin:.5rem 0 0">' +
+      esc(gp.mode === "framed-diagonal"
+        ? t("Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
+        : gp.mode === "diagonal"
+        ? t("Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
+        : t("Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.")) + "</p>" +
+      '<p class="tiny dim" style="margin:.35rem 0 0">' +
+      esc(t("DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.",
+        { ramka: gp.mode === "framed-diagonal" ? t(" i ramkę") : "" })) + "</p></section>";
+  }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +
       fieldHtml(t("Szerokość (mm)"), numInput("f-width", f.width, t("Szerokość w milimetrach"))) +
@@ -13924,7 +14351,9 @@ function formBodyHtml(f) {
   }
   s += fieldHtml(t("Grubość materiału t (mm)"),
       numInput("f-thickness", f.thickness, t("Grubość materiału t w milimetrach"), t("np. 44")),
-      f.kind === "shelf"
+      f.kind === "groove"
+        ? t("Grubość drzwi t. Linie groove frezują się na ZA t-głębokość groove, więc t musi być większe od głębokości.")
+        : f.kind === "shelf"
         ? t("Grubość płyty do wycięcia warstw i podstawy — ta sama co suwak grubości płyty powyżej. Trafia do programów .mpr każdej deski.")
         : f.kind === "text" && f.text.raised
         ? t("Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.")
@@ -14033,6 +14462,7 @@ function bindForm(f) {
       f.error = null;
       if (f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
       if (f.kind === "shelf") f.thickness = String(f.shelf.plateThickness);
+      if (f.kind === "groove" && !f.thickness.trim()) f.thickness = "44";
       if (f.kind === "text" && !f.textTouched &&
           ["Napis", "Text"].includes(f.text.text.trim()))
         f.text.text = t("Napis");
@@ -14047,6 +14477,7 @@ function bindForm(f) {
   const thickness = $("#f-thickness");
   if (thickness) thickness.oninput = () => {
     f.thickness = thickness.value;
+    if (f.kind === "groove") updateFormPreview();
     if (f.kind === "shelf") {
       const n = parseNum(thickness.value);
       if (Number.isFinite(n) && n > 0) {
@@ -14079,6 +14510,25 @@ function bindForm(f) {
         const th = $("#f-thickness");
         if (th) th.value = String(n);
       }
+      updateFormPreview();
+    };
+  });
+  document.querySelectorAll("[data-groove-mode]").forEach((btn) => {
+    btn.onclick = () => { f.groove.mode = btn.dataset.grooveMode; f.error = null; renderFormBody(); };
+  });
+  document.querySelectorAll("[data-groove], [data-groove-num]").forEach((input) => {
+    input.oninput = () => {
+      const key = input.dataset.groove || input.dataset.grooveNum;
+      const n = parseNum(input.value);
+      if (!Number.isFinite(n)) return;
+      f.groove[key] = key === "lineCount" ? Math.round(n) : n;
+      const unit = key === "angle" ? "°" : key === "lineCount" ? "" : " mm";
+      const range = document.querySelector('[data-groove="' + key + '"]');
+      const num = document.querySelector('[data-groove-num="' + key + '"]');
+      const out = $("#groove-out-" + key);
+      if (range && range !== input) range.value = String(f.groove[key]);
+      if (num && num !== input) num.value = String(f.groove[key]);
+      if (out) out.textContent = formatMm(f.groove[key]) + unit;
       updateFormPreview();
     };
   });
@@ -14661,6 +15111,21 @@ async function saveForm() {
         (tp.arcOn && textShapeOf(tp) !== "archband" ? "-arc" : "") + ".dxf",
       dxfContent: writeDxf(textLayoutEntities(tp, g.entities, "dxf")),
       paramsJson: JSON.stringify(tp),
+      imageName: null, imageDataUrl: null };
+  } else if (f.kind === "groove") {
+    const g = generateGroove(f.groove);
+    if ("error" in g) return fail(translateMessage(state.lang, g.error));
+    if (thicknessMm === null)
+      return fail(t("Groove designer: podaj grubość drzwi t — program .mpr frezuje linie na głębokość t minus głębokość groove."));
+    if (f.groove.depth >= thicknessMm)
+      return fail(t("Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t."));
+    const gp = Object.assign({}, f.groove);
+    payload = { name, kind: "groove", widthMm: gp.doorWidth, heightMm: gp.doorHeight,
+      radiusMm: null, notes: f.notes, thicknessMm,
+      dxfName: slugifyFileName(name) + "-" + formatMm(gp.doorWidth) + "x" + formatMm(gp.doorHeight) +
+        "-groove-" + gp.mode + "-" + gp.lineCount + "lines-depth" + formatMm(gp.depth) + "-" +
+        (g.orientation === "normalna" ? "normalnie" : "poziom") + ".dxf",
+      dxfContent: g.dxf, paramsJson: JSON.stringify(gp),
       imageName: null, imageDataUrl: null };
   } else if (f.kind === "shelf") {
     const g = generateShelf(f.shelf);

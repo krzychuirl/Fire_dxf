@@ -274,10 +274,17 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .font-del:hover{color:var(--red);border-color:var(--red)}
 .symbol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.7rem,1fr));gap:.4rem}
 .symbol-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);
-  font-family:'Noto Sans Symbols 2','Noto Emoji',sans-serif;font-size:1.35rem;line-height:1;padding:.45rem 0}
+  font-family:'Noto Sans Symbols 2','Noto Emoji',sans-serif;font-size:1.35rem;line-height:1;padding:.45rem 0;min-height:2.6rem}
 .symbol-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+/* Glif własnych dingbats bez znaku Unicode rysujemy konturem SVG. */
+.symbol-btn svg{width:1.45rem;height:1.45rem;display:block;margin:0 auto;fill:currentColor}
 .symbol-group{margin-top:.7rem}
 .symbol-group h4{margin:0 0 .35rem;font-size:.78rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim)}
+.dingbat-head{display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem}
+.dingbat-head h4{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.dingbat-del{flex:none;width:1.9rem;height:1.9rem;min-height:1.9rem;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface2);color:var(--dim);font-size:1rem;line-height:1;padding:0}
+.dingbat-del:hover{color:var(--red);border-color:var(--red)}
 .hidden{display:none!important}
 </style>
 </head>
@@ -1816,6 +1823,14 @@ const DEFAULT_TEXT_PARAMS = {
     // {id, name, fileName, size, data?} — data to plik fontu
     // w base64 osadzony w projekcie, gdy rozmiar pozwala.
     fontCustom: null,
+    // Własne dingbats użyte w tekście: lista fontów jak
+    // fontCustom (data osadzona, gdy rozmiar pozwala) oraz mapa
+    // znak w tekście -> {font, glyph, code}. Symbol z dingbats
+    // często siedzi pod zwykłą literą (np. A), więc w tekście
+    // trzymamy znak zastępczy (zwykle z obszaru prywatnego
+    // Unicode), a mapa mówi, który glif którego fontu frezować.
+    dingbatFonts: [],
+    dingbatMap: {},
     // Napis po łuku (domyślnie wyłączony): litery obracane
     // wzdłuż łuku o podanym promieniu, góra (∩) albo dół (∪).
     arcOn: false,
@@ -1840,19 +1855,36 @@ function parseTextParams(json) {
         const num = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
         const margin = num(raw.margin, DEFAULT_TEXT_PARAMS.margin);
         const shape = TEXT_SHAPES.includes(raw.shape) ? raw.shape : "rect";
-        const fc = raw.fontCustom && typeof raw.fontCustom === "object" &&
-            typeof raw.fontCustom.id === "string" && typeof raw.fontCustom.name === "string"
+        const fontRef = (v) => v && typeof v === "object" &&
+            typeof v.id === "string" && typeof v.name === "string"
             ? {
-                id: raw.fontCustom.id.slice(0, 80),
-                name: raw.fontCustom.name.slice(0, 120),
-                fileName: typeof raw.fontCustom.fileName === "string" ? raw.fontCustom.fileName.slice(0, 160) : "",
-                size: num(raw.fontCustom.size, 0),
-                ...(typeof raw.fontCustom.data === "string" &&
-                    raw.fontCustom.data.length > 0 && raw.fontCustom.data.length <= 1600000 &&
-                    /^[A-Za-z0-9+/=]+$/.test(raw.fontCustom.data)
-                    ? { data: raw.fontCustom.data } : {}),
+                id: v.id.slice(0, 80),
+                name: v.name.slice(0, 120),
+                fileName: typeof v.fileName === "string" ? v.fileName.slice(0, 160) : "",
+                size: num(v.size, 0),
+                ...(typeof v.data === "string" &&
+                    v.data.length > 0 && v.data.length <= 1600000 &&
+                    /^[A-Za-z0-9+/=]+$/.test(v.data)
+                    ? { data: v.data } : {}),
             }
             : null;
+        const fc = fontRef(raw.fontCustom);
+        const dingbatFonts = (Array.isArray(raw.dingbatFonts) ? raw.dingbatFonts : [])
+            .slice(0, 16).map(fontRef).filter(Boolean);
+        const dingbatMap = {};
+        if (raw.dingbatMap && typeof raw.dingbatMap === "object") {
+            for (const [ch, v] of Object.entries(raw.dingbatMap).slice(0, 1000)) {
+                if ([...ch].length !== 1 || ch === " " || ch === "\n" || !v || typeof v !== "object" ||
+                    typeof v.font !== "string" || !Number.isInteger(v.glyph) ||
+                    v.glyph < 0 || v.glyph > 100000)
+                    continue;
+                dingbatMap[ch] = {
+                    font: v.font.slice(0, 80),
+                    glyph: v.glyph,
+                    code: Number.isInteger(v.code) && v.code >= 0 && v.code <= 0x10FFFF ? v.code : null,
+                };
+            }
+        }
         const archWidth = num(raw.archWidth, DEFAULT_TEXT_PARAMS.archWidth);
         const archHeight = num(raw.archHeight, DEFAULT_TEXT_PARAMS.archHeight);
         return {
@@ -1865,6 +1897,8 @@ function parseTextParams(json) {
             font: fc ? fc.name
                 : typeof raw.font === "string" && raw.font ? raw.font : textFontByName(raw.font).name,
             fontCustom: fc,
+            dingbatFonts,
+            dingbatMap,
             letterSize: num(raw.letterSize, DEFAULT_TEXT_PARAMS.letterSize),
             letterSpacing: num(raw.letterSpacing, DEFAULT_TEXT_PARAMS.letterSpacing),
             lineSpacing: num(raw.lineSpacing, DEFAULT_TEXT_PARAMS.lineSpacing),
@@ -2235,7 +2269,13 @@ async function loadTextFont(name) {
  * w projekcie (paramsJson), więc koledzy widzą ten sam napis
  * i mogą go edytować; za duży font zostaje tylko na urządzeniu
  * autora — gotowy napis i tak widzą wszyscy z konturów DXF,
- * ale do edycji tekstu muszą wgrać ten sam plik u siebie. */
+ * ale do edycji tekstu muszą wgrać ten sam plik u siebie.
+ * Własne dingbats działają tak samo, tylko osobno: w panelu
+ * Symbole wgrywasz font dingbats, z siatki jego glifów klikasz
+ * symbol i wstawia się on do tekstu. W tekście symbol trzyma
+ * znak zastępczy, a dingbatMap w projekcie mówi, który glif
+ * którego fontu dingbats ma się frezować — dzięki temu działa
+ * też font, w którym symbole siedzą pod zwykłymi literami. */
 const SYMBOL_FONTS = {
     symbols: { name: "Noto Sans Symbols 2", file: "notosanssymbols2/NotoSansSymbols2-Regular.ttf", baselineShift: 0 },
     // Glify Noto Emoji siedzą 340 jednostek pod linią bazową
@@ -2303,47 +2343,89 @@ function loadSymbolFont(key) {
 function neededSymbolKeys(p, mainFont) {
     const keys = new Set();
     for (const ch of String(p.text ?? "")) {
+        // Symbol z własnych dingbats bierze kontur z tego fontu,
+        // nie z fontów symboli Google.
+        if (p.dingbatMap && p.dingbatMap[ch])
+            continue;
         if (SYMBOL_FONT_OF[ch])
             keys.add(SYMBOL_FONT_OF[ch]);
         else if (mainFont && ch !== " " && ch !== "\n" && mainFont.charToGlyphIndex(ch) === 0) {
+            const cp = ch.codePointAt(0);
+            // Znak z obszaru prywatnego bez mapy dingbats i tak
+            // zgłosi się jako brakujący — nie doczytujemy symboli.
+            if (cp >= 0xE000 && cp <= 0xF8FF)
+                continue;
             keys.add("symbols");
             keys.add("emoji");
         }
     }
     return [...keys];
 }
+/** Fonty dingbats naprawdę użyte w tym tekście (mapa może
+ *  trzymać wpisy po usuniętych symbolach — te nie blokują). */
+function referencedDingbatFonts(p) {
+    const ids = [];
+    for (const ch of String((p && p.text) ?? "")) {
+        const entry = p && p.dingbatMap && p.dingbatMap[ch];
+        if (entry && !ids.includes(entry.font))
+            ids.push(entry.font);
+    }
+    return ids.map((id) => (p.dingbatFonts || []).find((r) => r.id === id) ||
+        { id, name: "dingbats", fileName: "", size: 0 });
+}
 const CUSTOM_FONTS_KEY = "cnc-dxf-firma-custom-fonts";
+const CUSTOM_DINGBATS_KEY = "cnc-dxf-firma-custom-dingbats";
 const CUSTOM_FONT_EMBED_LIMIT = 700000; // bajtów pliku; większy nie osadza się w projekcie
 const CUSTOM_FONT_MAX = 3000000;
-let customFontsCache = null;
-function customFonts() {
-    if (customFontsCache)
-        return customFontsCache;
+/** Biblioteka fontów na tym urządzeniu (localStorage): osobno
+ *  fonty liter i osobno dingbats, ten sam kształt wpisu. */
+function loadFontLibrary(key) {
     let list = [];
     try {
-        const raw = window.localStorage.getItem(CUSTOM_FONTS_KEY);
+        const raw = window.localStorage.getItem(key);
         const parsed = raw ? JSON.parse(raw) : [];
         if (Array.isArray(parsed))
             list = parsed.filter((e) => e && typeof e.id === "string" &&
                 typeof e.name === "string" && typeof e.data === "string" && e.data.length > 0);
     }
     catch { /* brak dostępu — własne fonty działają tylko w tej sesji */ }
-    customFontsCache = list;
     for (const entry of list) registerCustomFontFace(entry);
     return list;
 }
-function saveCustomFonts(list) {
-    customFontsCache = list;
+function saveFontLibrary(key, list) {
     try {
-        window.localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
+        window.localStorage.setItem(key, JSON.stringify(list));
         return true;
     }
     catch {
         return false; // pełna pamięć przeglądarki — font działa do zamknięcia strony
     }
 }
+let customFontsCache = null;
+function customFonts() {
+    if (!customFontsCache)
+        customFontsCache = loadFontLibrary(CUSTOM_FONTS_KEY);
+    return customFontsCache;
+}
+function saveCustomFonts(list) {
+    customFontsCache = list;
+    return saveFontLibrary(CUSTOM_FONTS_KEY, list);
+}
 function customFontById(id) {
     return customFonts().find((e) => e.id === id) ?? null;
+}
+let customDingbatsCache = null;
+function customDingbats() {
+    if (!customDingbatsCache)
+        customDingbatsCache = loadFontLibrary(CUSTOM_DINGBATS_KEY);
+    return customDingbatsCache;
+}
+function saveCustomDingbats(list) {
+    customDingbatsCache = list;
+    return saveFontLibrary(CUSTOM_DINGBATS_KEY, list);
+}
+function customDingbatById(id) {
+    return customDingbats().find((e) => e.id === id) ?? null;
 }
 function customFontFamily(entry) {
     return "CNC-Custom-" + String(entry.id).replace(/[^A-Za-z0-9-]/g, "-");
@@ -2428,33 +2510,135 @@ async function parseCustomFontBuffer(buf, fileName) {
         String(fileName || "Własny font").replace(/\.[^.]+$/, "")).trim().slice(0, 120) || "Własny font";
     return { font, buffer, name };
 }
-/** Dodaje własny font z pliku do biblioteki na tym urządzeniu
- *  i od razu go wybiera. Zwraca {entry, stored}. */
-async function addCustomFontFile(file) {
+/** Dodaje font z pliku do biblioteki na tym urządzeniu
+ *  (fonty liter albo dingbats). Zwraca {entry, stored, font}. */
+async function addFontFileToLibrary(file, library) {
     if (!file)
         return null;
     if (file.size > CUSTOM_FONT_MAX)
         throw new Error("Ten plik fontu jest za duży (ponad 3 MB). Wybierz mniejszy plik TTF, OTF, WOFF albo WOFF2.");
     const { font, buffer, name } = await parseCustomFontBuffer(await file.arrayBuffer(), file.name);
+    if (library.validate)
+        library.validate(font);
     const data = arrayBufferToBase64(buffer);
-    const list = customFonts().slice();
+    const list = library.list().slice();
     const existing = list.findIndex((e) => e.name === name && e.size === buffer.byteLength);
     const entry = {
         id: existing >= 0 ? list[existing].id
-            : "cf-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+            : library.idPrefix + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
         name, fileName: file.name, size: buffer.byteLength, data,
     };
     if (existing >= 0)
         list[existing] = entry;
     else
         list.unshift(entry);
-    const stored = saveCustomFonts(list);
+    const stored = library.save(list);
     registerCustomFontFace(entry);
-    textFontCache.set("custom:" + entry.id + ":" + entry.size, font);
-    return { entry, stored };
+    textFontCache.set(library.cachePrefix + entry.id + ":" + entry.size, font);
+    return { entry, stored, font };
+}
+function addCustomFontFile(file) {
+    return addFontFileToLibrary(file, {
+        list: customFonts, save: saveCustomFonts, idPrefix: "cf-", cachePrefix: "custom:",
+    });
 }
 function removeCustomFont(id) {
     saveCustomFonts(customFonts().filter((e) => e.id !== id));
+}
+/** Glify fontu dingbats do siatki: tylko te z konturem, bez
+ *  .notdef i bez pustych znaków. Glif bez znaku Unicode dostaje
+ *  kontur SVG do przycisku, bo nie ma go jak pokazać tekstem. */
+function dingbatGlyphsOfFont(font) {
+    const glyphs = [];
+    const count = font && font.glyphs ? font.glyphs.length : 0;
+    for (let i = 1; i < count; i++) {
+        let glyph;
+        try { glyph = font.glyphs.get(i); } catch { continue; }
+        if (!glyph)
+            continue;
+        const hasOutline = (commands) => commands &&
+            commands.some((c) => c.type === "L" || c.type === "C" || c.type === "Q");
+        // Zwykły glif ma kontur od razu; składany (composite)
+        // rozwija się dopiero w getPath — liczymy go tylko wtedy,
+        // żeby duża siatka glifów nie mieliła fontu bez potrzeby.
+        let path = null;
+        if (!hasOutline(glyph.path && glyph.path.commands)) {
+            try { path = glyph.getPath(0, 0, 100); } catch { continue; }
+            if (!hasOutline(path && path.commands))
+                continue;
+        }
+        let code = typeof glyph.unicode === "number" ? glyph.unicode
+            : glyph.unicodes && glyph.unicodes.length ? glyph.unicodes[0] : null;
+        if (code !== null && (code < 32 || code === 127 || (code >= 0xD800 && code <= 0xDFFF)))
+            code = null;
+        const info = { g: i, c: code, n: String(glyph.name || "") };
+        if (code === null) {
+            try {
+                if (!path)
+                    path = glyph.getPath(0, 0, 100);
+                const bb = path.getBoundingBox();
+                if (bb.x2 > bb.x1 && bb.y2 > bb.y1) {
+                    info.svg = {
+                        d: path.toPathData(2),
+                        vb: [bb.x1 - 4, bb.y1 - 4, bb.x2 - bb.x1 + 8, bb.y2 - bb.y1 + 8]
+                            .map((v) => Math.round(v * 10) / 10).join(" "),
+                    };
+                }
+            } catch { /* przycisk pokaże nazwę glifu */ }
+        }
+        glyphs.push(info);
+    }
+    return glyphs;
+}
+const dingbatGlyphCache = new Map();
+/** Sparsowany font dingbats z wpisu biblioteki (z pamięci). */
+function parsedDingbatFont(entry) {
+    const key = "dingbat:" + entry.id + ":" + (entry.size || 0);
+    if (textFontCache.has(key))
+        return textFontCache.get(key);
+    if (!window.opentype || !entry.data)
+        return null;
+    try {
+        const font = window.opentype.parse(base64ToArrayBuffer(entry.data));
+        textFontCache.set(key, font);
+        registerCustomFontFace(entry);
+        return font;
+    } catch {
+        return null;
+    }
+}
+/** Lista glifów dingbats do siatki; null = nie da się odczytać. */
+function dingbatGlyphList(entry) {
+    const key = entry.id + ":" + (entry.size || 0);
+    if (dingbatGlyphCache.has(key))
+        return dingbatGlyphCache.get(key);
+    const font = parsedDingbatFont(entry);
+    const glyphs = font ? dingbatGlyphsOfFont(font) : null;
+    dingbatGlyphCache.set(key, glyphs);
+    return glyphs;
+}
+async function addCustomDingbatFile(file) {
+    let glyphs = null;
+    const result = await addFontFileToLibrary(file, {
+        list: customDingbats, save: saveCustomDingbats, idPrefix: "db-", cachePrefix: "dingbat:",
+        validate: (font) => {
+            glyphs = dingbatGlyphsOfFont(font);
+            if (glyphs.length === 0)
+                throw new Error("Ten font nie ma glifów z konturami do wstawiania. Wybierz font dingbats z symbolami (TTF, OTF, WOFF albo WOFF2).");
+        },
+    });
+    if (result && glyphs)
+        dingbatGlyphCache.set(result.entry.id + ":" + result.entry.size, glyphs);
+    return result;
+}
+function removeCustomDingbat(id) {
+    saveCustomDingbats(customDingbats().filter((e) => e.id !== id));
+    for (const key of [...dingbatGlyphCache.keys()])
+        if (key.startsWith(id + ":"))
+            dingbatGlyphCache.delete(key);
+    for (const key of [...textFontCache.keys()])
+        if (key.startsWith("dingbat:" + id + ":"))
+            textFontCache.delete(key);
 }
 /** Font osadzony w projekcie trafia też do biblioteki na tym
  *  urządzeniu, więc kolega może go wybrać w innych projektach. */
@@ -2465,23 +2649,125 @@ function importEmbeddedCustomFont(fc) {
     saveCustomFonts([entry, ...customFonts()]);
     registerCustomFontFace(entry);
 }
+function importEmbeddedDingbatFont(ref) {
+    if (!ref || !ref.data || customDingbatById(ref.id))
+        return;
+    // Ten sam font już jest na urządzeniu pod innym id — nie
+    // dublujemy go w siatce, projekt połączy się z nim po nazwie.
+    if (customDingbats().some((e) => e.name === ref.name && e.size === ref.size))
+        return;
+    const entry = { id: ref.id, name: ref.name, fileName: ref.fileName || "", size: ref.size || 0, data: ref.data };
+    saveCustomDingbats([entry, ...customDingbats()]);
+    registerCustomFontFace(entry);
+}
 function importEmbeddedFontsFromProjects(projects) {
     for (const proj of projects || []) {
         if (!proj || proj.kind !== "text" || !proj.paramsJson)
             continue;
         const tp = parseTextParams(proj.paramsJson);
-        if (tp && tp.fontCustom)
+        if (!tp)
+            continue;
+        if (tp.fontCustom)
             importEmbeddedCustomFont(tp.fontCustom);
+        for (const ref of tp.dingbatFonts || [])
+            importEmbeddedDingbatFont(ref);
     }
 }
-async function loadCustomFont(fc) {
-    const cacheKey = "custom:" + fc.id + ":" + (fc.size || 0);
+/** Projekt z innego urządzenia może wskazywać font dingbats,
+ *  którego tu nie ma pod tym id (za duży, żeby osadzić), ale ten
+ *  sam plik jest już wgrany na tym urządzeniu — łączymy projekt
+ *  z lokalnym wpisem po nazwie fontu, zamiast zgłaszać brak. */
+function relinkMissingDingbatFonts(tp) {
+    if (!tp || !tp.dingbatFonts || tp.dingbatFonts.length === 0)
+        return;
+    const local = customDingbats();
+    let changed = false;
+    const map = Object.assign({}, tp.dingbatMap || {});
+    const refs = tp.dingbatFonts.map((ref) => {
+        if (ref.data || customDingbatById(ref.id))
+            return ref;
+        const sameName = local.filter((e) => e.name.toLowerCase() === String(ref.name).toLowerCase());
+        const entry = sameName.find((e) => !ref.size || e.size === ref.size) || sameName[0];
+        if (!entry)
+            return ref;
+        changed = true;
+        for (const ch of Object.keys(map))
+            if (map[ch].font === ref.id)
+                map[ch] = Object.assign({}, map[ch], { font: entry.id });
+        return {
+            id: entry.id, name: entry.name, fileName: entry.fileName || "", size: entry.size || 0,
+            ...(entry.size <= CUSTOM_FONT_EMBED_LIMIT ? { data: entry.data } : {}),
+        };
+    });
+    if (changed) {
+        tp.dingbatFonts = refs;
+        tp.dingbatMap = map;
+    }
+}
+/** Znak, pod którym symbol z dingbats wejdzie do tekstu.
+ *  Gdy glif ma własny znak symbolu (np. ★) i ten znak nie jest
+ *  jeszcze użyty w tekście, wstawiamy go wprost — widać go
+ *  w polu tekstu. Inaczej (symbole pod literami, bez znaku)
+ *  bierzemy wolny znak z obszaru prywatnego Unicode, a mapa
+ *  w projekcie pamięta font i numer glifu. Zwraca znak albo
+ *  null, gdy zabrakło wolnych znaków zastępczych. */
+function dingbatInsertChar(tp, entry, info) {
+    tp.dingbatMap = Object.assign({}, tp.dingbatMap || {});
+    tp.dingbatFonts = (tp.dingbatFonts || []).slice();
+    let ch = Object.keys(tp.dingbatMap).find((key) =>
+        tp.dingbatMap[key].font === entry.id && tp.dingbatMap[key].glyph === info.g) || null;
+    if (!ch) {
+        const code = info.c;
+        const candidate = code !== null && code !== undefined &&
+            ((code >= 0x2190 && code < 0x3000) || (code >= 0xE000 && code <= 0xF8FF) || code >= 0x1F000)
+            ? String.fromCodePoint(code) : null;
+        if (candidate && !tp.dingbatMap[candidate] && ![...String(tp.text ?? "")].includes(candidate)) {
+            ch = candidate;
+        } else {
+            for (let cp = 0xE000; cp <= 0xF8FF && !ch; cp++) {
+                const test = String.fromCodePoint(cp);
+                if (!tp.dingbatMap[test] && ![...String(tp.text ?? "")].includes(test))
+                    ch = test;
+            }
+        }
+        if (!ch)
+            return null;
+        tp.dingbatMap[ch] = { font: entry.id, glyph: info.g, code: info.c ?? null };
+    }
+    const refIndex = tp.dingbatFonts.findIndex((r) => r.id === entry.id);
+    const ref = {
+        id: entry.id, name: entry.name, fileName: entry.fileName || "", size: entry.size || 0,
+        ...(entry.size <= CUSTOM_FONT_EMBED_LIMIT ? { data: entry.data } : {}),
+    };
+    if (refIndex >= 0)
+        tp.dingbatFonts[refIndex] = ref;
+    else
+        tp.dingbatFonts.push(ref);
+    return ch;
+}
+/** Tekst do pokazania człowiekowi: znak zastępczy symbolu
+ *  dingbats zamieniamy na jego prawdziwy znak, gdy go ma,
+ *  a gdy nie ma — na ◆, zamiast kwadracika braku znaku. */
+function displayTextWithDingbats(tp) {
+    const map = (tp && tp.dingbatMap) || {};
+    return [...String((tp && tp.text) ?? "")].map((ch) => {
+        const entry = map[ch];
+        if (!entry)
+            return ch;
+        return entry.code !== null && entry.code !== undefined && entry.code >= 0x2190
+            ? String.fromCodePoint(entry.code) : "◆";
+    }).join("");
+}
+/** Font z projektu: plik osadzony w projekcie albo z biblioteki
+ *  na tym urządzeniu. Brak pliku = czytelny komunikat, gdzie
+ *  wgrać go ponownie. */
+async function loadProjectFont(ref, entry, cachePrefix, missingMessage, badMessage) {
+    const cacheKey = cachePrefix + ref.id + ":" + (ref.size || 0);
     if (textFontCache.has(cacheKey))
         return textFontCache.get(cacheKey);
-    const entry = customFontById(fc.id);
-    const data = fc.data || (entry && entry.data);
+    const data = ref.data || (entry && entry.data);
     if (!data)
-        throw new Error("Brak własnego fontu „" + fc.name + "” na tym urządzeniu. Wgraj plik tego fontu przy wyborze fontu, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.");
+        throw new Error(missingMessage);
     if (!window.opentype)
         throw new Error("Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.");
     let font;
@@ -2489,23 +2775,39 @@ async function loadCustomFont(fc) {
         font = window.opentype.parse(base64ToArrayBuffer(data));
     }
     catch {
-        throw new Error("Nie udało się wczytać własnego fontu „" + fc.name + "”. Wgraj plik fontu ponownie przy wyborze fontu.");
+        throw new Error(badMessage);
     }
     textFontCache.set(cacheKey, font);
     if (entry)
         registerCustomFontFace(entry);
     else
-        registerCustomFontFace({ id: fc.id, data });
+        registerCustomFontFace({ id: ref.id, data });
     return font;
 }
-/** Font liter + potrzebne fonty symboli do tego napisu. */
+function loadCustomFont(fc) {
+    return loadProjectFont(fc, customFontById(fc.id), "custom:",
+        "Brak własnego fontu „" + fc.name + "” na tym urządzeniu. Wgraj plik tego fontu przy wyborze fontu, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.",
+        "Nie udało się wczytać własnego fontu „" + fc.name + "”. Wgraj plik fontu ponownie przy wyborze fontu.");
+}
+function loadDingbatFont(ref) {
+    return loadProjectFont(ref, customDingbatById(ref.id), "dingbat:",
+        "Brak fontu dingbats „" + ref.name + "” na tym urządzeniu. Wgraj plik tego fontu w panelu Symbole (dingbats), żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.",
+        "Nie udało się wczytać fontu dingbats „" + ref.name + "”. Wgraj plik fontu ponownie w panelu Symbole (dingbats).");
+}
+/** Font liter + potrzebne fonty symboli i dingbats do napisu. */
 async function loadFontsForText(p) {
     const font = p.fontCustom ? await loadCustomFont(p.fontCustom) : await loadTextFont(p.font);
     const symbols = {};
-    await Promise.all(neededSymbolKeys(p, font).map(async (key) => {
-        symbols[key] = await loadSymbolFont(key);
-    }));
-    return { font, symbols };
+    const dingbats = {};
+    await Promise.all([
+        ...neededSymbolKeys(p, font).map(async (key) => {
+            symbols[key] = await loadSymbolFont(key);
+        }),
+        ...referencedDingbatFonts(p).map(async (ref) => {
+            dingbats[ref.id] = await loadDingbatFont(ref);
+        }),
+    ]);
+    return { font, symbols, dingbats };
 }
 /** Jak loadFontsForText, ale tylko z pamięci — null, gdy trzeba doczytać. */
 function cachedFontsForText(p) {
@@ -2521,7 +2823,14 @@ function cachedFontsForText(p) {
             return null;
         symbols[key] = sym;
     }
-    return { font, symbols };
+    const dingbats = {};
+    for (const ref of referencedDingbatFonts(p)) {
+        const dingbat = textFontCache.get("dingbat:" + ref.id + ":" + (ref.size || 0));
+        if (!dingbat)
+            return null;
+        dingbats[ref.id] = dingbat;
+    }
+    return { font, symbols, dingbats };
 }
 
 function flattenCubic(p0, p1, p2, p3, tol, out, depth) {
@@ -2552,7 +2861,7 @@ function flattenQuad(p0, p1, p2, tol, out, depth) {
  * Zwraca też rozmiar samego napisu i informację, czy mieści się
  * na materiale z podanym marginesem.
  */
-function generateTextEntities(font, p, symbolFonts) {
+function generateTextEntities(font, p, symbolFonts, dingbatFonts) {
     // Pas łukowy: napis układa się sam wzdłuż pasa, więc łuk
     // napisu bierze promień z wymiarów pasa, nie z przełącznika
     // „Napis po łuku" (ten działa dla pozostałych kształtów).
@@ -2602,12 +2911,45 @@ function generateTextEntities(font, p, symbolFonts) {
     const scale = p.letterSize / capHeight;
     const tol = Math.min(0.12, Math.max(0.02, p.letterSize * 0.0015));
     const missing = new Set();
+    let missingDingbat = false;
     const rawEntities = [];
     let pointCount = 0;
-    // Znak bierze kontur z fontu liter, a gdy go tam nie ma —
-    // z fontu symboli (dingbats). Symbol skaluje się do wielkości
-    // liter po wysokości wielkiej litery fontu symboli.
+    // Znak bierze kontur najpierw z własnych dingbats (mapa
+    // projektu), potem z fontu liter, a gdy go tam nie ma —
+    // z fontu symboli Google. Symbol skaluje się do wielkości
+    // liter po wysokości wielkiej litery swojego fontu.
     const resolveChar = (ch) => {
+        const dingbatEntry = p.dingbatMap && p.dingbatMap[ch];
+        if (dingbatEntry) {
+            const dingbat = dingbatFonts && dingbatFonts[dingbatEntry.font];
+            const glyph = dingbat && dingbat.glyphs &&
+                dingbatEntry.glyph >= 0 && dingbatEntry.glyph < dingbat.glyphs.length
+                ? dingbat.glyphs.get(dingbatEntry.glyph) : null;
+            if (!glyph) {
+                missingDingbat = true;
+                return { glyph: font.charToGlyph(ch), scale, fontSize: scale * upem,
+                    advance: p.letterSize, shift: 0, main: false };
+            }
+            const dUpem = dingbat.unitsPerEm || 1000;
+            const rawCap = dingbat.tables && dingbat.tables.os2 && dingbat.tables.os2.sCapHeight;
+            // Fonty dingbats miewają dziwną wysokość wielkiej
+            // litery — poza sensownym zakresem bierzemy 0,7 em.
+            const dCap = rawCap >= dUpem * 0.35 && rawCap <= dUpem * 1.05 ? rawCap : dUpem * 0.7;
+            const dScale = p.letterSize / dCap;
+            const fontSize = dScale * dUpem;
+            let advance = glyph.advanceWidth * dScale;
+            let shift = 0;
+            try {
+                const bb = glyph.getPath(0, 0, fontSize).getBoundingBox();
+                if (!(advance > 0))
+                    advance = Math.max(0, bb.x2 - bb.x1) + p.letterSize * 0.1;
+                // Symbol wiszący wyraźnie pod linią bazową (jak
+                // emoji) podnosimy, żeby stał na linii liter.
+                if (bb.y2 > p.letterSize * 0.18)
+                    shift = bb.y2;
+            } catch { /* kontur i tak policzy się niżej */ }
+            return { glyph, scale: dScale, fontSize, advance, shift, main: false };
+        }
         if (ch === " " || font.charToGlyphIndex(ch) !== 0)
             return { glyph: font.charToGlyph(ch), scale, fontSize: scale * upem,
                 advance: font.charToGlyph(ch).advanceWidth * scale, shift: 0, main: true };
@@ -2723,8 +3065,14 @@ function generateTextEntities(font, p, symbolFonts) {
                 cursor += kernAfter(i) + p.letterSpacing;
         });
     }
+    if (missingDingbat)
+        return { error: "Pisanie: symbol z własnych dingbats nie pasuje do wgranego fontu. Wgraj ten sam plik dingbats w panelu Symbole albo usuń ten symbol z tekstu." };
     if (missing.size > 0)
-        return { error: "Pisanie: wybrany font nie ma znaków: " + [...missing].join(" ") + ". Wybierz inny font albo usuń te znaki." };
+        return { error: "Pisanie: wybrany font nie ma znaków: " +
+            [...missing].map((ch) => {
+                const cp = ch.codePointAt(0);
+                return cp >= 0xE000 && cp <= 0xF8FF ? "U+" + cp.toString(16).toUpperCase() : ch;
+            }).join(" ") + ". Wybierz inny font albo usuń te znaki." };
     if (rawEntities.length === 0)
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
     if (pointCount > 12000)
@@ -7545,6 +7893,23 @@ const EXTRA_EN = {
   "— kliknij, żeby wstawić do tekstu": "— tap to insert into the text",
   "Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.": "The symbol is inserted at the cursor in the text and is milled like a letter — in raised letters and on an arc too. The symbol size follows the letter size.",
   "Wstaw symbol {symbol}": "Insert symbol {symbol}",
+  "Wybierz plik fontu dingbats": "Choose a dingbats font file",
+  "+ Dodaj własne dingbats z pliku (TTF, OTF, WOFF, WOFF2)": "+ Add your own dingbats from a file (TTF, OTF, WOFF, WOFF2)",
+  "Własne dingbats zapisują się w tej przeglądarce. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą te same symbole i będą mogli je edytować.": "Your own dingbats are saved in this browser. After uploading, a grid of glyphs from that font appears below — tap a glyph to insert it into the text. A file up to about 700 kB is also saved with the project, so your colleagues will see the same symbols and can edit them.",
+  "Symbol z własnych dingbats w polu tekstu może pokazać się jako kwadracik — prawdziwy kształt widać w podglądzie u góry. Nie usuwaj kwadracika, jeśli symbol ma zostać.": "A symbol from your own dingbats may show as a small box in the text field — the real shape is in the preview at the top. Do not delete the box if the symbol should stay.",
+  "{font} · własne dingbats · glifów: {n}": "{font} · your dingbats · glyphs: {n}",
+  "Usuń font dingbats {font} z tego urządzenia": "Remove the dingbats font {font} from this device",
+  "Plik zapisze się też w projekcie — koledzy zobaczą te same symbole.": "The file will also be saved in the project — your colleagues will see the same symbols.",
+  "Plik za duży, żeby zapisać go w projekcie — koledzy zobaczą gotowe symbole i pobiorą DXF/.mpr, ale do edycji będą musieli wgrać ten sam plik dingbats u siebie.": "The file is too big to save in the project — your colleagues will see the finished symbols and can download DXF/.mpr, but to edit they will need to upload the same dingbats file on their device.",
+  "Nie udało się odczytać glifów tego fontu dingbats. Usuń go z urządzenia i wgraj plik ponownie.": "Could not read the glyphs of this dingbats font. Remove it from this device and upload the file again.",
+  "Wstaw symbol {symbol} z fontu dingbats {font}": "Insert symbol {symbol} from the dingbats font {font}",
+  "Ten projekt używa fontu dingbats „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować symbole — gotowy rysunek DXF/.mpr działa bez niego.": "This project uses the dingbats font “{font}”, which is not on this device. Upload this font file above to edit the symbols — the finished DXF/.mpr drawing works without it.",
+  "Ten font nie ma glifów z konturami do wstawiania. Wybierz font dingbats z symbolami (TTF, OTF, WOFF albo WOFF2).": "This font has no glyphs with outlines to insert. Choose a dingbats font with symbols (TTF, OTF, WOFF or WOFF2).",
+  "W tym projekcie jest już za dużo różnych symboli z własnych dingbats. Usuń część symboli z tekstu.": "This project already has too many different symbols from your own dingbats. Remove some symbols from the text.",
+  "Font dingbats „{font}” usunięty z tego urządzenia. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "The dingbats font “{font}” was removed from this device. Its symbols are in the text — upload the file again to keep editing them, or remove the symbols from the text.",
+  "Pisanie: symbol z własnych dingbats nie pasuje do wgranego fontu. Wgraj ten sam plik dingbats w panelu Symbole albo usuń ten symbol z tekstu.": "Writing: a symbol from your own dingbats does not match the uploaded font. Upload the same dingbats file in the Symbols panel or remove that symbol from the text.",
+  "Font dingbats „{font}” jest zapisany razem z projektem — każdy z zespołu widzi te same symbole i może je edytować.": "The dingbats font “{font}” is saved with the project — everyone on the team sees the same symbols and can edit them.",
+  "Font dingbats „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowe symbole widać powyżej i działają w DXF/.mpr, ale do edycji trzeba wgrać plik tego fontu w panelu Symbole (dingbats).": "The dingbats font “{font}” is not saved in the project (the file is too big or from another device). The finished symbols are shown above and work in DXF/.mpr, but to edit you need to upload this font file in the Symbols (dingbats) panel.",
   "Gwiazdy i kwiaty": "Stars and flowers",
   "Serca": "Hearts",
   "Narzędzia i praca": "Tools and work",
@@ -7560,7 +7925,7 @@ const EXTRA_EN = {
   "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "The font works, but the browser has no room to save it permanently on this device. After closing the page you will need to upload it again — it will be saved in the project if the file is not too big.",
   "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Could not load this font. Choose a TTF, OTF, WOFF or WOFF2 file.",
   "Własne fonty, symbole i napis po łuku": "Custom fonts, symbols and text on an arc",
-  "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font (saved in the browser, and up to about 700 kB also in the project for colleagues), insert dingbat symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font or your own dingbats (saved in the browser, and up to about 700 kB also in the project for colleagues; insert glyphs from your dingbats from the grid in the Symbols panel), insert symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -7827,6 +8192,23 @@ const EXTRA_MD = {
   "— kliknij, żeby wstawić do tekstu": "— atinge ca să inserezi în text",
   "Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.": "Simbolul se inserează la cursor în text și se frezează ca o literă — și în litere reliefate și pe arc. Mărimea simbolului urmează mărimea literelor.",
   "Wstaw symbol {symbol}": "Inserează simbolul {symbol}",
+  "Wybierz plik fontu dingbats": "Alege fișierul fontului dingbats",
+  "+ Dodaj własne dingbats z pliku (TTF, OTF, WOFF, WOFF2)": "+ Adaugă dingbats proprii din fișier (TTF, OTF, WOFF, WOFF2)",
+  "Własne dingbats zapisują się w tej przeglądarce. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą te same symbole i będą mogli je edytować.": "Dingbats proprii se salvează în acest browser. După încărcare, mai jos apare o grilă cu glifele acestui font — atinge un glif ca să-l inserezi în text. Un fișier de până la aprox. 700 kB se salvează și împreună cu proiectul, așa că colegii vor vedea aceleași simboluri și le vor putea edita.",
+  "Symbol z własnych dingbats w polu tekstu może pokazać się jako kwadracik — prawdziwy kształt widać w podglądzie u góry. Nie usuwaj kwadracika, jeśli symbol ma zostać.": "Un simbol din dingbats proprii poate apărea ca un pătrățel în câmpul de text — forma adevărată se vede în previzualizarea de sus. Nu șterge pătrățelul dacă simbolul trebuie să rămână.",
+  "{font} · własne dingbats · glifów: {n}": "{font} · dingbats proprii · glife: {n}",
+  "Usuń font dingbats {font} z tego urządzenia": "Șterge fontul dingbats {font} de pe acest dispozitiv",
+  "Plik zapisze się też w projekcie — koledzy zobaczą te same symbole.": "Fișierul se va salva și în proiect — colegii vor vedea aceleași simboluri.",
+  "Plik za duży, żeby zapisać go w projekcie — koledzy zobaczą gotowe symbole i pobiorą DXF/.mpr, ale do edycji będą musieli wgrać ten sam plik dingbats u siebie.": "Fișierul este prea mare ca să fie salvat în proiect — colegii vor vedea simbolurile gata și vor descărca DXF/.mpr, dar pentru editare vor trebui să încarce același fișier dingbats la ei.",
+  "Nie udało się odczytać glifów tego fontu dingbats. Usuń go z urządzenia i wgraj plik ponownie.": "Nu s-au putut citi glifele acestui font dingbats. Șterge-l de pe dispozitiv și încarcă fișierul din nou.",
+  "Wstaw symbol {symbol} z fontu dingbats {font}": "Inserează simbolul {symbol} din fontul dingbats {font}",
+  "Ten projekt używa fontu dingbats „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować symbole — gotowy rysunek DXF/.mpr działa bez niego.": "Acest proiect folosește fontul dingbats „{font}”, care nu este pe acest dispozitiv. Încarcă fișierul acestui font mai sus ca să editezi simbolurile — desenul gata DXF/.mpr funcționează fără el.",
+  "Ten font nie ma glifów z konturami do wstawiania. Wybierz font dingbats z symbolami (TTF, OTF, WOFF albo WOFF2).": "Acest font nu are glife cu contururi de inserat. Alege un font dingbats cu simboluri (TTF, OTF, WOFF sau WOFF2).",
+  "W tym projekcie jest już za dużo różnych symboli z własnych dingbats. Usuń część symboli z tekstu.": "Acest proiect are deja prea multe simboluri diferite din dingbats proprii. Șterge o parte din simboluri din text.",
+  "Font dingbats „{font}” usunięty z tego urządzenia. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "Fontul dingbats „{font}” a fost șters de pe acest dispozitiv. Simbolurile lui sunt în text — încarcă fișierul din nou ca să le editezi în continuare sau șterge simbolurile din text.",
+  "Pisanie: symbol z własnych dingbats nie pasuje do wgranego fontu. Wgraj ten sam plik dingbats w panelu Symbole albo usuń ten symbol z tekstu.": "Scriere: un simbol din dingbats proprii nu se potrivește cu fontul încărcat. Încarcă același fișier dingbats în panoul Simboluri sau șterge acel simbol din text.",
+  "Font dingbats „{font}” jest zapisany razem z projektem — każdy z zespołu widzi te same symbole i może je edytować.": "Fontul dingbats „{font}” este salvat împreună cu proiectul — toată echipa vede aceleași simboluri și le poate edita.",
+  "Font dingbats „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowe symbole widać powyżej i działają w DXF/.mpr, ale do edycji trzeba wgrać plik tego fontu w panelu Symbole (dingbats).": "Fontul dingbats „{font}” nu este salvat în proiect (fișierul este prea mare sau de pe alt dispozitiv). Simbolurile gata se văd mai sus și funcționează în DXF/.mpr, dar pentru editare trebuie încărcat fișierul acestui font în panoul Simboluri (dingbats).",
   "Gwiazdy i kwiaty": "Stele și flori",
   "Serca": "Inimi",
   "Narzędzia i praca": "Unelte și muncă",
@@ -7842,7 +8224,7 @@ const EXTRA_MD = {
   "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "Fontul funcționează, dar browserul nu are loc să-l salveze permanent pe acest dispozitiv. După închiderea paginii va trebui încărcat din nou — în proiect se va salva dacă fișierul nu este prea mare.",
   "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Nu s-a putut încărca acest font. Alege un fișier TTF, OTF, WOFF sau WOFF2.",
   "Własne fonty, symbole i napis po łuku": "Fonturi proprii, simboluri și text pe arc",
-  "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu TTF/OTF/WOFF/WOFF2 (se salvează în browser, iar până la aprox. 700 kB și în proiect pentru colegi), inserează simboluri dingbats din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu sau dingbats proprii TTF/OTF/WOFF/WOFF2 (se salvează în browser, iar până la aprox. 700 kB și în proiect pentru colegi; glifele din dingbats proprii le inserezi din grila din panoul Simboluri), inserează simboluri din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -7871,7 +8253,7 @@ const RULES = [
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
-  ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
+  ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -7916,6 +8298,16 @@ function t(source, vars) {
       return state.lang === "en"
         ? "Could not load the custom font “" + badFont[1] + "”. Upload the font file again in the font picker."
         : "Nu s-a putut încărca fontul propriu „" + badFont[1] + "”. Încarcă din nou fișierul fontului la alegerea fontului.";
+    const missingDingbat = source.match(/^Brak fontu dingbats „(.+)” na tym urządzeniu\./);
+    if (missingDingbat)
+      return state.lang === "en"
+        ? "The dingbats font “" + missingDingbat[1] + "” is not on this device. Upload this font file in the Symbols (dingbats) panel to edit the text — the finished DXF/.mpr drawing works without it."
+        : "Fontul dingbats „" + missingDingbat[1] + "” nu este pe acest dispozitiv. Încarcă fișierul acestui font în panoul Simboluri (dingbats) ca să editezi textul — desenul gata DXF/.mpr funcționează fără el.";
+    const badDingbat = source.match(/^Nie udało się wczytać fontu dingbats „(.+)”\./);
+    if (badDingbat)
+      return state.lang === "en"
+        ? "Could not load the dingbats font “" + badDingbat[1] + "”. Upload the font file again in the Symbols (dingbats) panel."
+        : "Nu s-a putut încărca fontul dingbats „" + badDingbat[1] + "”. Încarcă din nou fișierul fontului în panoul Simboluri (dingbats).";
   }
   if (extra && extra[source]) {
     let out = extra[source];
@@ -9409,7 +9801,7 @@ function detailHtml(p) {
     const tp = parseTextParams(p.paramsJson);
     if (tp) {
       s += '<p class="small" style="margin:.6rem 0 0;white-space:pre-wrap;overflow-wrap:break-word"><strong>' +
-        esc(tp.text) + "</strong></p>" +
+        esc(displayTextWithDingbats(tp)) + "</strong></p>" +
         '<p class="small dim" style="margin:.3rem 0 0">' +
         esc(t("Materiał {w} × {h} mm", { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + " · " +
         esc(t("kształt: {shape}", { shape: t(TEXT_SHAPE_LABEL[textShapeOf(tp)]) })) + " · " +
@@ -9431,6 +9823,10 @@ function detailHtml(p) {
               ? t("Własny font „{font}” jest zapisany razem z projektem — każdy z zespołu widzi ten sam napis i może go edytować.", { font: tp.fontCustom.name })
               : t("Własny font „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowy napis widać powyżej i działa w DXF/.mpr, ale do edycji tekstu trzeba wgrać plik tego fontu przy wyborze fontu.", { font: tp.fontCustom.name })) + "</p>"
           : "") +
+        referencedDingbatFonts(tp).map((ref) =>
+          '<p class="tiny dim" style="margin:.3rem 0 0">' + esc(ref.data
+            ? t("Font dingbats „{font}” jest zapisany razem z projektem — każdy z zespołu widzi te same symbole i może je edytować.", { font: ref.name })
+            : t("Font dingbats „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowe symbole widać powyżej i działają w DXF/.mpr, ale do edycji trzeba wgrać plik tego fontu w panelu Symbole (dingbats).", { font: ref.name })) + "</p>").join("") +
         '<p class="tiny dim" style="margin:.3rem 0 0">' +
         esc(tp.raised && tp.cutShape
           ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i wycięcie kształtu na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
@@ -9857,7 +10253,7 @@ function openForm(editing) {
     // Domyślne słowo Pisania idzie za językiem interfejsu:
     // PL „Napis", EN/MD „Text" (próbka fontu i podgląd też).
     text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
-      Object.assign({}, DEFAULT_TEXT_PARAMS, { text: t("Napis") }),
+      Object.assign({}, DEFAULT_TEXT_PARAMS, { text: t("Napis"), dingbatFonts: [], dingbatMap: {} }),
     textTouched: Boolean(editing && editing.kind === "text"),
     textResult: null, textLoading: false, textError: null,
     width: "", height: "", radius: editing ? numStr(editing.radiusMm) : "",
@@ -9868,6 +10264,7 @@ function openForm(editing) {
     traceOptionsOn: false,
     frameRadiusOn: Boolean(editing && (parseLeafParams(editing.paramsJson)?.frameRadius ?? 0) > 0),
     loadedImage: null, imageLoading: false, imageError: null, error: null, saving: false,
+    dingbatUploading: false, dingbatError: null, dingbatNote: null, dingbatNoteFont: null,
   };
   if (editing && editing.kind === "manual") {
     f.width = numStr(editing.widthMm); f.height = numStr(editing.heightMm);
@@ -9882,6 +10279,10 @@ function openForm(editing) {
       : bbox ? String(Math.round((bbox.maxX - bbox.minX) * 1000) / 1000) : "";
   }
   if (f.text && f.text.fontCustom) importEmbeddedCustomFont(f.text.fontCustom);
+  if (f.text) {
+    for (const ref of f.text.dingbatFonts || []) importEmbeddedDingbatFont(ref);
+    relinkMissingDingbatFonts(f.text);
+  }
   state.form = f;
   renderModal();
   if (f.kind === "text") { refreshTextPreview(f); updateFormPreview(); }
@@ -9918,18 +10319,18 @@ function refreshTextPreview(f) {
   if (cached) {
     f.textLoading = false;
     f.textError = null;
-    f.textResult = generateTextEntities(cached.font, f.text, cached.symbols);
+    f.textResult = generateTextEntities(cached.font, f.text, cached.symbols, cached.dingbats);
     return;
   }
   f.textLoading = true;
   // Poprzedni podgląd zostaje na ekranie, aż nowy font się wczyta —
   // przyklejony pasek nie kurczy się i układ nie skacze przy
   // przeglądaniu fontów.
-  loadFontsForText(f.text).then(({ font, symbols }) => {
+  loadFontsForText(f.text).then(({ font, symbols, dingbats }) => {
     if (state.form !== f || f.textLoadSeq !== seq) return;
     f.textLoading = false;
     f.textError = null;
-    f.textResult = generateTextEntities(font, f.text, symbols);
+    f.textResult = generateTextEntities(font, f.text, symbols, dingbats);
     updateFormPreview();
   }).catch((e) => {
     if (state.form !== f || f.textLoadSeq !== seq) return;
@@ -10118,6 +10519,68 @@ function sliderHtml(label, key, value, display, min, max, step) {
     esc(display) + '</output></span><input type="range" data-slider="' + key + '" aria-label="' + esc(label) +
     '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"></label>';
 }
+/** Panel Symbole: wgrywanie własnych dingbats i siatka glifów
+ *  każdego fontu dingbats z tego urządzenia. Treść buduje się
+ *  tylko przy otwartym panelu — siatka potrafi mieć setki
+ *  glifów i nie ma po co trzymać jej w zamkniętym formularzu. */
+function dingbatPaletteHtml(f) {
+  const tp = f.text;
+  const own = customDingbats();
+  const missing = referencedDingbatFonts(tp)
+    .filter((ref) => !ref.data && !customDingbatById(ref.id));
+  let s = '<div style="margin-top:.6rem">' +
+    '<input type="file" id="f-dingbat-file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" class="hidden" aria-label="' +
+    esc(t("Wybierz plik fontu dingbats")) + '">' +
+    '<button type="button" class="file-btn" id="f-dingbat-btn" ' + (f.dingbatUploading ? "disabled" : "") + ">" +
+    esc(f.dingbatUploading ? t("Wczytuję font…") : t("+ Dodaj własne dingbats z pliku (TTF, OTF, WOFF, WOFF2)")) + "</button>" +
+    '<p class="tiny dim" style="margin:.35rem 0 0">' +
+    esc(t("Własne dingbats zapisują się w tej przeglądarce. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą te same symbole i będą mogli je edytować.")) + "</p>" +
+    (own.length || Object.keys(tp.dingbatMap || {}).length
+      ? '<p class="tiny dim" style="margin:.35rem 0 0">' +
+        esc(t("Symbol z własnych dingbats w polu tekstu może pokazać się jako kwadracik — prawdziwy kształt widać w podglądzie u góry. Nie usuwaj kwadracika, jeśli symbol ma zostać.")) + "</p>"
+      : "") +
+    (f.dingbatError ? '<p class="form-error" style="margin:.5rem 0 0">' + esc(t(f.dingbatError)) + "</p>" : "") +
+    (f.dingbatNote ? '<p class="form-warn" style="margin:.5rem 0 0">' +
+      esc(t(f.dingbatNote, { font: f.dingbatNoteFont || "" })) + "</p>" : "") +
+    missing.map((ref) =>
+      '<p class="form-warn" style="margin:.5rem 0 0">' +
+      esc(t("Ten projekt używa fontu dingbats „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować symbole — gotowy rysunek DXF/.mpr działa bez niego.", { font: ref.name })) + "</p>").join("") +
+    "</div>";
+  for (const entry of own) {
+    const glyphs = dingbatGlyphList(entry);
+    s += '<div class="symbol-group"><div class="dingbat-head"><h4>' +
+      esc(t("{font} · własne dingbats · glifów: {n}", { font: entry.name, n: glyphs ? glyphs.length : 0 })) +
+      '</h4><button type="button" class="dingbat-del" data-dingbat-del="' + esc(entry.id) +
+      '" aria-label="' + esc(t("Usuń font dingbats {font} z tego urządzenia", { font: entry.name })) +
+      '" title="' + esc(t("Usuń z tego urządzenia")) + '">×</button></div>' +
+      '<p class="' + (entry.size <= CUSTOM_FONT_EMBED_LIMIT ? "tiny dim" : "form-warn") + '" style="margin:0 0 .45rem">' +
+      esc(entry.size <= CUSTOM_FONT_EMBED_LIMIT
+        ? t("Plik zapisze się też w projekcie — koledzy zobaczą te same symbole.")
+        : t("Plik za duży, żeby zapisać go w projekcie — koledzy zobaczą gotowe symbole i pobiorą DXF/.mpr, ale do edycji będą musieli wgrać ten sam plik dingbats u siebie.")) + "</p>";
+    if (!glyphs) {
+      s += '<p class="form-warn" style="margin:0">' +
+        esc(t("Nie udało się odczytać glifów tego fontu dingbats. Usuń go z urządzenia i wgraj plik ponownie.")) + "</p>";
+    } else {
+      const family = customFontFamily(entry);
+      s += '<div class="symbol-grid">' + glyphs.map((info) => {
+        const label = info.n || (info.c !== null
+          ? "U+" + info.c.toString(16).toUpperCase() : "#" + info.g);
+        const content = info.svg
+          ? '<svg viewBox="' + esc(info.svg.vb) + '" aria-hidden="true"><path d="' + esc(info.svg.d) + '"/></svg>'
+          : info.c !== null
+            ? '<span style="font-family:\'' + esc(family) + '\',sans-serif">' +
+              esc(String.fromCodePoint(info.c)) + "</span>"
+            : esc(label.slice(0, 2));
+        return '<button type="button" class="symbol-btn" data-dingbat-font="' + esc(entry.id) +
+          '" data-dingbat-glyph="' + info.g +
+          '" aria-label="' + esc(t("Wstaw symbol {symbol} z fontu dingbats {font}", { symbol: label, font: entry.name })) +
+          '" title="' + esc(label) + '">' + content + "</button>";
+      }).join("") + "</div>";
+    }
+    s += "</div>";
+  }
+  return s;
+}
 function formBodyHtml(f) {
   let s = "";
   if (!f.editing) {
@@ -10236,7 +10699,7 @@ function formBodyHtml(f) {
     const tp = f.text;
     const ownFonts = customFonts();
     const ownSelected = tp.fontCustom ? customFontById(tp.fontCustom.id) : null;
-    const sample = (tp.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+    const sample = (displayTextWithDingbats(tp).split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
     const textField = (label, key, hint) => fieldHtml(label,
       '<input class="input" data-text="' + key + '" inputmode="decimal" value="' +
       esc(String(tp[key])) + '" aria-label="' + esc(label) + '">', hint);
@@ -10361,14 +10824,17 @@ function formBodyHtml(f) {
       '<details class="sub-box font-details" id="f-symbol-details"' + (f.symbolsOpen ? " open" : "") + ">" +
       '<summary><strong>' + esc(t("Symbole (dingbats)")) + '</strong> <span class="dim">' +
       esc(t("— kliknij, żeby wstawić do tekstu")) + "</span></summary>" +
-      '<p class="small dim" style="margin:.2rem 0 0">' +
-      esc(t("Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.")) + "</p>" +
-      SYMBOL_GROUPS.map(([label, chars]) =>
-        '<div class="symbol-group"><h4>' + esc(t(label)) + '</h4><div class="symbol-grid">' +
-        [...chars].map((ch) =>
-          '<button type="button" class="symbol-btn" data-symbol="' + esc(ch) +
-          '" aria-label="' + esc(t("Wstaw symbol {symbol}", { symbol: ch })) + '">' + esc(ch) + "</button>").join("") +
-        "</div></div>").join("") +
+      (f.symbolsOpen
+        ? '<p class="small dim" style="margin:.2rem 0 0">' +
+          esc(t("Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.")) + "</p>" +
+          dingbatPaletteHtml(f) +
+          SYMBOL_GROUPS.map(([label, chars]) =>
+            '<div class="symbol-group"><h4>' + esc(t(label)) + '</h4><div class="symbol-grid">' +
+            [...chars].map((ch) =>
+              '<button type="button" class="symbol-btn" data-symbol="' + esc(ch) +
+              '" aria-label="' + esc(t("Wstaw symbol {symbol}", { symbol: ch })) + '">' + esc(ch) + "</button>").join("") +
+            "</div></div>").join("")
+        : "") +
       "</details>" +
       '<div id="f-preview-details">' + textPreviewDetailsHtml(f) + "</div>";
   }
@@ -10546,7 +11012,7 @@ function bindForm(f) {
   if (textContent) textContent.oninput = () => {
     f.textTouched = true;
     f.text.text = textContent.value;
-    const sample = (textContent.value.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+    const sample = (displayTextWithDingbats(f.text).split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
     document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
     refreshTextPreview(f);
     updateFormPreview();
@@ -10619,7 +11085,13 @@ function bindForm(f) {
   const fontDetails = $("#f-font-details");
   if (fontDetails) fontDetails.ontoggle = () => { f.fontsOpen = fontDetails.open; };
   const symbolDetails = $("#f-symbol-details");
-  if (symbolDetails) symbolDetails.ontoggle = () => { f.symbolsOpen = symbolDetails.open; };
+  if (symbolDetails) symbolDetails.ontoggle = () => {
+    // Treść panelu (siatki glifów) buduje się dopiero po
+    // otwarciu, więc otwarcie/zamknięcie przebudowuje formularz.
+    if (f.symbolsOpen === symbolDetails.open) return;
+    f.symbolsOpen = symbolDetails.open;
+    renderFormBody();
+  };
   const markFontSelection = () => {
     document.querySelectorAll("[data-font]").forEach((b) =>
       b.setAttribute("aria-pressed", String(!f.text.fontCustom && b.dataset.font === f.text.font)));
@@ -10696,27 +11168,91 @@ function bindForm(f) {
       }
     };
   }
+  const insertSymbolChar = (ch) => {
+    const area = $("#f-text-content");
+    const start = area && typeof area.selectionStart === "number" ? area.selectionStart : f.text.text.length;
+    const end = area && typeof area.selectionEnd === "number" ? area.selectionEnd : start;
+    f.textTouched = true;
+    f.text.text = f.text.text.slice(0, start) + ch + f.text.text.slice(end);
+    if (area) {
+      area.value = f.text.text;
+      // Bez fokusu na pole tekstu: formularz nie skacze z palety
+      // symboli, więc da się wstawić kilka symboli z rzędu,
+      // a kursor w tekście przesuwa się za wstawiony symbol.
+      try { area.setSelectionRange(start + ch.length, start + ch.length); } catch {}
+    }
+    const sample = (displayTextWithDingbats(f.text).split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+    document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
   document.querySelectorAll("[data-symbol]").forEach((btn) => {
+    btn.onclick = () => insertSymbolChar(btn.dataset.symbol);
+  });
+  document.querySelectorAll("[data-dingbat-glyph]").forEach((btn) => {
     btn.onclick = () => {
-      const ch = btn.dataset.symbol;
-      const area = $("#f-text-content");
-      const start = area && typeof area.selectionStart === "number" ? area.selectionStart : f.text.text.length;
-      const end = area && typeof area.selectionEnd === "number" ? area.selectionEnd : start;
-      f.textTouched = true;
-      f.text.text = f.text.text.slice(0, start) + ch + f.text.text.slice(end);
-      if (area) {
-        area.value = f.text.text;
-        // Bez fokusu na pole tekstu: formularz nie skacze z palety
-        // symboli, więc da się wstawić kilka symboli z rzędu,
-        // a kursor w tekście przesuwa się za wstawiony symbol.
-        try { area.setSelectionRange(start + ch.length, start + ch.length); } catch {}
+      const entry = customDingbatById(btn.dataset.dingbatFont);
+      if (!entry) return;
+      const glyphs = dingbatGlyphList(entry) || [];
+      const info = glyphs.find((g) => g.g === Number(btn.dataset.dingbatGlyph));
+      if (!info) return;
+      const ch = dingbatInsertChar(f.text, entry, info);
+      if (!ch) {
+        f.dingbatError = "W tym projekcie jest już za dużo różnych symboli z własnych dingbats. Usuń część symboli z tekstu.";
+        renderFormBody();
+        return;
       }
-      const sample = (f.text.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
-      document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
+      f.dingbatError = null;
+      insertSymbolChar(ch);
+    };
+  });
+  document.querySelectorAll("[data-dingbat-del]").forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.dataset.dingbatDel;
+      const entry = customDingbatById(id);
+      removeCustomDingbat(id);
+      // Symbole z tego fontu w tekście bez osadzonego pliku
+      // przestaną się edytować — mówimy o tym wprost.
+      const stillUsed = referencedDingbatFonts(f.text)
+        .some((ref) => ref.id === id && !ref.data);
+      f.dingbatNote = stillUsed
+        ? "Font dingbats „{font}” usunięty z tego urządzenia. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu."
+        : null;
+      f.dingbatNoteFont = entry ? entry.name : "";
+      f.dingbatError = null;
+      renderFormBody();
       refreshTextPreview(f);
       updateFormPreview();
     };
   });
+  const dingbatBtn = $("#f-dingbat-btn"), dingbatFile = $("#f-dingbat-file");
+  if (dingbatBtn && dingbatFile) {
+    dingbatBtn.onclick = () => dingbatFile.click();
+    dingbatFile.onchange = async () => {
+      const file = dingbatFile.files && dingbatFile.files[0];
+      dingbatFile.value = "";
+      if (!file) return;
+      f.dingbatUploading = true; f.dingbatError = null; f.dingbatNote = null; f.dingbatNoteFont = null;
+      f.symbolsOpen = true;
+      renderFormBody();
+      try {
+        const { stored } = await addCustomDingbatFile(file);
+        // Wgrany plik mógł być tym brakującym fontem projektu
+        // z innego urządzenia — łączymy go z symbolami w tekście.
+        relinkMissingDingbatFonts(f.text);
+        if (!stored)
+          f.dingbatNote = "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.";
+      } catch (e) {
+        f.dingbatError = e && e.message ? e.message : "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.";
+      }
+      f.dingbatUploading = false;
+      if (state.form === f) {
+        renderFormBody();
+        refreshTextPreview(f);
+        updateFormPreview();
+      }
+    };
+  }
   const dxfBtn = $("#f-dxf-btn"), dxfFile = $("#f-dxf-file");
   if (dxfBtn && dxfFile) {
     dxfBtn.onclick = () => dxfFile.click();
@@ -10906,7 +11442,7 @@ async function saveForm() {
     let g;
     try {
       const fonts = await loadFontsForText(f.text);
-      g = generateTextEntities(fonts.font, f.text, fonts.symbols);
+      g = generateTextEntities(fonts.font, f.text, fonts.symbols, fonts.dingbats);
     } catch (e) {
       f.saving = false;
       return fail(t(e && e.message ? e.message : "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie."));
@@ -10926,6 +11462,25 @@ async function saveForm() {
       tp.fontCustom = { id: tp.fontCustom.id, name: tp.fontCustom.name,
         fileName: tp.fontCustom.fileName || "", size,
         ...(data && size <= CUSTOM_FONT_EMBED_LIMIT ? { data } : {}) };
+    }
+    // Własne dingbats tak samo: w projekcie zostają tylko
+    // symbole użyte w tekście i ich fonty, a plik fontu osadza
+    // się, gdy nie jest za duży — koledzy zobaczą te same
+    // symbole i będą mogli je edytować.
+    {
+      const usedChars = new Set([...String(tp.text ?? "")]);
+      const usedMap = {};
+      for (const [ch, entry] of Object.entries(tp.dingbatMap || {}))
+        if (usedChars.has(ch))
+          usedMap[ch] = entry;
+      tp.dingbatMap = usedMap;
+      tp.dingbatFonts = referencedDingbatFonts(tp).map((ref) => {
+        const entry = customDingbatById(ref.id);
+        const data = (entry && entry.data) || ref.data;
+        const size = (entry && entry.size) || ref.size || 0;
+        return { id: ref.id, name: ref.name, fileName: ref.fileName || "", size,
+          ...(data && size <= CUSTOM_FONT_EMBED_LIMIT ? { data } : {}) };
+      });
     }
     if (textShapeOf(tp) === "archband") {
       tp.materialWidth = tp.archWidth;

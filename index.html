@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>CNC Dxf Firma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto&family=Open+Sans&family=Lato&family=Montserrat&family=Poppins&family=Oswald&family=Raleway&family=Inter&family=Manrope&family=Nunito&family=Rubik&family=Work+Sans&family=Barlow&family=Archivo&family=DM+Sans&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Righteous&family=Comfortaa&family=Quicksand&family=Playfair+Display&family=Merriweather&family=Lora&family=Bitter&family=Cinzel&family=DM+Serif+Display&family=Abril+Fatface&family=Dancing+Script&family=Great+Vibes&family=Allura&family=Pacifico&family=Lobster&family=Caveat&family=Amatic+SC&family=Patrick+Hand&family=Kalam&family=Courier+Prime&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
 <!--
   CNC Dxf — wersja firmowa (GitHub Pages + wspólna baza Supabase)
   ================================================================
@@ -238,6 +241,12 @@ figure.orig{margin:0}
 figure.orig img{max-height:16rem;width:100%;border-radius:var(--radius);border:1px solid var(--border);
   background:var(--canvas);object-fit:contain}
 figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overflow-wrap:break-word}
+.font-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;max-height:19rem;overflow-y:auto;padding:.15rem}
+@media(min-width:640px){.font-grid{grid-template-columns:repeat(3,1fr)}}
+.font-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);padding:.55rem .6rem;text-align:left;min-width:0}
+.font-btn .sample{display:block;font-size:1.25rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.font-btn .fname{display:block;margin-top:.25rem;font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.font-btn[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
 .hidden{display:none!important}
 </style>
 </head>
@@ -270,6 +279,7 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
   <footer class="page" id="page-footer"></footer>
 </main>
 <div id="modal-root"></div>
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1426,7 +1436,7 @@ function round2(n) {
 function physicalElementSize(kind, widthMm, heightMm) {
     if (!(widthMm && widthMm > 0) || !(heightMm && heightMm > 0))
         return null;
-    if (kind === "generator" || kind === "manual" || kind === "arch")
+    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text")
         return { width: widthMm, height: heightMm };
     return orientationForLength(Math.max(widthMm, heightMm)) === "normalna"
         ? { width: heightMm, height: widthMm }
@@ -1658,6 +1668,297 @@ function manualDxfFileName(name, width, height, radius) {
     const orientation = orientationForLength(Math.max(width, height));
     const r = radius && radius > 0 ? `-R${formatMm(radius)}` : "";
     return `${slugifyFileName(name)}-${formatMm(width)}x${formatMm(height)}${r}-${orientation === "normalna" ? "normalnie" : "poziom"}.dxf`;
+}
+/* ===== Pisanie / grawer tekstu =====
+ * Nowy typ projektu (2026-12-16, pomysł Krzysztofa): tekst na
+ * materiale o podanej wielkości i grubości, wybór fontu spośród
+ * kilkudziesięciu Google Fonts (wszystkie z polskimi znakami),
+ * wielkość liter, odstępy między literami i liniami oraz
+ * wyrównanie na materiale. Kontury liter liczymy z prawdziwych
+ * obrysów glifów (opentype.js + plik TTF fontu z repozytorium
+ * google/fonts), więc polskie znaki działają w rysunku, a DXF
+ * zawiera tylko kontury liter (prostokąt materiału jest tylko
+ * w podglądzie). Program .mpr: narzędzie TNO wpisywane jak
+ * dotąd, jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią
+ * materiału — litery piszemy w małej głębokości. Opisy w plikach
+ * DXF/.mpr zostają English ASCII; sam tekst jest geometrią,
+ * więc polskie litery nie trafiają do pliku jako znaki.
+ * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
+ * czyta się normalnie (bez obracania długich rzeczy). */
+const TEXT_FONTS = [
+    { name: "Roboto", file: "roboto/Roboto[wdth,wght].ttf" },
+    { name: "Open Sans", file: "opensans/OpenSans[wdth,wght].ttf" },
+    { name: "Lato", file: "lato/Lato-Regular.ttf" },
+    { name: "Montserrat", file: "montserrat/Montserrat[wght].ttf" },
+    { name: "Poppins", file: "poppins/Poppins-Regular.ttf" },
+    { name: "Oswald", file: "oswald/Oswald[wght].ttf" },
+    { name: "Raleway", file: "raleway/Raleway[wght].ttf" },
+    { name: "Inter", file: "inter/Inter[opsz,wght].ttf" },
+    { name: "Manrope", file: "manrope/Manrope[wght].ttf" },
+    { name: "Nunito", file: "nunito/Nunito[wght].ttf" },
+    { name: "Rubik", file: "rubik/Rubik[wght].ttf" },
+    { name: "Work Sans", file: "worksans/WorkSans[wght].ttf" },
+    { name: "Barlow", file: "barlow/Barlow-Regular.ttf" },
+    { name: "Archivo", file: "archivo/Archivo[wdth,wght].ttf" },
+    { name: "DM Sans", file: "dmsans/DMSans[opsz,wght].ttf" },
+    { name: "Bebas Neue", file: "bebasneue/BebasNeue-Regular.ttf" },
+    { name: "Anton", file: "anton/Anton-Regular.ttf" },
+    { name: "Archivo Black", file: "archivoblack/ArchivoBlack-Regular.ttf" },
+    { name: "Alfa Slab One", file: "alfaslabone/AlfaSlabOne-Regular.ttf" },
+    { name: "Righteous", file: "righteous/Righteous-Regular.ttf" },
+    { name: "Comfortaa", file: "comfortaa/Comfortaa[wght].ttf" },
+    { name: "Quicksand", file: "quicksand/Quicksand[wght].ttf" },
+    { name: "Playfair Display", file: "playfairdisplay/PlayfairDisplay[wght].ttf" },
+    { name: "Merriweather", file: "merriweather/Merriweather[opsz,wdth,wght].ttf" },
+    { name: "Lora", file: "lora/Lora[wght].ttf" },
+    { name: "Bitter", file: "bitter/Bitter[wght].ttf" },
+    { name: "Cinzel", file: "cinzel/Cinzel[wght].ttf" },
+    { name: "DM Serif Display", file: "dmserifdisplay/DMSerifDisplay-Regular.ttf" },
+    { name: "Abril Fatface", file: "abrilfatface/AbrilFatface-Regular.ttf" },
+    { name: "Dancing Script", file: "dancingscript/DancingScript[wght].ttf" },
+    { name: "Great Vibes", file: "greatvibes/GreatVibes-Regular.ttf" },
+    { name: "Allura", file: "allura/Allura-Regular.ttf" },
+    { name: "Pacifico", file: "pacifico/Pacifico-Regular.ttf" },
+    { name: "Lobster", file: "lobster/Lobster-Regular.ttf" },
+    { name: "Caveat", file: "caveat/Caveat[wght].ttf" },
+    { name: "Amatic SC", file: "amaticsc/AmaticSC-Regular.ttf" },
+    { name: "Patrick Hand", file: "patrickhand/PatrickHand-Regular.ttf" },
+    { name: "Kalam", file: "kalam/Kalam-Regular.ttf" },
+    { name: "Courier Prime", file: "courierprime/CourierPrime-Regular.ttf" },
+    { name: "IBM Plex Mono", file: "ibmplexmono/IBMPlexMono-Regular.ttf" },
+];
+const DEFAULT_TEXT_PARAMS = {
+    text: "Napis",
+    materialWidth: 600,
+    materialHeight: 200,
+    font: "Montserrat",
+    letterSize: 60,
+    letterSpacing: 2,
+    lineSpacing: 84,
+    margin: 20,
+    align: "center",
+    valign: "middle",
+};
+function textFontByName(name) {
+    return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
+}
+function parseTextParams(json) {
+    if (!json)
+        return null;
+    try {
+        const raw = JSON.parse(json);
+        if (!raw || typeof raw.text !== "string")
+            return null;
+        const num = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+        return {
+            text: raw.text,
+            materialWidth: num(raw.materialWidth, DEFAULT_TEXT_PARAMS.materialWidth),
+            materialHeight: num(raw.materialHeight, DEFAULT_TEXT_PARAMS.materialHeight),
+            font: textFontByName(raw.font).name,
+            letterSize: num(raw.letterSize, DEFAULT_TEXT_PARAMS.letterSize),
+            letterSpacing: num(raw.letterSpacing, DEFAULT_TEXT_PARAMS.letterSpacing),
+            lineSpacing: num(raw.lineSpacing, DEFAULT_TEXT_PARAMS.lineSpacing),
+            margin: num(raw.margin, DEFAULT_TEXT_PARAMS.margin),
+            align: ["left", "center", "right"].includes(raw.align) ? raw.align : "center",
+            valign: ["top", "middle", "bottom"].includes(raw.valign) ? raw.valign : "middle",
+        };
+    }
+    catch {
+        return null;
+    }
+}
+const textFontCache = new Map();
+const textFontLoading = new Map();
+async function loadTextFont(name) {
+    const entry = textFontByName(name);
+    if (textFontCache.has(entry.name))
+        return textFontCache.get(entry.name);
+    if (textFontLoading.has(entry.name))
+        return textFontLoading.get(entry.name);
+    if (!window.opentype)
+        throw new Error("Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.");
+    const url = "https://raw.githubusercontent.com/google/fonts/main/ofl/" +
+        encodeURIComponent(entry.file).replace(/%2F/g, "/");
+    const loading = (async () => {
+        let lastError = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok)
+                    throw new Error("HTTP " + res.status);
+                const font = window.opentype.parse(await res.arrayBuffer());
+                textFontCache.set(entry.name, font);
+                return font;
+            }
+            catch (e) {
+                lastError = e;
+                await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+            }
+        }
+        throw lastError ?? new Error("Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.");
+    })();
+    textFontLoading.set(entry.name, loading);
+    try {
+        return await loading;
+    }
+    catch {
+        throw new Error("Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.");
+    }
+    finally {
+        textFontLoading.delete(entry.name);
+    }
+}
+function flattenCubic(p0, p1, p2, p3, tol, out, depth) {
+    const flat = Math.max(pointSegmentDistance(p1, p0, p3), pointSegmentDistance(p2, p0, p3));
+    if (flat <= tol || depth >= 12) {
+        out.push(p3);
+        return;
+    }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const a = mid(p0, p1), b = mid(p1, p2), c = mid(p2, p3);
+    const d = mid(a, b), e = mid(b, c), f = mid(d, e);
+    flattenCubic(p0, a, d, f, tol, out, depth + 1);
+    flattenCubic(f, e, c, p3, tol, out, depth + 1);
+}
+function flattenQuad(p0, p1, p2, tol, out, depth) {
+    if (pointSegmentDistance(p1, p0, p2) <= tol || depth >= 12) {
+        out.push(p2);
+        return;
+    }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const a = mid(p0, p1), b = mid(p1, p2), f = mid(a, b);
+    flattenQuad(p0, a, f, tol, out, depth + 1);
+    flattenQuad(f, b, p2, tol, out, depth + 1);
+}
+/**
+ * Kontury liter w mm na materiale (0,0 = lewy dolny róg materiału).
+ * Wielkość liter = wysokość wielkiej litery (cap height fontu).
+ * Zwraca też rozmiar samego napisu i informację, czy mieści się
+ * na materiale z podanym marginesem.
+ */
+function generateTextEntities(font, p) {
+    if (!(p.materialWidth > 0) || !(p.materialHeight > 0))
+        return { error: "Pisanie: podaj szerokość i wysokość materiału większą od zera." };
+    if (!(p.letterSize > 0))
+        return { error: "Pisanie: podaj wielkość liter większą od zera." };
+    if (!(p.lineSpacing > 0))
+        return { error: "Pisanie: podaj odstęp między liniami większy od zera." };
+    if (!(p.margin >= 0))
+        return { error: "Pisanie: margines nie może być ujemny." };
+    const lines = String(p.text ?? "").replace(/\r\n?/g, "\n").split("\n");
+    if (!lines.some((line) => line.trim() !== ""))
+        return { error: "Pisanie: wpisz tekst do wygrawerowania." };
+    const upem = font.unitsPerEm || 1000;
+    const capHeight = (font.tables && font.tables.os2 && font.tables.os2.sCapHeight) || upem * 0.7;
+    const scale = p.letterSize / capHeight;
+    const fontSize = scale * upem;
+    const tol = Math.min(0.12, Math.max(0.02, p.letterSize * 0.0015));
+    const missing = new Set();
+    const rawEntities = [];
+    let pointCount = 0;
+    lines.forEach((line, lineIndex) => {
+        const chars = [...line];
+        // Szerokość linii z kerningiem i odstępami, żeby wyrównać ją
+        // jako całość (lewa / środek / prawa).
+        let lineWidth = 0;
+        chars.forEach((ch, i) => {
+            const glyph = font.charToGlyph(ch);
+            if (font.charToGlyphIndex(ch) === 0 && ch !== " ")
+                missing.add(ch);
+            lineWidth += glyph.advanceWidth * scale;
+            if (i + 1 < chars.length) {
+                lineWidth += font.getKerningValue(glyph, font.charToGlyph(chars[i + 1])) * scale;
+                lineWidth += p.letterSpacing;
+            }
+        });
+        let x = p.align === "left" ? 0 : p.align === "right" ? -lineWidth : -lineWidth / 2;
+        const baseline = -lineIndex * p.lineSpacing;
+        chars.forEach((ch, i) => {
+            const glyph = font.charToGlyph(ch);
+            if (ch !== " ") {
+                const path = glyph.getPath(x, 0, fontSize);
+                let sub = null;
+                let current = null;
+                const finishSub = () => {
+                    if (sub && sub.length >= 3) {
+                        const pts = simplifyPoints(sub, tol * 0.8, true);
+                        if (pts.length >= 3) {
+                            rawEntities.push({ type: "poly", pts, closed: true });
+                            pointCount += pts.length;
+                        }
+                    }
+                    sub = null;
+                };
+                for (const cmd of path.commands) {
+                    // opentype.js: Y rośnie w dół od linii bazowej;
+                    // rysunek maszyny: Y rośnie w górę.
+                    if (cmd.type === "M") {
+                        finishSub();
+                        current = [cmd.x, baseline - cmd.y];
+                        sub = [current];
+                    }
+                    else if (cmd.type === "L" && sub) {
+                        current = [cmd.x, baseline - cmd.y];
+                        sub.push(current);
+                    }
+                    else if (cmd.type === "C" && sub && current) {
+                        const end = [cmd.x, baseline - cmd.y];
+                        flattenCubic(current, [cmd.x1, baseline - cmd.y1],
+                            [cmd.x2, baseline - cmd.y2], end, tol, sub, 0);
+                        current = end;
+                    }
+                    else if (cmd.type === "Q" && sub && current) {
+                        const end = [cmd.x, baseline - cmd.y];
+                        flattenQuad(current, [cmd.x1, baseline - cmd.y1], end, tol, sub, 0);
+                        current = end;
+                    }
+                    else if (cmd.type === "Z") {
+                        finishSub();
+                        current = null;
+                    }
+                }
+                finishSub();
+            }
+            x += glyph.advanceWidth * scale;
+            if (i + 1 < chars.length) {
+                x += font.getKerningValue(glyph, font.charToGlyph(chars[i + 1])) * scale;
+                x += p.letterSpacing;
+            }
+        });
+    });
+    if (missing.size > 0)
+        return { error: "Pisanie: wybrany font nie ma znaków: " + [...missing].join(" ") + ". Wybierz inny font." };
+    if (rawEntities.length === 0)
+        return { error: "Pisanie: wpisz tekst do wygrawerowania." };
+    if (pointCount > 12000)
+        return { error: "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery." };
+    const bbox = entitiesBBox(rawEntities);
+    const textWidth = bbox.maxX - bbox.minX;
+    const textHeight = bbox.maxY - bbox.minY;
+    const availW = p.materialWidth - p.margin * 2;
+    const availH = p.materialHeight - p.margin * 2;
+    const fits = textWidth <= availW + 0.01 && textHeight <= availH + 0.01;
+    const dx = p.align === "left" ? p.margin - bbox.minX
+        : p.align === "right" ? p.materialWidth - p.margin - bbox.maxX
+            : p.materialWidth / 2 - (bbox.minX + bbox.maxX) / 2;
+    const dy = p.valign === "top" ? p.materialHeight - p.margin - bbox.maxY
+        : p.valign === "bottom" ? p.margin - bbox.minY
+            : p.materialHeight / 2 - (bbox.minY + bbox.maxY) / 2;
+    const entities = rawEntities.map((e) => ({
+        type: "poly",
+        closed: true,
+        pts: e.pts.map(([x, y]) => [Math.round((x + dx) * 1000) / 1000, Math.round((y + dy) * 1000) / 1000]),
+    }));
+    return { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
+}
+/** Prostokąt materiału — tylko do podglądu, nie do DXF/.mpr. */
+function materialRectEntities(width, height) {
+    return [
+        { type: "line", x1: 0, y1: 0, x2: width, y2: 0 },
+        { type: "line", x1: width, y1: 0, x2: width, y2: height },
+        { type: "line", x1: width, y1: height, x2: 0, y2: height },
+        { type: "line", x1: 0, y1: height, x2: 0, y2: 0 },
+    ];
 }
 function serializeDxfEntities(entities) {
     const out = [];
@@ -3073,7 +3374,7 @@ function dist(a, b) {
 function reverseSeg(s) {
     return { ...s, from: s.to, to: s.from, ccw: !s.ccw };
 }
-function entitiesToSegments(entities) {
+function entitiesToSegments(entities, maxSegments = MAX_SEGMENTS) {
     const segs = [];
     for (const e of entities) {
         if (e.type === "line") {
@@ -3157,7 +3458,7 @@ function entitiesToSegments(entities) {
         }
         // punkty pomijamy — nie są konturem do frezowania
     }
-    if (segs.length > MAX_SEGMENTS) {
+    if (segs.length > maxSegments) {
         return {
             error: "Ten rysunek ma za dużo drobnych odcinków (splajny albo elipsy). Eksport .mpr działa dla konturów z linii i łuków — taki plik wgraj do woodWOP jako DXF.",
         };
@@ -3167,6 +3468,49 @@ function entitiesToSegments(entities) {
 /** Łączy odcinki w zamknięte kontury; reszta wraca jako pominięta. */
 function chainLoops(segs) {
     const used = new Array(segs.length).fill(false);
+    // Indeks końcówek odcinków: przy konturach liter (tysiące
+    // odcinków) szukanie następnego odcinka po całej liście byłoby
+    // kwadratowe. Kandydatów bierzemy z komórek wokół końca łańcucha
+    // i wybieramy najniższy indeks, tak jak dawne skanowanie listy.
+    const cell = MATCH_TOL;
+    const endpointIndex = new Map();
+    const cellKey = (x, y) => Math.floor(x / cell) + ":" + Math.floor(y / cell);
+    segs.forEach((seg, i) => {
+        for (const pt of [seg.from, seg.to]) {
+            const key = cellKey(pt[0], pt[1]);
+            if (!endpointIndex.has(key))
+                endpointIndex.set(key, []);
+            endpointIndex.get(key).push(i);
+        }
+    });
+    const findNext = (end) => {
+        const cx = Math.floor(end[0] / cell), cy = Math.floor(end[1] / cell);
+        const candidates = new Set();
+        for (let ix = cx - 1; ix <= cx + 1; ix++)
+            for (let iy = cy - 1; iy <= cy + 1; iy++) {
+                const list = endpointIndex.get(ix + ":" + iy);
+                if (list)
+                    for (const i of list)
+                        candidates.add(i);
+            }
+        let best = -1, bestReversed = false;
+        for (const i of candidates) {
+            if (used[i] || (best >= 0 && i >= best))
+                continue;
+            const seg = segs[i];
+            if (!seg)
+                continue;
+            if (dist(seg.from, end) <= MATCH_TOL) {
+                best = i;
+                bestReversed = false;
+            }
+            else if (dist(seg.to, end) <= MATCH_TOL) {
+                best = i;
+                bestReversed = true;
+            }
+        }
+        return { found: best, reversed: bestReversed };
+    };
     const loops = [];
     let skipped = 0;
     for (let start = 0; start < segs.length; start++) {
@@ -3185,25 +3529,7 @@ function chainLoops(segs) {
                 closed = true;
                 break;
             }
-            let found = -1;
-            let reversed = false;
-            for (let i = 0; i < segs.length; i++) {
-                if (used[i])
-                    continue;
-                const s = segs[i];
-                if (!s)
-                    continue;
-                if (dist(s.from, end) <= MATCH_TOL) {
-                    found = i;
-                    reversed = false;
-                    break;
-                }
-                if (dist(s.to, end) <= MATCH_TOL) {
-                    found = i;
-                    reversed = true;
-                    break;
-                }
-            }
+            const { found, reversed } = findNext(end);
             if (found < 0)
                 break;
             const seg = segs[found];
@@ -3477,11 +3803,11 @@ function buildMpr(entities, options) {
         return { error: "Wpisz grubość materiału t większą od zera." };
     if (!Number.isInteger(toolNo) || toolNo <= 0)
         return { error: "Wpisz numer narzędzia TNO (każda maszyna ma inny)." };
-    const depths = mprPassDepths(thickness);
+    const depths = options.depths ?? mprPassDepths(thickness);
     const bbox = entitiesBBox(entities);
     if (!bbox)
         return { error: "Brak rysunku do eksportu .mpr." };
-    const segsOrError = entitiesToSegments(entities);
+    const segsOrError = entitiesToSegments(entities, options.maxSegments ?? MAX_SEGMENTS);
     if ("error" in segsOrError)
         return segsOrError;
     if (segsOrError.length === 0)
@@ -3493,9 +3819,11 @@ function buildMpr(entities, options) {
         };
     }
     const prepared = prepareLoops(loops);
-    const sizeX = bbox.maxX - bbox.minX;
-    const sizeY = bbox.maxY - bbox.minY;
-    const offset = [bbox.minX, bbox.minY];
+    // Pisanie: gabaryt programu to materiał, a kontury liter leżą
+    // w układzie materiału (offset 0,0), nie w swoim bboxie.
+    const sizeX = options.workpiece ? options.workpiece.sizeX : bbox.maxX - bbox.minX;
+    const sizeY = options.workpiece ? options.workpiece.sizeY : bbox.maxY - bbox.minY;
+    const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
     const header = [
         "[H",
         'VERSION="4.0 Alpha"',
@@ -5045,7 +5373,7 @@ const EN = {
     "Wgraj obraz": "Upload an image",
     "promień zaokrąglenia narożników ramy w generatorze; 0 = ostre narożniki": "frame corner rounding radius in the generator; 0 = sharp corners",
     "w nowym projekcie wgraj zdjęcie wzoru albo rysunek liniowy — osie, siatka i napisy pomijam, kontur zamykam i obrysowuję do wymiaru w mm": "upload a pattern photo or a line drawing in a new project — I skip axes, grid and labels, close the contour and trace it to your mm size",
-    "Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia albo zapisz wpis ręczny z wymiarami i uwagami.": "Add your first drawing: generate a leaf or an arch on its own from dimensions, upload a ready DXF file, upload a pattern image to convert, or save a manual entry with dimensions and notes.",
+    "Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia, napisz tekst do wygrawerowania w Pisaniu albo zapisz wpis ręczny z wymiarami i uwagami.": "Add your first drawing: generate a leaf or an arch on its own from dimensions, upload a ready DXF file, upload a pattern image to convert, write text to engrave in Writing, or save a manual entry with dimensions and notes.",
     "Nowy wzór? Dodaj obraz w nowym projekcie albo wyślij zdjęcie i wymiary w czacie — rysunek dopiszę tutaj jako kolejny projekt.": "New pattern? Add an image in a new project or send a photo and dimensions in the chat — I will add the drawing here as another project.",
     "Projekt zniknie z listy na stałe, razem z zapisanym plikiem DXF i obrazem. Tego nie da się cofnąć.": "The project will disappear from the list for good, together with the saved DXF file and image. This cannot be undone.",
     "Frame radius — zaokrąglenie narożników ramy": "Frame radius — rounded frame corners",
@@ -5354,7 +5682,7 @@ const MD = {
     "Wgraj obraz": "Încarcă o imagine",
     "promień zaokrąglenia narożników ramy w generatorze; 0 = ostre narożniki": "raza de rotunjire a colțurilor ramei în generator; 0 = colțuri ascuțite",
     "w nowym projekcie wgraj zdjęcie wzoru albo rysunek liniowy — osie, siatka i napisy pomijam, kontur zamykam i obrysowuję do wymiaru w mm": "încarcă o poză a modelului sau un desen liniar într-un proiect nou — omit axele, grila și inscripțiile, închid conturul și îl trasez la dimensiunea în mm",
-    "Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia albo zapisz wpis ręczny z wymiarami i uwagami.": "Adaugă primul desen: generează un canat sau un arc singur din dimensiuni, încarcă un fișier DXF gata, încarcă o imagine a modelului de convertit sau salvează o înregistrare manuală cu dimensiuni și note.",
+    "Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia, napisz tekst do wygrawerowania w Pisaniu albo zapisz wpis ręczny z wymiarami i uwagami.": "Adaugă primul desen: generează un canat sau un arc singur din dimensiuni, încarcă un fișier DXF gata, încarcă o imagine a modelului de convertit, scrie un text de gravat în Scriere sau salvează o înregistrare manuală cu dimensiuni și note.",
     "Nowy wzór? Dodaj obraz w nowym projekcie albo wyślij zdjęcie i wymiary w czacie — rysunek dopiszę tutaj jako kolejny projekt.": "Model nou? Adaugă o imagine într-un proiect nou sau trimite o poză și dimensiunile în chat — adaug desenul aici ca proiect nou.",
     "Projekt zniknie z listy na stałe, razem z zapisanym plikiem DXF i obrazem. Tego nie da się cofnąć.": "Proiectul va dispărea definitiv din listă, împreună cu fișierul DXF salvat și imaginea. Nu se poate anula.",
     "Frame radius — zaokrąglenie narożników ramy": "Frame radius — colțuri rotunjite ale ramei",
@@ -5478,6 +5806,9 @@ function makeT(lang) {
 function translateMessage(lang, message) {
     if (lang === "pl")
         return message;
+    const extra = lang === "en" ? EXTRA_EN : lang === "md" ? EXTRA_MD : null;
+    if (extra && extra[message])
+        return extra[message];
     const t = makeT(lang);
     const exact = t(message);
     if (exact !== message)
@@ -5600,6 +5931,62 @@ const EXTRA_EN = {
   "Uwagi w języku każdej osoby": "Notes in everyone's language",
   "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem":
     "a project note is translated automatically into Polish, English or Moldovan — the original stays below the translation",
+  "Pisanie": "Writing",
+  "Pisanie / grawer tekstu": "Writing / text engraving",
+  "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią": "text on material of the size and thickness you enter; choose from dozens of fonts and set letter size and spacing yourself; in the .mpr one ZA t-0.5 pass, 0.5 mm below the surface",
+  "litery {h} mm": "letters {h} mm",
+  "Materiał {w} × {h} mm": "Material {w} × {h} mm",
+  "font {font}": "font {font}",
+  "odstęp liter {n} mm": "letter spacing {n} mm",
+  "odstęp linii {n} mm": "line spacing {n} mm",
+  "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.": "Writing: in the .mpr one ZA t-0.5 pass, 0.5 mm below the material surface. The material rectangle is only in the preview — the DXF and .mpr contain only the letter contours.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.": "Enter the material thickness and the TNO tool number for the machine you will write on. Letters are milled in one ZA t-0.5 pass, 0.5 mm below the material surface.",
+  "Przejazd ZA (pisanie):": "ZA pass (writing):",
+  "(0,5 mm pod powierzchnią, jeden przejazd)": "(0.5 mm below the surface, one pass)",
+  "Materiał": "Material",
+  "Wczytuję font…": "Loading the font…",
+  "Podgląd napisu na materiale": "Preview of the text on the material",
+  "Napis": "Text",
+  "konturów liter: {n}": "letter contours: {n}",
+  "Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.": "The text does not fit on the material with this margin. Make the letters or spacing smaller, the material bigger, or the margin smaller.",
+  "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).": "The rectangle is the material — it is only in the preview. The DXF and .mpr contain only the letter contours, and in the .mpr one ZA t-0.5 pass (0.5 mm below the surface).",
+  "np. Napis na deskę": "e.g. Sign for a board",
+  "Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text to engrave on the material. Choose the material size, font, letter size and spacing — the preview shows the text on the material, and the .mpr program writes the letters in one t-0.5 pass.",
+  "Tekst (może być kilka linii)": "Text (can be several lines)",
+  "Tekst do wygrawerowania": "Text to engrave",
+  "np. Rodzina Kowalskich": "e.g. The Smith Family",
+  "Polskie znaki działają. Enter = nowa linia.": "Polish characters work. Enter = new line.",
+  "Szerokość materiału (mm)": "Material width (mm)",
+  "Wysokość materiału (mm)": "Material height (mm)",
+  "Wielkość liter (mm)": "Letter size (mm)",
+  "wysokość wielkiej litery": "capital letter height",
+  "Margines (mm)": "Margin (mm)",
+  "od krawędzi materiału": "from the material edge",
+  "Odstęp między literami (mm)": "Letter spacing (mm)",
+  "dodatkowy, 0 = normalny": "extra, 0 = normal",
+  "Odstęp między liniami (mm)": "Line spacing (mm)",
+  "od podstawy do podstawy": "baseline to baseline",
+  "Wyrównanie w poziomie": "Horizontal alignment",
+  "Do lewej": "Left",
+  "Na środku": "Centre",
+  "Do prawej": "Right",
+  "Pozycja w pionie": "Vertical position",
+  "U góry": "Top",
+  "Na dole": "Bottom",
+  "Font ({n} do wyboru)": "Font ({n} to choose from)",
+  "— kliknij, żeby zobaczyć napis w tym foncie": "— tap to see the text in this font",
+  "Wybór fontu": "Font choice",
+  "Font {font}": "Font {font}",
+  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.": "Material thickness for writing. Letters are milled in one ZA t-0.5 pass, 0.5 mm below the surface.",
+  "Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5.": "Writing: enter the material thickness t — the .mpr program writes the letters at depth t-0.5.",
+  "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.": "Could not download the font. Check the internet connection and try again.",
+  "Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.": "Could not load the font library. Check the internet connection and try again.",
+  "Pisanie: podaj szerokość i wysokość materiału większą od zera.": "Writing: enter a material width and height greater than zero.",
+  "Pisanie: podaj wielkość liter większą od zera.": "Writing: enter a letter size greater than zero.",
+  "Pisanie: podaj odstęp między liniami większy od zera.": "Writing: enter a line spacing greater than zero.",
+  "Pisanie: margines nie może być ujemny.": "Writing: the margin cannot be negative.",
+  "Pisanie: wpisz tekst do wygrawerowania.": "Writing: enter the text to engrave.",
+  "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Writing: the text has too much detail for an .mpr program. Shorten the text or make the letters smaller.",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -5698,6 +6085,62 @@ const EXTRA_MD = {
   "Uwagi w języku każdej osoby": "Note în limba fiecăruia",
   "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem":
     "nota proiectului se traduce automat în poloneză, engleză sau moldovenească — originalul rămâne sub traducere",
+  "Pisanie": "Scriere",
+  "Pisanie / grawer tekstu": "Scriere / gravare text",
+  "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią": "text pe materialul de mărimea și grosimea introduse; alegi dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr o singură trecere ZA t-0.5, adică 0,5 mm sub suprafață",
+  "litery {h} mm": "litere {h} mm",
+  "Materiał {w} × {h} mm": "Material {w} × {h} mm",
+  "font {font}": "font {font}",
+  "odstęp liter {n} mm": "spațiu între litere {n} mm",
+  "odstęp linii {n} mm": "spațiu între linii {n} mm",
+  "Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.": "Scriere: în .mpr o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului. Dreptunghiul materialului este doar în previzualizare — DXF și .mpr conțin doar contururile literelor.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Literele se frezează într-o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului.",
+  "Przejazd ZA (pisanie):": "Trecere ZA (scriere):",
+  "(0,5 mm pod powierzchnią, jeden przejazd)": "(0,5 mm sub suprafață, o singură trecere)",
+  "Materiał": "Material",
+  "Wczytuję font…": "Se încarcă fontul…",
+  "Podgląd napisu na materiale": "Previzualizarea textului pe material",
+  "Napis": "Text",
+  "konturów liter: {n}": "contururi de litere: {n}",
+  "Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.": "Textul nu încape pe material cu această margine. Micșorează literele sau spațiile, mărește materialul sau micșorează marginea.",
+  "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).": "Dreptunghiul este materialul — este doar în previzualizare. DXF și .mpr conțin doar contururile literelor, iar în .mpr o singură trecere ZA t-0.5 (0,5 mm sub suprafață).",
+  "np. Napis na deskę": "ex. Inscripție pe scândură",
+  "Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text de gravat pe material. Alege mărimea materialului, fontul, mărimea literelor și spațiile — previzualizarea arată textul pe material, iar programul .mpr scrie literele într-o singură trecere t-0.5.",
+  "Tekst (może być kilka linii)": "Text (poate fi pe mai multe linii)",
+  "Tekst do wygrawerowania": "Text de gravat",
+  "np. Rodzina Kowalskich": "ex. Familia Popescu",
+  "Polskie znaki działają. Enter = nowa linia.": "Caracterele poloneze funcționează. Enter = linie nouă.",
+  "Szerokość materiału (mm)": "Lățimea materialului (mm)",
+  "Wysokość materiału (mm)": "Înălțimea materialului (mm)",
+  "Wielkość liter (mm)": "Mărimea literelor (mm)",
+  "wysokość wielkiej litery": "înălțimea literei mari",
+  "Margines (mm)": "Margine (mm)",
+  "od krawędzi materiału": "de la marginea materialului",
+  "Odstęp między literami (mm)": "Spațiu între litere (mm)",
+  "dodatkowy, 0 = normalny": "suplimentar, 0 = normal",
+  "Odstęp między liniami (mm)": "Spațiu între linii (mm)",
+  "od podstawy do podstawy": "de la bază la bază",
+  "Wyrównanie w poziomie": "Aliniere orizontală",
+  "Do lewej": "La stânga",
+  "Na środku": "Centrat",
+  "Do prawej": "La dreapta",
+  "Pozycja w pionie": "Poziție verticală",
+  "U góry": "Sus",
+  "Na dole": "Jos",
+  "Font ({n} do wyboru)": "Font ({n} de ales)",
+  "— kliknij, żeby zobaczyć napis w tym foncie": "— atinge ca să vezi textul în acest font",
+  "Wybór fontu": "Alegerea fontului",
+  "Font {font}": "Font {font}",
+  "Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.": "Grosimea materialului pentru scriere. Literele se frezează într-o singură trecere ZA t-0.5, adică 0,5 mm sub suprafață.",
+  "Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5.": "Scriere: introdu grosimea materialului t — programul .mpr scrie literele la adâncimea t-0.5.",
+  "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.": "Nu s-a putut descărca fontul. Verifică internetul și încearcă din nou.",
+  "Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.": "Nu s-a putut încărca biblioteca de fonturi. Verifică internetul și încearcă din nou.",
+  "Pisanie: podaj szerokość i wysokość materiału większą od zera.": "Scriere: introdu o lățime și o înălțime a materialului mai mari decât zero.",
+  "Pisanie: podaj wielkość liter większą od zera.": "Scriere: introdu o mărime a literelor mai mare decât zero.",
+  "Pisanie: podaj odstęp między liniami większy od zera.": "Scriere: introdu un spațiu între linii mai mare decât zero.",
+  "Pisanie: margines nie może być ujemny.": "Scriere: marginea nu poate fi negativă.",
+  "Pisanie: wpisz tekst do wygrawerowania.": "Scriere: introdu textul de gravat.",
+  "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Scriere: textul are prea multe detalii pentru un program .mpr. Scurtează textul sau micșorează literele.",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -5708,6 +6151,7 @@ const KIND_LABEL = {
   manual: "Wpis ręczny",
   image: "Obraz do przerobienia",
   arch: "Tylko łuk",
+  text: "Pisanie",
 };
 const RULES = [
   ["Krótkie normalnie, długie w poziomie", "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej"],
@@ -5723,6 +6167,7 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
+  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -6383,6 +6828,27 @@ function manualGenerated(p) {
   return generateManualElement(size.width, size.height, p.radiusMm);
 }
 function projectBaseEntities(p) {
+  if (p.kind === "text") {
+    // Podgląd: prostokąt materiału + kontury liter z DXF.
+    const tp = parseTextParams(p.paramsJson);
+    const letters = p.dxfContent ? parseDxf(p.dxfContent) : [];
+    return tp ? [...materialRectEntities(tp.materialWidth, tp.materialHeight), ...letters] : letters;
+  }
+  if (p.kind === "text") {
+    const tp = parseTextParams(p.paramsJson);
+    if (tp) {
+      s += '<p class="small" style="margin:.6rem 0 0;white-space:pre-wrap;overflow-wrap:break-word"><strong>' +
+        esc(tp.text) + "</strong></p>" +
+        '<p class="small dim" style="margin:.3rem 0 0">' +
+        esc(t("Materiał {w} × {h} mm", { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + " · " +
+        esc(t("font {font}", { font: tp.font })) + " · " +
+        esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
+        esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
+        esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) + "</p>" +
+        '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
+    }
+  }
   if (p.kind === "generator") {
     const params = parseLeafParams(p.paramsJson);
     const generated = params ? generateLeaf(params) : null;
@@ -6418,11 +6884,15 @@ function dimsText(p) {
     const ap = parseArchOnlyParams(p.paramsJson);
     if (ap) parts.push(t("rama {f} mm", { f: formatMm(ap.frame) }));
   }
+  if (p.kind === "text") {
+    const tp = parseTextParams(p.paramsJson);
+    if (tp) parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
+  }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
   return parts.join(" · ") || t("bez wymiarów");
 }
 let previewSeq = 0;
-function previewSvg(entities, showDims, label, idAttr) {
+function previewSvg(entities, showDims, label, idAttr, forceNormal) {
   const bbox = entitiesBBox(entities);
   if (!bbox) return '<div class="preview-empty">' + esc(t("Brak rysunku do podglądu")) + "</div>";
   const w = Math.max(1, bbox.maxX - bbox.minX), h = Math.max(1, bbox.maxY - bbox.minY);
@@ -6450,7 +6920,7 @@ function previewSvg(entities, showDims, label, idAttr) {
     s += '<line x1="' + (vw - pad / 2) + '" y1="' + ty(bbox.maxY) + '" x2="' + (vw - pad / 2) + '" y2="' + ty(bbox.minY) + '" stroke="var(--amber)" stroke-width="1.4"/>';
     s += '<text x="' + (vw - pad / 2 + 8) + '" y="' + vh / 2 + '" text-anchor="middle" transform="rotate(90 ' +
       (vw - pad / 2 + 8) + " " + vh / 2 + ')">' + formatMm(h) + " mm</text>";
-    if (orientationForLength(Math.max(w, h)) === "normalna") {
+    if (forceNormal || orientationForLength(Math.max(w, h)) === "normalna") {
       s += '<text x="' + vw / 2 + '" y="26" text-anchor="middle" font-size="19" letter-spacing="2">' + esc(t("↑ GÓRA")) + "</text>";
     } else {
       s += '<text x="' + pad + '" y="26" font-size="19" letter-spacing="2">' + esc(t("← GÓRA")) + "</text>";
@@ -6541,6 +7011,7 @@ function filteredProjects() {
   return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
     Object.values(p.notesTranslations || {}).some((v) => v.toLowerCase().includes(q)) ||
+    (p.kind === "text" && (p.paramsJson || "").toLowerCase().includes(q)) ||
     dimsText(p).toLowerCase().includes(q));
 }
 function thicknessValue(p) {
@@ -6564,8 +7035,21 @@ function mprPreviewFor(eff, mismatch) {
   }
   const manual = manualGenerated(eff);
   const tv = thicknessValue(eff);
+  const tmm = tv.trim() ? parseNum(tv) : NaN;
+  if (eff.kind === "text") {
+    // Pisanie: jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią),
+    // gabaryt programu = materiał, kontury liter w jego układzie.
+    const tp = parseTextParams(eff.paramsJson);
+    return buildMpr(base, {
+      thickness: tmm,
+      toolNo: parseNum(state.mprTool),
+      depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
+      workpiece: tp ? { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] } : undefined,
+      maxSegments: 12000,
+    });
+  }
   return buildMpr(base, {
-    thickness: tv.trim() ? parseNum(tv) : NaN,
+    thickness: tmm,
     toolNo: parseNum(state.mprTool),
     startPoint: manual && !("error" in manual) ? manual.startPoint : undefined,
   });
@@ -7005,7 +7489,7 @@ function renderContent() {
   if (supabaseConfigured() && !state.companyCode) { root.innerHTML = ""; return; }
   if (state.projects.length === 0 && (!supabaseConfigured() || state.historyRemoteCount === 0)) {
     root.innerHTML = '<div class="empty-card card-shadow"><h2>' + esc(t("Brak projektów")) + "</h2><p>" +
-      esc(t("Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia albo zapisz wpis ręczny z wymiarami i uwagami.")) +
+      esc(t("Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia, napisz tekst do wygrawerowania w Pisaniu albo zapisz wpis ręczny z wymiarami i uwagami.")) +
       '</p><div class="actions" style="justify-content:center"><button type="button" class="btn btn-amber" data-action="new">' +
       esc(t("+ Nowy projekt")) + "</button></div></div>";
     bindActions(root, null);
@@ -7097,7 +7581,7 @@ function renderContent() {
   else if (state.projects.length === 0) {
     s += '<section class="detail-section"><div class="empty-card card-shadow" style="margin-top:0"><h2>' +
       esc(t("Brak projektów")) + "</h2><p>" +
-      esc(t("Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia albo zapisz wpis ręczny z wymiarami i uwagami.")) +
+      esc(t("Dodaj pierwszy rysunek: wygeneruj skrzydło albo sam łuk z wymiarów, wgraj gotowy plik DXF, wgraj obraz wzoru do przerobienia, napisz tekst do wygrawerowania w Pisaniu albo zapisz wpis ręczny z wymiarami i uwagami.")) +
       '</p><div class="actions" style="justify-content:center"><button type="button" class="btn btn-amber" data-action="new">' +
       esc(t("+ Nowy projekt")) + "</button></div></div></section>";
   }
@@ -7146,7 +7630,7 @@ function detailHtml(p) {
     '<span class="chip">' + esc(new Date(p.createdAt).toLocaleDateString(dateLocale(state.lang))) + "</span>" +
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
-    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview") + "</div>";
+    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text") + "</div>";
   if (p.deletedAt) {
     s += '<p class="form-warn" style="margin-top:.75rem">' +
       esc(t("Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.",
@@ -7241,7 +7725,9 @@ function mprBoxHtml(p, eff, mismatch) {
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
     "<h3>Program woodWOP (.mpr)</h3>" +
     '<p class="small dim" style="margin:.4rem 0 0">' +
-    esc(t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
+    esc(p.kind === "text"
+      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.")
+      : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
     '<label class="field"><span>' + esc(t("Grubość materiału t (mm)")) + "</span>" +
     '<input class="input" id="mpr-thickness" inputmode="decimal" value="' + esc(tv) + '" placeholder="' + esc(t("np. 44")) +
@@ -7257,7 +7743,11 @@ function mprBoxHtml(p, eff, mismatch) {
 }
 function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   let s = "";
-  if (tmm > 0) {
+  if (tmm > 0 && p.kind === "text") {
+    s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
+      ' <span class="mono"><strong>t-0.5 = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
+      esc(t("(0,5 mm pod powierzchnią, jeden przejazd)")) + "</p>";
+  } else if (tmm > 0) {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejścia ZA (t na 3):")) +
       ' <span class="mono"><strong>' +
       mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
@@ -7270,7 +7760,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   if (preview && "error" in preview) {
     s += '<p class="form-warn" style="margin-top:.75rem">' + esc(translateMessage(state.lang, preview.error)) + "</p>";
   } else if (preview) {
-    s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Element")) +
+    s += '<p class="small" style="margin:.75rem 0 0">' + esc(p.kind === "text" ? t("Materiał") : t("Element")) +
       ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
       esc(t("konturów:")) + " " + preview.contourCount + " · start/finish: " +
       '<span class="mono">' + preview.startPoints.map(([x, y]) => "(" + formatMm(x) + ", " + formatMm(y) + ")").join(" · ") + "</span></p>";
@@ -7492,6 +7982,9 @@ function openForm(editing) {
     thickness: editing ? numStr(editing.thicknessMm) : "",
     params: editing ? (parseLeafParams(editing.paramsJson) ?? Object.assign({}, DEFAULT_PARAMS)) : Object.assign({}, DEFAULT_PARAMS),
     archOnly: initialArchOnly(editing),
+    text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
+      Object.assign({}, DEFAULT_TEXT_PARAMS),
+    textResult: null, textLoading: false, textError: null,
     width: "", height: "", radius: editing ? numStr(editing.radiusMm) : "",
     targetX: "", targetY: "",
     dxfName: editing ? editing.dxfName : null, dxfContent: editing ? editing.dxfContent : null,
@@ -7515,6 +8008,7 @@ function openForm(editing) {
   }
   state.form = f;
   renderModal();
+  if (f.kind === "text") refreshTextPreview(f);
   if (editing && editing.kind === "image" && editing.imageDataUrl) {
     f.imageLoading = true; renderFormBody();
     fetch(editing.imageDataUrl).then((r) => r.blob())
@@ -7539,6 +8033,33 @@ function numInput(id, value, aria, placeholder) {
   return '<input class="input" id="' + id + '" inputmode="decimal" value="' + esc(value) +
     '" aria-label="' + esc(aria) + '"' + (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + ">";
 }
+/** Pisanie: kontury liter liczą się z fontu — wczytujemy go raz
+ *  i trzymamy w pamięci, więc podgląd odświeża się od razu. */
+function refreshTextPreview(f) {
+  if (!f || f.kind !== "text") return;
+  const entry = textFontByName(f.text.font);
+  const cached = textFontCache.get(entry.name);
+  if (cached) {
+    f.textLoading = false;
+    f.textError = null;
+    f.textResult = generateTextEntities(cached, f.text);
+    return;
+  }
+  f.textLoading = true;
+  f.textResult = null;
+  loadTextFont(entry.name).then((font) => {
+    if (state.form !== f) return;
+    f.textLoading = false;
+    f.textError = null;
+    f.textResult = generateTextEntities(font, f.text);
+    updateFormPreview();
+  }).catch((e) => {
+    if (state.form !== f) return;
+    f.textLoading = false;
+    f.textError = e && e.message ? e.message : "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.";
+    updateFormPreview();
+  });
+}
 function formPreviewHtml(f) {
   if (f.kind === "generator") {
     const g = generateLeaf(f.params);
@@ -7559,6 +8080,25 @@ function formPreviewHtml(f) {
       esc(t("Start i finish konturu: ({x}, {y}) — środek dolnego odcinka. ",
         { x: formatMm(g.startPoint[0]), y: formatMm(g.startPoint[1]) })) +
       esc(t("Tylko zamknięte kontury z linii i łuków, wymiary dokładnie jak podane — bez przeliczania na frez.")) + "</p>";
+  }
+  if (f.kind === "text") {
+    if (f.textLoading) return '<p class="small dim">' + esc(t("Wczytuję font…")) + "</p>";
+    if (f.textError) return '<p class="form-error">' + esc(t(f.textError)) + "</p>";
+    const g = f.textResult;
+    if (!g) return '<p class="small dim">' + esc(t("Wczytuję font…")) + "</p>";
+    if ("error" in g) return '<p class="form-error">' + esc(t(g.error)) + "</p>";
+    const entities = [...materialRectEntities(f.text.materialWidth, f.text.materialHeight), ...g.entities];
+    let s = previewSvg(entities, true, t("Podgląd napisu na materiale"), null, true) +
+      '<p class="small" style="margin:.5rem 0 0">' + esc(t("Napis")) +
+      ' <span class="mono"><strong>' + formatMm(g.textWidth) + " × " + formatMm(g.textHeight) + " mm</strong></span> · " +
+      esc(t("konturów liter: {n}", { n: g.contourCount })) + "</p>";
+    if (!g.fits) {
+      s += '<p class="form-warn" style="margin-top:.5rem">' +
+        esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";
+    }
+    s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
+      esc(t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).")) + "</p>";
+    return s;
   }
   if (f.kind === "manual") {
     const touched = f.width.trim() !== "" || f.height.trim() !== "" || f.radius.trim() !== "";
@@ -7675,6 +8215,7 @@ function formBodyHtml(f) {
   let s = "";
   if (!f.editing) {
     const kinds = [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
+      ["text", t("Pisanie")],
       ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
     s += '<div class="kind-group" role="group" aria-label="' + esc(t("Rodzaj projektu")) + '">' +
       kinds.map(([kind, label]) => '<button type="button" data-kind="' + kind + '" aria-pressed="' + (f.kind === kind) +
@@ -7683,7 +8224,8 @@ function formBodyHtml(f) {
   s += '<div class="form-grid">' +
     fieldHtml(t("Nazwa projektu"),
       '<input class="input" id="f-name" value="' + esc(f.name) + '" aria-label="' + esc(t("Nazwa projektu")) +
-      '" placeholder="' + esc(f.kind === "arch" ? t("np. Sam łuk ramy 900 R450") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
+      '" placeholder="' + esc(f.kind === "arch" ? t("np. Sam łuk ramy 900 R450")
+        : f.kind === "text" ? t("np. Napis na deskę") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
   if (f.kind === "generator") {
     s += '<div class="grid4">' +
       paramFieldHtml(f, t("Wysokość (mm)"), "height") +
@@ -7771,6 +8313,48 @@ function formBodyHtml(f) {
         '<div id="f-preview" style="margin-top:.75rem">' + formPreviewHtml(f) + "</div></section>";
     }
   }
+  if (f.kind === "text") {
+    const tp = f.text;
+    const sample = (tp.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+    const textField = (label, key, hint) => fieldHtml(label,
+      '<input class="input" data-text="' + key + '" inputmode="decimal" value="' +
+      esc(String(tp[key])) + '" aria-label="' + esc(label) + '">', hint);
+    s += '<section class="sub-box" aria-label="' + esc(t("Pisanie")) + '">' +
+      '<p class="small dim" style="margin:0">' +
+      esc(t("Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.")) + "</p>" +
+      '<div style="margin-top:.75rem">' + fieldHtml(t("Tekst (może być kilka linii)"),
+        '<textarea class="input" id="f-text-content" rows="3" aria-label="' + esc(t("Tekst do wygrawerowania")) +
+        '" placeholder="' + esc(t("np. Rodzina Kowalskich")) + '">' + esc(tp.text) + "</textarea>",
+        t("Polskie znaki działają. Enter = nowa linia.")) + "</div>" +
+      '<div class="grid4" style="margin-top:.75rem">' +
+      textField(t("Szerokość materiału (mm)"), "materialWidth") +
+      textField(t("Wysokość materiału (mm)"), "materialHeight") +
+      textField(t("Wielkość liter (mm)"), "letterSize", t("wysokość wielkiej litery")) +
+      textField(t("Margines (mm)"), "margin", t("od krawędzi materiału")) +
+      textField(t("Odstęp między literami (mm)"), "letterSpacing", t("dodatkowy, 0 = normalny")) +
+      textField(t("Odstęp między liniami (mm)"), "lineSpacing", t("od podstawy do podstawy")) +
+      fieldHtml(t("Wyrównanie w poziomie"),
+        '<select class="input" id="f-text-align" aria-label="' + esc(t("Wyrównanie w poziomie")) + '">' +
+        '<option value="left"' + (tp.align === "left" ? " selected" : "") + ">" + esc(t("Do lewej")) + "</option>" +
+        '<option value="center"' + (tp.align === "center" ? " selected" : "") + ">" + esc(t("Na środku")) + "</option>" +
+        '<option value="right"' + (tp.align === "right" ? " selected" : "") + ">" + esc(t("Do prawej")) + "</option></select>") +
+      fieldHtml(t("Pozycja w pionie"),
+        '<select class="input" id="f-text-valign" aria-label="' + esc(t("Pozycja w pionie")) + '">' +
+        '<option value="top"' + (tp.valign === "top" ? " selected" : "") + ">" + esc(t("U góry")) + "</option>" +
+        '<option value="middle"' + (tp.valign === "middle" ? " selected" : "") + ">" + esc(t("Na środku")) + "</option>" +
+        '<option value="bottom"' + (tp.valign === "bottom" ? " selected" : "") + ">" + esc(t("Na dole")) + "</option></select>") +
+      "</div>" +
+      '<p class="small" style="margin:.9rem 0 .4rem"><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length })) +
+      "</strong> <span class=\"dim\">" + esc(t("— kliknij, żeby zobaczyć napis w tym foncie")) + "</span></p>" +
+      '<div class="font-grid" role="group" aria-label="' + esc(t("Wybór fontu")) + '">' +
+      TEXT_FONTS.map((font) =>
+        '<button type="button" class="font-btn" data-font="' + esc(font.name) +
+        '" aria-pressed="' + (tp.font === font.name) + '" aria-label="' + esc(t("Font {font}", { font: font.name })) + '">' +
+        '<span class="sample" style="font-family:\'' + esc(font.name) + '\',sans-serif">' + esc(sample) + "</span>" +
+        '<span class="fname">' + esc(font.name) + "</span></button>").join("") +
+      "</div></section>" +
+      '<div id="f-preview">' + formPreviewHtml(f) + "</div>";
+  }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +
       fieldHtml(t("Szerokość (mm)"), numInput("f-width", f.width, t("Szerokość w milimetrach"))) +
@@ -7782,7 +8366,9 @@ function formBodyHtml(f) {
   }
   s += fieldHtml(t("Grubość materiału t (mm)"),
       numInput("f-thickness", f.thickness, t("Grubość materiału t w milimetrach"), t("np. 44")),
-      t("Zapisuje się przy projekcie i trafia do programu .mpr. Przejścia liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) +
+      f.kind === "text"
+        ? t("Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.")
+        : t("Zapisuje się przy projekcie i trafia do programu .mpr. Przejścia liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) +
     fieldHtml(t("Uwagi"),
       '<textarea class="input" id="f-notes" rows="3" aria-label="' + esc(t("Uwagi")) + '" placeholder="' +
       esc(t("np. rama 100/220, materiał…")) + '">' + esc(f.notes) + "</textarea>",
@@ -7864,7 +8450,13 @@ function updateFormPreviewKeepInputs(f) {
 }
 function bindForm(f) {
   document.querySelectorAll("[data-kind]").forEach((b) => {
-    b.onclick = () => { f.kind = b.dataset.kind; f.error = null; renderFormBody(); };
+    b.onclick = () => {
+      f.kind = b.dataset.kind;
+      f.error = null;
+      if (f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
+      renderFormBody();
+      if (f.kind === "text") refreshTextPreview(f);
+    };
   });
   const name = $("#f-name");
   if (name) name.oninput = () => { f.name = name.value; };
@@ -7916,6 +8508,41 @@ function bindForm(f) {
         const hInput = document.querySelector('[data-arch="height"]');
         if (hInput) hInput.value = String(f.archOnly.height);
       }
+      updateFormPreview();
+    };
+  });
+  const textContent = $("#f-text-content");
+  if (textContent) textContent.oninput = () => {
+    f.text.text = textContent.value;
+    const sample = (textContent.value.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+    document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  document.querySelectorAll("[data-text]").forEach((input) => {
+    input.oninput = () => {
+      const n = parseNum(input.value);
+      f.text[input.dataset.text] = Number.isFinite(n) ? n : 0;
+      refreshTextPreview(f);
+      updateFormPreview();
+    };
+  });
+  const textAlign = $("#f-text-align"), textValign = $("#f-text-valign");
+  if (textAlign) textAlign.onchange = () => {
+    f.text.align = textAlign.value;
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  if (textValign) textValign.onchange = () => {
+    f.text.valign = textValign.value;
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  document.querySelectorAll("[data-font]").forEach((btn) => {
+    btn.onclick = () => {
+      f.text.font = btn.dataset.font;
+      renderFormBody();
+      refreshTextPreview(f);
       updateFormPreview();
     };
   });
@@ -8097,6 +8724,29 @@ async function saveForm() {
         (p.frameRadius > 0 ? "-FR" + formatMm(p.frameRadius) : "") + "-" +
         (g.orientation === "normalna" ? "normalnie" : "poziom") + ".dxf",
       dxfContent: g.dxf, paramsJson: JSON.stringify(p), imageName: null, imageDataUrl: null };
+  } else if (f.kind === "text") {
+    if (thicknessMm === null)
+      return fail(t("Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5."));
+    f.saving = true; renderFormBody();
+    let g;
+    try {
+      const font = await loadTextFont(f.text.font);
+      g = generateTextEntities(font, f.text);
+    } catch (e) {
+      f.saving = false;
+      return fail(t(e && e.message ? e.message : "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie."));
+    }
+    f.saving = false;
+    if ("error" in g) return fail(t(g.error));
+    if (!g.fits)
+      return fail(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines."));
+    const tp = Object.assign({}, f.text);
+    payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
+      radiusMm: null, notes: f.notes, thicknessMm,
+      dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
+        formatMm(tp.materialHeight) + "-text.dxf",
+      dxfContent: writeDxf(g.entities), paramsJson: JSON.stringify(tp),
+      imageName: null, imageDataUrl: null };
   } else if (f.kind === "upload") {
     if (!f.dxfContent) return fail(t("Wybierz plik DXF albo zmień rodzaj projektu."));
     const repair = repairDxf(f.dxfContent);

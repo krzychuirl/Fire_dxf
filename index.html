@@ -1691,6 +1691,13 @@ function manualDxfFileName(name, width, height, radius) {
  * kontury liter i obrys materiału. Opisy w plikach
  * DXF/.mpr zostają English ASCII; sam tekst jest geometrią,
  * więc polskie litery nie trafiają do pliku jako znaki.
+ * Kształt materiału (2026-12-17): prostokąt (sama deska, jak
+ * dotąd), owal/elipsa, koło, łuk u góry albo zaokrąglone rogi.
+ * Dla kształtów innych niż prostokąt obrys kształtu trafia do
+ * DXF, a w .mpr kontur kształtu tnie się na końcu programu na
+ * 3 przejścia (2*t/3, t/3, -3), po literach/kieszeniowaniu.
+ * Kieszeniowanie reliefu idzie tylko wewnątrz kształtu, z ramką
+ * z marginesu wzdłuż obrysu kształtu.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
  * czyta się normalnie (bez obracania długich rzeczy). */
 const TEXT_FONTS = [
@@ -1750,6 +1757,8 @@ const DEFAULT_TEXT_PARAMS = {
     reliefDepth: 3,
     toolDiameter: 6,
     stepover: 3,
+    shape: "rect",
+    cornerRadius: 40,
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1777,11 +1786,177 @@ function parseTextParams(json) {
             reliefDepth: num(raw.reliefDepth, DEFAULT_TEXT_PARAMS.reliefDepth),
             toolDiameter: num(raw.toolDiameter, DEFAULT_TEXT_PARAMS.toolDiameter),
             stepover: num(raw.stepover, DEFAULT_TEXT_PARAMS.stepover),
+            shape: TEXT_SHAPES.includes(raw.shape) ? raw.shape : "rect",
+            cornerRadius: num(raw.cornerRadius, DEFAULT_TEXT_PARAMS.cornerRadius),
         };
     }
     catch {
         return null;
     }
+}
+const TEXT_SHAPES = ["rect", "oval", "circle", "arch", "rounded"];
+const TEXT_SHAPE_LABEL = {
+    rect: "Prostokąt",
+    oval: "Owal (elipsa)",
+    circle: "Koło",
+    arch: "Łuk u góry",
+    rounded: "Zaokrąglone rogi",
+};
+function textShapeOf(p) {
+    return p && TEXT_SHAPES.includes(p.shape) ? p.shape : "rect";
+}
+/**
+ * Obrys kształtu materiału jako zamknięta polilinia CCW w układzie
+ * materiału (0,0 = lewy dolny róg gabarytu szerokość x wysokość).
+ * Łuki i elipsa są próbkowane tak, żeby cięciwa odchylała się od
+ * prawdziwej krzywej o mniej niż ok. 0,1 mm. Koło: średnica to
+ * mniejszy wymiar materiału, środek na środku materiału. Łuk u
+ * góry: proste boki i łuk o wzniesieniu min(szerokość/2, wysokość)
+ * (półkole albo łuk segmentowy). Wszystkie kształty są wypukłe.
+ */
+function shapeOutlinePoints(p) {
+    const w = p.materialWidth, h = p.materialHeight;
+    const shape = textShapeOf(p);
+    const round3 = (pts) => {
+        const out = [];
+        for (const [x, y] of pts) {
+            const pt = [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
+            const last = out[out.length - 1];
+            if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.001)
+                out.push(pt);
+        }
+        if (out.length > 1 &&
+            Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 0.001)
+            out.pop();
+        return out;
+    };
+    if (shape === "oval" || shape === "circle") {
+        const a = shape === "circle" ? Math.min(w, h) / 2 : w / 2;
+        const b = shape === "circle" ? Math.min(w, h) / 2 : h / 2;
+        let n = Math.max(64, Math.min(240, Math.ceil((2 * Math.PI * Math.max(a, b)) / 8)));
+        if (n % 2)
+            n++; // parzyste: punkty dokładnie na dole, górze i bokach
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+            const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+            pts.push([w / 2 + a * Math.cos(ang), h / 2 + b * Math.sin(ang)]);
+        }
+        return round3(pts);
+    }
+    if (shape === "arch") {
+        const rise = Math.min(w / 2, h);
+        const sideH = h - rise;
+        const r = ((w / 2) * (w / 2) + rise * rise) / (2 * rise);
+        const cy = h - r;
+        const aRight = Math.atan2(sideH - cy, w / 2);
+        const aLeft = Math.PI - aRight;
+        const n = Math.max(24, Math.min(160, Math.ceil((r * (aLeft - aRight)) / 8)));
+        const pts = [[0, 0], [w, 0]];
+        if (sideH > 0.001)
+            pts.push([w, sideH]);
+        for (let i = 1; i < n; i++) {
+            const ang = aRight + ((aLeft - aRight) * i) / n;
+            pts.push([w / 2 + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+        }
+        pts.push([0, sideH]);
+        return round3(pts);
+    }
+    if (shape === "rounded") {
+        const r = Math.max(0, Math.min(p.cornerRadius || 0, w / 2, h / 2));
+        if (r <= 0.001)
+            return [[0, 0], [w, 0], [w, h], [0, h]];
+        const n = Math.max(6, Math.min(32, Math.ceil((Math.PI * r) / 16)));
+        const pts = [];
+        const corners = [
+            [w - r, r, -Math.PI / 2], [w - r, h - r, 0],
+            [r, h - r, Math.PI / 2], [r, r, Math.PI],
+        ];
+        for (const [cx, cy, a0] of corners) {
+            for (let i = 0; i <= n; i++) {
+                const ang = a0 + ((Math.PI / 2) * i) / n;
+                pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+            }
+        }
+        return round3(pts);
+    }
+    return [[0, 0], [w, 0], [w, h], [0, h]];
+}
+/** Obrys kształtu materiału jako encja — podgląd, DXF, .mpr. */
+function shapeOutlineEntity(p) {
+    return { type: "poly", closed: true, pts: shapeOutlinePoints(p) };
+}
+/**
+ * Wypukły wielokąt CCW odsunięty do środka o d mm (ramka z
+ * marginesu wzdłuż obrysu kształtu). Zwraca null, gdy odsunięcie
+ * jest za duże i wielokąt znika.
+ */
+function insetConvexPolygon(pts, d) {
+    if (!(d > 0))
+        return pts;
+    // Wielokąt odsunięty do środka to część wspólna półpłaszczyzn
+    // krawędzi przesuniętych o d — przycinamy obrys każdą z nich
+    // (Sutherland-Hodgman). Działa też przy ostrych narożnikach
+    // łuku, gdzie przecięcie sąsiednich prostych wypada na zewnątrz.
+    let poly = pts;
+    for (let i = 0; i < pts.length && poly.length > 0; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-9)
+            continue;
+        // Normalna do wnętrza (wielokąt CCW: wnętrze po lewej).
+        const nx = -dy / len, ny = dx / len;
+        const c = nx * a[0] + ny * a[1] + d;
+        const clipped = [];
+        for (let j = 0; j < poly.length; j++) {
+            const cur = poly[j], prev = poly[(j + poly.length - 1) % poly.length];
+            const curIn = nx * cur[0] + ny * cur[1] >= c - 1e-9;
+            const prevIn = nx * prev[0] + ny * prev[1] >= c - 1e-9;
+            if (curIn !== prevIn) {
+                const t = (c - (nx * prev[0] + ny * prev[1])) /
+                    (nx * (cur[0] - prev[0]) + ny * (cur[1] - prev[1]));
+                clipped.push([prev[0] + (cur[0] - prev[0]) * t,
+                    prev[1] + (cur[1] - prev[1]) * t]);
+            }
+            if (curIn)
+                clipped.push(cur);
+        }
+        poly = clipped;
+    }
+    if (poly.length < 3 || signedArea(poly) <= 0)
+        return null;
+    return poly;
+}
+/** Punkt w wypukłym wielokącie CCW (tol = zapas na zewnątrz, mm). */
+function pointInConvexPolygon(pt, poly, tol) {
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-9)
+            continue;
+        if ((dx * (pt[1] - a[1]) - dy * (pt[0] - a[0])) / len < -(tol || 0))
+            return false;
+    }
+    return true;
+}
+/**
+ * Przedział wielokąta na prostej axis=value (axis "y": prosta
+ * pozioma, przedział w x; axis "x": pionowa, przedział w y).
+ * Kształty są wypukłe, więc przedział jest jeden albo żaden.
+ */
+function polygonScanRange(poly, axis, value) {
+    const fi = axis === "y" ? 1 : 0, oi = 1 - fi;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        if ((a[fi] <= value && b[fi] > value) || (b[fi] <= value && a[fi] > value)) {
+            const v = a[oi] + ((value - a[fi]) / (b[fi] - a[fi])) * (b[oi] - a[oi]);
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+        }
+    }
+    return hi >= lo ? [lo, hi] : null;
 }
 const textFontCache = new Map();
 const textFontLoading = new Map();
@@ -1861,6 +2036,8 @@ function generateTextEntities(font, p) {
         return { error: "Pisanie: podaj odstęp między liniami większy od zera." };
     if (!(p.margin >= 0))
         return { error: "Pisanie: margines nie może być ujemny." };
+    if (textShapeOf(p) === "rounded" && !(p.cornerRadius > 0))
+        return { error: "Pisanie: podaj promień rogów większy od zera." };
     if (p.raised) {
         if (!(p.reliefDepth > 0))
             return { error: "Pisanie: głębokość reliefu musi być większa od zera." };
@@ -1959,9 +2136,6 @@ function generateTextEntities(font, p) {
     const bbox = entitiesBBox(rawEntities);
     const textWidth = bbox.maxX - bbox.minX;
     const textHeight = bbox.maxY - bbox.minY;
-    const availW = p.materialWidth - p.margin * 2;
-    const availH = p.materialHeight - p.margin * 2;
-    const fits = textWidth <= availW + 0.01 && textHeight <= availH + 0.01;
     const dx = p.align === "left" ? p.margin - bbox.minX
         : p.align === "right" ? p.materialWidth - p.margin - bbox.maxX
             : p.materialWidth / 2 - (bbox.minX + bbox.maxX) / 2;
@@ -1973,6 +2147,14 @@ function generateTextEntities(font, p) {
         closed: true,
         pts: e.pts.map(([x, y]) => [Math.round((x + dx) * 1000) / 1000, Math.round((y + dy) * 1000) / 1000]),
     }));
+    // Tekst mieści się, gdy cały jego gabaryt leży w kształcie
+    // materiału odsuniętym do środka o margines (kształt wypukły,
+    // więc wystarczą cztery rogi gabarytu).
+    const insetShape = insetConvexPolygon(shapeOutlinePoints(p), p.margin);
+    const fits = Boolean(insetShape) &&
+        [[bbox.minX + dx, bbox.minY + dy], [bbox.maxX + dx, bbox.minY + dy],
+         [bbox.maxX + dx, bbox.maxY + dy], [bbox.minX + dx, bbox.maxY + dy]]
+            .every((pt) => pointInConvexPolygon(pt, insetShape, 0.01));
     const result = { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
     if (p.raised) {
         const pocket = raisedPocketPaths(entities, p);
@@ -1982,28 +2164,23 @@ function generateTextEntities(font, p) {
     }
     return result;
 }
-/** Prostokąt materiału — tylko do podglądu, nie do DXF/.mpr. */
-function materialRectEntities(width, height) {
-    return [
-        { type: "line", x1: 0, y1: 0, x2: width, y2: 0 },
-        { type: "line", x1: width, y1: 0, x2: width, y2: height },
-        { type: "line", x1: width, y1: height, x2: 0, y2: height },
-        { type: "line", x1: 0, y1: height, x2: 0, y2: 0 },
-    ];
-}
-
-/** Obrys materiału jako zamknięta polilinia — do DXF wypukłych liter. */
-function materialOutlineEntity(width, height) {
-    return { type: "poly", closed: true, pts: [[0, 0], [width, 0], [width, height], [0, height]] };
-}
+/** Czy encja to obrys kształtu materiału zapisany w DXF projektu. */
 function isMaterialOutline(e, p) {
-    if (!e || e.type !== "poly" || !e.closed || e.pts.length !== 4)
+    if (!e || e.type !== "poly" || !e.closed)
+        return false;
+    const outline = shapeOutlinePoints(p);
+    if (e.pts.length === outline.length &&
+        e.pts.every((pt, i) => Math.abs(pt[0] - outline[i][0]) < 0.01 &&
+            Math.abs(pt[1] - outline[i][1]) < 0.01))
+        return true;
+    // Starsze projekty wypukłych liter: prostokątny obrys materiału.
+    if (e.pts.length !== 4)
         return false;
     const bb = entitiesBBox([e]);
     return Boolean(bb) && Math.abs(bb.minX) < 0.01 && Math.abs(bb.minY) < 0.01 &&
         Math.abs(bb.maxX - p.materialWidth) < 0.01 && Math.abs(bb.maxY - p.materialHeight) < 0.01;
 }
-/** Same kontury liter (bez obrysu materiału z DXF wypukłych liter). */
+/** Same kontury liter (bez obrysu kształtu materiału z DXF). */
 function letterEntitiesOnly(entities, p) {
     return entities.filter((e) => !isMaterialOutline(e, p));
 }
@@ -2033,8 +2210,17 @@ function raisedPocketPaths(letterEntities, p) {
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
     const R = p.toolDiameter / 2;
     const clearance = R + 0.05;
-    const xmin = p.margin + R, xmax = p.materialWidth - p.margin - R;
-    const ymin = p.margin + R, ymax = p.materialHeight - p.margin - R;
+    // Środek freza zostaje wewnątrz kształtu odsuniętego o
+    // margines + promień freza, więc ramka z marginesu idzie
+    // wzdłuż obrysu kształtu (owal, koło, łuk, zaokrąglone rogi),
+    // a nie prostokąta. Odsunięcie o 0,01 mm mniej, żeby rzędy na
+    // samej granicy ramki nie znikały przez zaokrąglenia.
+    const framePoly = insetConvexPolygon(shapeOutlinePoints(p), p.margin + R - 0.01);
+    if (!framePoly)
+        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał." };
+    const frameBBox = entitiesBBox([{ type: "poly", pts: framePoly, closed: true }]);
+    const xmin = frameBBox.minX, xmax = frameBBox.maxX;
+    const ymin = frameBBox.minY, ymax = frameBBox.maxY;
     if (!(xmax > xmin) || !(ymax > ymin))
         return { error: "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał." };
     const rowCount = Math.max(1, Math.ceil((ymax - ymin) / p.stepover));
@@ -2186,6 +2372,16 @@ function raisedPocketPaths(letterEntities, p) {
     // Wolne przedziały środka freza na prostej axis=value w [lo, hi]:
     // poza literami poszerzonymi o clearance.
     const allowedIntervals = (axis, value, lo, hi) => {
+        const scanValue = axis === "y"
+            ? Math.min(Math.max(value, ymin + 0.001), ymax - 0.001)
+            : Math.min(Math.max(value, xmin + 0.001), xmax - 0.001);
+        const shapeRange = polygonScanRange(framePoly, axis, scanValue);
+        if (!shapeRange)
+            return [];
+        lo = Math.max(lo, shapeRange[0]);
+        hi = Math.min(hi, shapeRange[1]);
+        if (!(hi > lo))
+            return [];
         const fi = axis === "y" ? 1 : 0;
         const forbidden = letterIntervals(axis, value)
             .map(([a, b]) => [a - clearance, b + clearance]);
@@ -2228,8 +2424,7 @@ function raisedPocketPaths(letterEntities, p) {
             }
     });
     const pointSafe = (pt) => {
-        if (pt[0] < xmin - 0.001 || pt[0] > xmax + 0.001 ||
-            pt[1] < ymin - 0.001 || pt[1] > ymax + 0.001)
+        if (!pointInConvexPolygon(pt, framePoly, 0.02))
             return false;
         let outer = 0, hole = 0;
         for (const c of contours) {
@@ -2303,13 +2498,35 @@ function raisedPocketPaths(letterEntities, p) {
         active = nextActive;
     }
     finished.push(...active);
-    // Wykończenie lewej i prawej krawędzi ramki (rzędy wykańczają
-    // górę i dół), tylko odcinki omijające litery o promień freza.
-    for (const x of [xmin, xmax]) {
-        for (const [y1, y2] of allowedIntervals("x", x, ymin, ymax)) {
-            if (y2 - y1 >= 1)
-                finished.push([[x, y1], [x, y2]]);
+    // Wykończenie krawędzi ramki, tylko odcinki omijające litery o
+    // promień freza. Prostokąt: lewa i prawa krawędź (rzędy
+    // wykańczają górę i dół). Inne kształty: cały obrys ramki
+    // wzdłuż kształtu, pocięty tam, gdzie litery podchodzą do ramki.
+    if (textShapeOf(p) === "rect") {
+        for (const x of [xmin, xmax]) {
+            for (const [y1, y2] of allowedIntervals("x", x, ymin, ymax)) {
+                if (y2 - y1 >= 1)
+                    finished.push([[x, y1], [x, y2]]);
+            }
         }
+    }
+    else {
+        let run = null;
+        for (let i = 0; i < framePoly.length; i++) {
+            const a = framePoly[i], b = framePoly[(i + 1) % framePoly.length];
+            if (segmentSafe(a, b)) {
+                if (!run)
+                    run = [a];
+                run.push(b);
+            }
+            else if (run) {
+                if (run.length >= 2)
+                    finished.push(run);
+                run = null;
+            }
+        }
+        if (run && run.length >= 2)
+            finished.push(run);
     }
     const paths = finished
         .map((path) => path.filter((pt, i) => i === 0 ||
@@ -4215,6 +4432,20 @@ function buildMpr(entities, options) {
     const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
     const pocketBlocks = pocketPaths.map((pts, i) =>
         pocketPathBlock(prepared.length + i + 1, pts, offset));
+    // Pisanie: kontur kształtu materiału (owal, koło, łuk,
+    // zaokrąglone rogi) tnie się na końcu programu, po literach i
+    // kieszeniowaniu, na 3 przejścia jak inne kontury do wycięcia.
+    const shapeContour = options.shapeContour && options.shapeContour.pts.length >= 3
+        ? options.shapeContour : null;
+    let shapeBlock = null;
+    if (shapeContour) {
+        const pts = shapeContour.pts;
+        const segs = pts.map((pt, i) => ({
+            kind: "line", from: pt, to: pts[(i + 1) % pts.length],
+            cx: 0, cy: 0, r: 0, ccw: true, sweepDeg: 0,
+        })).filter((seg) => dist(seg.from, seg.to) >= 1e-6);
+        shapeBlock = contourBlock(prepared.length + pocketPaths.length + 1, segs, offset);
+    }
     const header = [
         "[H",
         'VERSION="4.0 Alpha"',
@@ -4293,18 +4524,26 @@ function buildMpr(entities, options) {
         macros.push(macroBlock(prepared.length + i + 1, block.elementCount,
             toolNo, options.pocketDepth, "NOWRK"));
     });
+    if (shapeBlock) {
+        for (const depth of shapeContour.depths) {
+            macros.push(macroBlock(prepared.length + pocketPaths.length + 1,
+                shapeBlock.elementCount, toolNo, depth.expression));
+        }
+    }
     const content = [header, variables, ...contourBlocks,
-        ...pocketBlocks.map((b) => b.text), workpiece, ...macros].join("\r\n\r\n") +
+        ...pocketBlocks.map((b) => b.text),
+        ...(shapeBlock ? [shapeBlock.text] : []), workpiece, ...macros].join("\r\n\r\n") +
         "\r\n!\r\n";
     return {
         content,
         sizeX,
         sizeY,
-        contourCount: prepared.length,
+        contourCount: prepared.length + (shapeBlock ? 1 : 0),
         pocketPathCount: pocketPaths.length,
         skippedSegments: skipped,
         startPoints,
         pocketStartPoints: pocketBlocks.map((b) => b.start),
+        shapeStartPoint: shapeBlock ? shapeBlock.start : null,
         depths,
     };
 }
@@ -6331,7 +6570,7 @@ const EXTRA_EN = {
     "a project note is translated automatically into Polish, English or Moldovan — the original stays below the translation",
   "Pisanie": "Writing",
   "Pisanie / grawer tekstu": "Writing / text engraving",
-  "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią": "text on material of the size and thickness you enter; choose from dozens of fonts and set letter size and spacing yourself; in the .mpr one ZA t-0.5 pass, 0.5 mm below the surface",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia": "text on material of the size and thickness you enter; choose the material shape (rectangle, oval, circle, arch on top, rounded corners) and one of dozens of fonts, and set letter size and spacing yourself; in the .mpr the letters in one ZA t-0.5 pass and the shape contour cut at the end in 3 passes",
   "litery {h} mm": "letters {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -6349,7 +6588,7 @@ const EXTRA_EN = {
   "Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.": "The text does not fit on the material with this margin. Make the letters or spacing smaller, the material bigger, or the margin smaller.",
   "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).": "The rectangle is the material — it is only in the preview. The DXF and .mpr contain only the letter contours, and in the .mpr one ZA t-0.5 pass (0.5 mm below the surface).",
   "np. Napis na deskę": "e.g. Sign for a board",
-  "Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text to engrave on the material. Choose the material size, font, letter size and spacing — the preview shows the text on the material, and the .mpr program writes the letters in one t-0.5 pass.",
+  "Tekst do wygrawerowania na materiale. Wybierz kształt i wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text to engrave on the material. Choose the material shape and size, font, letter size and spacing — the preview shows the text on the material, and the .mpr program writes the letters in one t-0.5 pass.",
   "Tekst (może być kilka linii)": "Text (can be several lines)",
   "Tekst do wygrawerowania": "Text to engrave",
   "np. Rodzina Kowalskich": "e.g. The Smith Family",
@@ -6412,6 +6651,24 @@ const EXTRA_EN = {
   "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Enter the material thickness and the TNO tool number for the machine you will write on. The background around the letters is pocketed at ZA t-{d}, and the letters and the frame stay at material height. The cutter diameter in the project (Ø{tool} mm) must match the TNO tool.",
   "Kieszeniowanie tła ZA:": "Background pocketing ZA:",
   "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, cutter Ø{tool} mm, stepover {step} mm)",
+  "Kształt materiału": "Material shape",
+  "Prostokąt": "Rectangle",
+  "Owal (elipsa)": "Oval (ellipse)",
+  "Koło": "Circle",
+  "Łuk u góry": "Arch on top",
+  "Zaokrąglone rogi": "Rounded corners",
+  "prostokąt = sama deska; inne kształty wycinają się konturem": "rectangle = plain board; other shapes are cut out by their contour",
+  "Promień rogów (mm)": "Corner radius (mm)",
+  "zaokrąglenie rogów materiału": "rounding of the material corners",
+  "Koło: średnica to mniejszy z wymiarów materiału, a koło leży na środku materiału.": "Circle: the diameter is the smaller material dimension, and the circle sits in the middle of the material.",
+  "Pisanie: podaj promień rogów większy od zera.": "Writing: enter a corner radius greater than zero.",
+  "kształt: {shape}": "shape: {shape}",
+  "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3).": "The outline is the material shape. The DXF contains the letter contours and the shape outline; in the .mpr the letters in one ZA t-0.5 pass (0.5 mm below the surface) and the shape contour cut at the end of the program in 3 passes (2*t/3, t/3, -3).",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału, a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Raised letters: the DXF contains the letter contours and the material shape outline. In the .mpr the background around the letters is pocketed only inside the shape at ZA t-{d} (relief {d} mm), the letters and the margin frame along the shape stay at material height, and the shape contour is cut at the end of the program in 3 passes (2*t/3, t/3, -3). Check the program in woodWOP before cutting.",
+  "Pisanie: w .mpr litery jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału, a kontur kształtu materiału tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). DXF zawiera kontury liter i obrys kształtu.": "Writing: in the .mpr the letters in one ZA t-0.5 pass, 0.5 mm below the material surface, and the material shape contour cut at the end of the program in 3 passes (2*t/3, t/3, -3). The DXF contains the letter contours and the shape outline.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower only inside the material shape (cutter Ø{tool} mm, stepover {step} mm), and the letters and the margin frame along the shape stay at material height. The DXF contains the letter contours and the shape outline, and the .mpr the background pocketing paths at ZA t-{d} and the shape contour at the end of the program in 3 passes. Check the program in woodWOP before cutting.",
+  "Kontur kształtu ZA:": "Shape contour ZA:",
+  "(cięcie kształtu na końcu programu, 3 przejścia)": "(shape cut at the end of the program, 3 passes)",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -6512,7 +6769,7 @@ const EXTRA_MD = {
     "nota proiectului se traduce automat în poloneză, engleză sau moldovenească — originalul rămâne sub traducere",
   "Pisanie": "Scriere",
   "Pisanie / grawer tekstu": "Scriere / gravare text",
-  "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią": "text pe materialul de mărimea și grosimea introduse; alegi dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr o singură trecere ZA t-0.5, adică 0,5 mm sub suprafață",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia": "text pe materialul de mărimea și grosimea introduse; alegi forma materialului (dreptunghi, oval, cerc, arc sus, colțuri rotunjite) și unul dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr literele într-o singură trecere ZA t-0.5, iar conturul formei se decupează la sfârșit în 3 treceri",
   "litery {h} mm": "litere {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -6530,7 +6787,7 @@ const EXTRA_MD = {
   "Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.": "Textul nu încape pe material cu această margine. Micșorează literele sau spațiile, mărește materialul sau micșorează marginea.",
   "Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).": "Dreptunghiul este materialul — este doar în previzualizare. DXF și .mpr conțin doar contururile literelor, iar în .mpr o singură trecere ZA t-0.5 (0,5 mm sub suprafață).",
   "np. Napis na deskę": "ex. Inscripție pe scândură",
-  "Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text de gravat pe material. Alege mărimea materialului, fontul, mărimea literelor și spațiile — previzualizarea arată textul pe material, iar programul .mpr scrie literele într-o singură trecere t-0.5.",
+  "Tekst do wygrawerowania na materiale. Wybierz kształt i wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.": "Text de gravat pe material. Alege forma și mărimea materialului, fontul, mărimea literelor și spațiile — previzualizarea arată textul pe material, iar programul .mpr scrie literele într-o singură trecere t-0.5.",
   "Tekst (może być kilka linii)": "Text (poate fi pe mai multe linii)",
   "Tekst do wygrawerowania": "Text de gravat",
   "np. Rodzina Kowalskich": "ex. Familia Popescu",
@@ -6593,6 +6850,24 @@ const EXTRA_MD = {
   "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Fundalul din jurul literelor se buzunărește la ZA t-{d}, iar literele și rama rămân la înălțimea materialului. Diametrul frezei din proiect (Ø{tool} mm) trebuie să corespundă sculei TNO.",
   "Kieszeniowanie tła ZA:": "Buzunărirea fundalului ZA:",
   "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, freză Ø{tool} mm, pas {step} mm)",
+  "Kształt materiału": "Forma materialului",
+  "Prostokąt": "Dreptunghi",
+  "Owal (elipsa)": "Oval (elipsă)",
+  "Koło": "Cerc",
+  "Łuk u góry": "Arc în partea de sus",
+  "Zaokrąglone rogi": "Colțuri rotunjite",
+  "prostokąt = sama deska; inne kształty wycinają się konturem": "dreptunghi = placă simplă; celelalte forme se decupează după contur",
+  "Promień rogów (mm)": "Raza colțurilor (mm)",
+  "zaokrąglenie rogów materiału": "rotunjirea colțurilor materialului",
+  "Koło: średnica to mniejszy z wymiarów materiału, a koło leży na środku materiału.": "Cerc: diametrul este dimensiunea mai mică a materialului, iar cercul se află în mijlocul materialului.",
+  "Pisanie: podaj promień rogów większy od zera.": "Scriere: introdu o rază a colțurilor mai mare decât zero.",
+  "kształt: {shape}": "formă: {shape}",
+  "Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3).": "Conturul este forma materialului. DXF-ul conține contururile literelor și conturul formei; în .mpr literele într-o singură trecere ZA t-0.5 (0,5 mm sub suprafață), iar conturul formei se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3).",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału, a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: DXF-ul conține contururile literelor și conturul formei materialului. În .mpr fundalul din jurul literelor se buzunărește doar în interiorul formei la ZA t-{d} (relief {d} mm), literele și rama din margine de-a lungul formei rămân la înălțimea materialului, iar conturul formei se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3). Verifică programul în woodWOP înainte de tăiere.",
+  "Pisanie: w .mpr litery jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału, a kontur kształtu materiału tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). DXF zawiera kontury liter i obrys kształtu.": "Scriere: în .mpr literele într-o singură trecere ZA t-0.5, adică 0,5 mm sub suprafața materialului, iar conturul formei materialului se decupează la sfârșitul programului în 3 treceri (2*t/3, t/3, -3). DXF-ul conține contururile literelor și conturul formei.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos doar în interiorul formei materialului (freză Ø{tool} mm, pas {step} mm), iar literele și rama din margine de-a lungul formei rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul formei, iar .mpr traseele de buzunar al fundalului la ZA t-{d} și conturul formei la sfârșitul programului în 3 treceri. Verifică programul în woodWOP înainte de tăiere.",
+  "Kontur kształtu ZA:": "Conturul formei ZA:",
+  "(cięcie kształtu na końcu programu, 3 przejścia)": "(decuparea formei la sfârșitul programului, 3 treceri)",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -6619,7 +6894,7 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
-  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią"],
+  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a kontur kształtu tnie się na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
@@ -7282,11 +7557,11 @@ function manualGenerated(p) {
 }
 function projectBaseEntities(p) {
   if (p.kind === "text") {
-    // Podgląd: prostokąt materiału + kontury liter z DXF (obrys
-    // materiału z DXF wypukłych liter nie dubluje prostokąta).
+    // Podgląd: obrys kształtu materiału + kontury liter z DXF
+    // (obrys kształtu zapisany w DXF nie dubluje się).
     const tp = parseTextParams(p.paramsJson);
     const letters = p.dxfContent ? parseDxf(p.dxfContent) : [];
-    return tp ? [...materialRectEntities(tp.materialWidth, tp.materialHeight),
+    return tp ? [shapeOutlineEntity(tp),
       ...letterEntitiesOnly(letters, tp)] : letters;
   }
   if (p.kind === "generator") {
@@ -7328,6 +7603,7 @@ function dimsText(p) {
     const tp = parseTextParams(p.paramsJson);
     if (tp) {
       parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
+      if (textShapeOf(tp) !== "rect") parts.push(t(TEXT_SHAPE_LABEL[textShapeOf(tp)]));
       if (tp.raised) parts.push(t("Wypukłe litery"));
     }
   }
@@ -7363,14 +7639,16 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
     // materiału), tło wokół liter ciemniejsze (niżej), cień pod
     // literami przesunięty w dół-prawo. Kolory wprost, żeby
     // podgląd PNG wyglądał tak samo.
-    const mx = tx(0), my = ty(raised.materialHeight);
-    const mw = raised.materialWidth * scale, mh = raised.materialHeight * scale;
-    const inset = Math.max(0, raised.margin) * scale;
-    s += '<rect x="' + mx + '" y="' + my + '" width="' + mw + '" height="' + mh +
-      '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2"/>';
-    s += '<rect x="' + (mx + inset) + '" y="' + (my + inset) + '" width="' + Math.max(0, mw - inset * 2) +
-      '" height="' + Math.max(0, mh - inset * 2) + '" fill="#b28c5c"/>';
-    const letterPaths = entities.filter((e) => e.type === "poly")
+    const outlinePts = shapeOutlinePoints(raised);
+    const framePts = insetConvexPolygon(outlinePts, Math.max(0, raised.margin));
+    s += '<path d="' + entityPath({ type: "poly", closed: true, pts: outlinePts }, tx, ty, scale) +
+      '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
+    if (framePts) {
+      s += '<path d="' + entityPath({ type: "poly", closed: true, pts: framePts }, tx, ty, scale) +
+        '" fill="#b28c5c" stroke="none" stroke-linejoin="round"/>';
+    }
+    const letterPaths = entities
+      .filter((e) => e.type === "poly" && !isMaterialOutline(e, raised))
       .map((e) => entityPath(e, tx, ty, scale)).join(" ");
     const shadow = Math.max(2, Math.min(7, scale * (raised.reliefDepth || 3) * 1.6));
     if (letterPaths) {
@@ -7514,6 +7792,8 @@ function mprPreviewFor(eff, mismatch) {
     // tylko tło wokół nich na ZA t-głębokość reliefu.
     const tp = parseTextParams(eff.paramsJson);
     const letters = tp ? letterEntitiesOnly(base, tp) : base;
+    const shapeContour = tp && textShapeOf(tp) !== "rect"
+      ? { pts: shapeOutlinePoints(tp), depths: mprPassDepths(tmm) } : null;
     if (tp && tp.raised) {
       if (tmm > 0 && tp.reliefDepth >= tmm)
         return { error: "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t." };
@@ -7527,6 +7807,7 @@ function mprPreviewFor(eff, mismatch) {
         skipContours: true,
         pocketPaths: pocket.paths,
         pocketDepth: "t-" + depthText,
+        shapeContour,
         workpiece: { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] },
         maxSegments: 12000,
       });
@@ -7535,6 +7816,7 @@ function mprPreviewFor(eff, mismatch) {
       thickness: tmm,
       toolNo: parseNum(state.mprTool),
       depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
+      shapeContour,
       workpiece: tp ? { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] } : undefined,
       maxSegments: 12000,
     });
@@ -8129,14 +8411,20 @@ function detailHtml(p) {
         esc(tp.text) + "</strong></p>" +
         '<p class="small dim" style="margin:.3rem 0 0">' +
         esc(t("Materiał {w} × {h} mm", { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + " · " +
+        esc(t("kształt: {shape}", { shape: t(TEXT_SHAPE_LABEL[textShapeOf(tp)]) })) + " · " +
         esc(t("font {font}", { font: tp.font })) + " · " +
         esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
         esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
         esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) + "</p>" +
         '<p class="tiny dim" style="margin:.3rem 0 0">' +
-        esc(tp.raised
+        esc(tp.raised && textShapeOf(tp) !== "rect"
+          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i kontur kształtu na końcu programu na 3 przejścia. Sprawdź program w woodWOP przed cięciem.",
+              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover) })
+          : tp.raised
           ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.",
               { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover) })
+          : textShapeOf(tp) !== "rect"
+          ? t("Pisanie: w .mpr litery jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału, a kontur kształtu materiału tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). DXF zawiera kontury liter i obrys kształtu.")
           : t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
     }
   }
@@ -8271,6 +8559,13 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       ' <span class="mono"><strong>' +
       mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span></p>";
+  }
+  const shapeTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
+  if (tmm > 0 && shapeTp && textShapeOf(shapeTp) !== "rect") {
+    s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Kontur kształtu ZA:")) +
+      ' <span class="mono"><strong>' +
+      mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+      "</strong></span> " + esc(t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
   }
   if (changed && tmm > 0) {
     s += '<div class="actions"><button type="button" class="btn btn-ghost" data-action="save-thickness" style="border-color:var(--accent);color:var(--accent)">' +
@@ -8509,8 +8804,11 @@ function openForm(editing) {
     thickness: editing ? numStr(editing.thicknessMm) : "",
     params: editing ? (parseLeafParams(editing.paramsJson) ?? Object.assign({}, DEFAULT_PARAMS)) : Object.assign({}, DEFAULT_PARAMS),
     archOnly: initialArchOnly(editing),
+    // Domyślne słowo Pisania idzie za językiem interfejsu:
+    // PL „Napis", EN/MD „Text" (próbka fontu i podgląd też).
     text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
-      Object.assign({}, DEFAULT_TEXT_PARAMS),
+      Object.assign({}, DEFAULT_TEXT_PARAMS, { text: t("Napis") }),
+    textTouched: Boolean(editing && editing.kind === "text"),
     textResult: null, textLoading: false, textError: null,
     width: "", height: "", radius: editing ? numStr(editing.radiusMm) : "",
     targetX: "", targetY: "",
@@ -8614,7 +8912,7 @@ function formPreviewHtml(f) {
     const g = f.textResult;
     if (!g) return '<p class="small dim">' + esc(t("Wczytuję font…")) + "</p>";
     if ("error" in g) return '<p class="form-error">' + esc(t(g.error)) + "</p>";
-    const entities = [...materialRectEntities(f.text.materialWidth, f.text.materialHeight), ...g.entities];
+    const entities = [shapeOutlineEntity(f.text), ...g.entities];
     let s = previewSvg(entities, true, t("Podgląd napisu na materiale"), null, true,
         f.text.raised ? f.text : null) +
       '<p class="small" style="margin:.5rem 0 0">' + esc(t("Napis")) +
@@ -8627,9 +8925,14 @@ function formPreviewHtml(f) {
         esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";
     }
     s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
-      esc(f.text.raised
+      esc(f.text.raised && textShapeOf(f.text) !== "rect"
+        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys kształtu materiału. W .mpr tło wokół liter kieszeniuję się tylko wewnątrz kształtu na ZA t-{d} (relief {d} mm), litery i ramka z marginesu wzdłuż kształtu zostają na wysokości materiału, a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
+            { d: formatMm(f.text.reliefDepth) })
+        : f.text.raised
         ? t("Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.",
             { d: formatMm(f.text.reliefDepth) })
+        : textShapeOf(f.text) !== "rect"
+        ? t("Obrys to kształt materiału. DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią), a kontur kształtu tnie się na końcu programu na 3 przejścia (2*t/3, t/3, -3).")
         : t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).")) + "</p>";
     return s;
   }
@@ -8848,20 +9151,34 @@ function formBodyHtml(f) {
   }
   if (f.kind === "text") {
     const tp = f.text;
+    // Nieruszane domyślne słowo podąża za językiem interfejsu też
+    // po przełączeniu języka przy otwartym formularzu.
+    if (!f.textTouched && ["Napis", "Text"].includes(tp.text.trim()) && tp.text !== t("Napis")) {
+      tp.text = t("Napis");
+      refreshTextPreview(f);
+    }
     const sample = (tp.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
     const textField = (label, key, hint) => fieldHtml(label,
       '<input class="input" data-text="' + key + '" inputmode="decimal" value="' +
       esc(String(tp[key])) + '" aria-label="' + esc(label) + '">', hint);
     s += '<section class="sub-box" aria-label="' + esc(t("Pisanie")) + '">' +
       '<p class="small dim" style="margin:0">' +
-      esc(t("Tekst do wygrawerowania na materiale. Wybierz wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.")) + "</p>" +
+      esc(t("Tekst do wygrawerowania na materiale. Wybierz kształt i wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.")) + "</p>" +
       '<div style="margin-top:.75rem">' + fieldHtml(t("Tekst (może być kilka linii)"),
         '<textarea class="input" id="f-text-content" rows="3" aria-label="' + esc(t("Tekst do wygrawerowania")) +
         '" placeholder="' + esc(t("np. Rodzina Kowalskich")) + '">' + esc(tp.text) + "</textarea>",
         t("Polskie znaki działają. Enter = nowa linia.")) + "</div>" +
       '<div class="grid4" style="margin-top:.75rem">' +
+      fieldHtml(t("Kształt materiału"),
+        '<select class="input" id="f-text-shape" aria-label="' + esc(t("Kształt materiału")) + '">' +
+        TEXT_SHAPES.map((shape) => '<option value="' + shape + '"' +
+          (textShapeOf(tp) === shape ? " selected" : "") + ">" +
+          esc(t(TEXT_SHAPE_LABEL[shape])) + "</option>").join("") + "</select>",
+        t("prostokąt = sama deska; inne kształty wycinają się konturem")) +
       textField(t("Szerokość materiału (mm)"), "materialWidth") +
       textField(t("Wysokość materiału (mm)"), "materialHeight") +
+      (textShapeOf(tp) === "rounded"
+        ? textField(t("Promień rogów (mm)"), "cornerRadius", t("zaokrąglenie rogów materiału")) : "") +
       textField(t("Wielkość liter (mm)"), "letterSize", t("wysokość wielkiej litery")) +
       textField(t("Margines (mm)"), "margin", t("od krawędzi materiału")) +
       textField(t("Odstęp między literami (mm)"), "letterSpacing", t("dodatkowy, 0 = normalny")) +
@@ -8877,6 +9194,10 @@ function formBodyHtml(f) {
         '<option value="middle"' + (tp.valign === "middle" ? " selected" : "") + ">" + esc(t("Na środku")) + "</option>" +
         '<option value="bottom"' + (tp.valign === "bottom" ? " selected" : "") + ">" + esc(t("Na dole")) + "</option></select>") +
       "</div>" +
+      (textShapeOf(tp) === "circle"
+        ? '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Koło: średnica to mniejszy z wymiarów materiału, a koło leży na środku materiału.")) + "</p>"
+        : "") +
       '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-raised" ' +
       (tp.raised ? "checked " : "") + 'aria-label="' + esc(t("Wypukłe litery")) + '">' +
       esc(t("Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału")) + "</label>" +
@@ -9001,6 +9322,9 @@ function bindForm(f) {
       f.kind = b.dataset.kind;
       f.error = null;
       if (f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
+      if (f.kind === "text" && !f.textTouched &&
+          ["Napis", "Text"].includes(f.text.text.trim()))
+        f.text.text = t("Napis");
       renderFormBody();
       if (f.kind === "text") refreshTextPreview(f);
     };
@@ -9060,6 +9384,7 @@ function bindForm(f) {
   });
   const textContent = $("#f-text-content");
   if (textContent) textContent.oninput = () => {
+    f.textTouched = true;
     f.text.text = textContent.value;
     const sample = (textContent.value.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
     document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
@@ -9082,6 +9407,13 @@ function bindForm(f) {
   };
   if (textValign) textValign.onchange = () => {
     f.text.valign = textValign.value;
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  const textShape = $("#f-text-shape");
+  if (textShape) textShape.onchange = () => {
+    f.text.shape = textShape.value;
+    renderFormBody();
     refreshTextPreview(f);
     updateFormPreview();
   };
@@ -9302,9 +9634,10 @@ async function saveForm() {
     payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
       radiusMm: null, notes: f.notes, thicknessMm,
       dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
-        formatMm(tp.materialHeight) + (tp.raised ? "-text-raised.dxf" : "-text.dxf"),
-      dxfContent: writeDxf(tp.raised
-        ? [...g.entities, materialOutlineEntity(tp.materialWidth, tp.materialHeight)]
+        formatMm(tp.materialHeight) + (tp.raised ? "-text-raised" : "-text") +
+        (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") + ".dxf",
+      dxfContent: writeDxf(tp.raised || textShapeOf(tp) !== "rect"
+        ? [...g.entities, shapeOutlineEntity(tp)]
         : g.entities),
       paramsJson: JSON.stringify(tp),
       imageName: null, imageDataUrl: null };

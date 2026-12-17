@@ -8768,11 +8768,14 @@ function mprBoxHtml(p, eff, mismatch) {
   const preview = mprPreviewFor(eff, mismatch);
   // Pisanie: groove i wycinanie kształtu mogą iść innymi
   // narzędziami. Pole kształtu tylko przy włączonym
-  // „Wytnij kształt"; domyślnie pokazuje numer groove.
+  // „Wytnij kształt". Pola są całkowicie rozłączone: edycja
+  // jednego nigdy nie wpisuje do drugiego. Puste pole
+  // kształtu znaczy „jak groove" dopiero przy generowaniu
+  // .mpr (mprPreviewFor), ale wartość nie pojawia się w polu.
   const textTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
   const showShapeTool = Boolean(textTp && textTp.cutShape);
   const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)") : t("Numer narzędzia TNO");
-  const shapeToolValue = state.mprShapeTool.trim() ? state.mprShapeTool : state.mprTool;
+  const shapeToolValue = state.mprShapeTool;
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
     "<h3>Program woodWOP (.mpr)</h3>" +
     '<p class="small dim" style="margin:.4rem 0 0">' +
@@ -8887,11 +8890,8 @@ function bindDetail(selected) {
     refreshMprInfo(selected);
   };
   if (tool && selected) tool.oninput = () => {
+    // Tylko groove — pole wycinania kształtu zostaje nietknięte.
     state.mprTool = tool.value;
-    // Narzędzie kształtu domyślnie równe groove — dopóki
-    // użytkownik nie wpisze osobnego numeru, pole kształtu
-    // podąża za groove.
-    if (shapeTool && !state.mprShapeTool.trim()) shapeTool.value = tool.value;
     refreshMprInfo(selected);
   };
   if (shapeTool && selected) shapeTool.oninput = () => {

@@ -383,7 +383,16 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
   .layout{gap:1.25rem;grid-template-columns:minmax(0,24rem) minmax(0,1fr);align-items:start}
   .list-head h2{font-size:1.1rem}
   .project-cards{gap:.75rem}
-  .groove-card-preview{height:12.5rem}
+  /* Karty projektów w równym układzie: każdy podgląd to kafel tej
+     samej wysokości (rysunek wyśrodkowany w środku, bez względu na
+     proporcje drzwi), nazwa i opis zaczynają się na tej samej
+     wysokości, a przycisk Usuń siedzi zawsze na dole karty. */
+  .project-card{display:flex;flex-direction:column;height:100%}
+  .project-card>button.open{display:flex;flex:1;flex-direction:column;min-height:0}
+  .project-card .preview-svg{width:100%;height:10rem;margin:0}
+  .project-card .preview-empty{height:10rem;min-height:10rem}
+  .project-card .project-name,.project-card .chips{min-width:0;max-width:100%}
+  .project-card .card-actions{margin-top:auto;padding-top:.6rem}
   .detail-card{padding:1.5rem}
   .detail-card h2{font-size:1.75rem}
   .groove-detail-preview{height:min(68vh,40rem);height:min(68dvh,40rem)}
@@ -403,9 +412,11 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 }
 @media(min-width:1440px){
   .layout{gap:1.5rem;grid-template-columns:minmax(0,35rem) minmax(0,1fr)}
-  .project-cards{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  /* Dwie kolumny jak równa siatka: wszystkie wiersze tej samej
+     wysokości (najwyższej karty), karty rozciągnięte na cały
+     wiersz — nic nie stoi niżej ani wyżej od sąsiada. */
+  .project-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
   .project-card .chip{font-size:11.5px}
-  .groove-card-preview{height:11rem}
   .detail-card{padding:1.75rem}
   .detail-card h2{font-size:2rem}
   .groove-detail-preview{height:min(74vh,46rem);height:min(74dvh,46rem)}
@@ -414,6 +425,69 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 @media(min-width:1800px){
   main{max-width:118rem;padding:0 2.5rem}
   .layout{grid-template-columns:minmax(0,38rem) minmax(0,1fr)}
+}
+/* ===== Efekt WOW: mocny nagłówek, wejścia, hover, poświata =====
+   Tylko transform/opacity — szybko i bez przesuwania układu.
+   Karty animują się raz, przy pierwszym pokazaniu listy
+   (klasa cards-in z JS), żeby wyszukiwanie nie migało. */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes card-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes hero-shine{from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(230%) skewX(-18deg)}}
+@keyframes fire-shift{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes line-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes dot-pulse{0%{box-shadow:0 0 0 0 rgba(76,195,138,.55)}70%{box-shadow:0 0 0 8px rgba(76,195,138,0)}100%{box-shadow:0 0 0 0 rgba(76,195,138,0)}}
+header.hero{position:relative;border-color:rgba(245,166,35,.38);
+  box-shadow:0 22px 48px -20px rgba(245,166,35,.38),0 14px 34px -16px rgba(0,0,0,.8)}
+header.hero::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);
+  animation:hero-shine 1.4s ease-out .35s both}
+.kicker{animation:rise .5s ease-out both}
+.kicker::before{box-shadow:0 0 10px 2px rgba(245,166,35,.75)}
+.hero-title{font-size:clamp(2.45rem,8vw,3.15rem);letter-spacing:-.02em;
+  text-shadow:0 2px 26px rgba(79,143,247,.45);animation:rise .55s ease-out .08s both}
+.hero-title .fire{color:var(--amber-hi);
+  background:linear-gradient(92deg,#ffd166,#f5a623 38%,#ff6b35 72%,#ffd166);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:fire-shift 5s ease-in-out infinite alternate}
+.hero-title::after{content:"";display:block;height:4px;width:min(15rem,62%);margin-top:.65rem;border-radius:999px;
+  background:linear-gradient(90deg,var(--amber-bg),#ff6b35 55%,var(--accent-hi));
+  box-shadow:0 0 14px rgba(245,166,35,.65);transform-origin:left;animation:line-grow .8s ease-out .3s both}
+.hero-sub{animation:rise .55s ease-out .16s both}
+.hero-actions{animation:rise .55s ease-out .24s both}
+@media(min-width:1024px){.hero-title{font-size:3.7rem}}
+.sync-bar{animation:rise .55s ease-out .3s both}
+.sync-dot.ok{animation:dot-pulse 2.4s ease-out infinite}
+button{transition:filter .15s,background-color .15s,border-color .15s,color .15s,transform .15s,box-shadow .15s}
+.btn-primary:hover:not(:disabled),.btn-amber:hover:not(:disabled){transform:translateY(-1px)}
+.btn-primary:hover:not(:disabled){box-shadow:0 12px 26px -8px var(--accent-shadow),inset 0 1px 0 rgba(255,255,255,.28)}
+.btn-amber:hover:not(:disabled){box-shadow:0 12px 26px -8px rgba(245,158,11,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+button:active:not(:disabled){transform:translateY(0) scale(.99)}
+.folder-tabs button[aria-pressed=true]{box-shadow:0 0 0 1px var(--accent),0 8px 20px -10px var(--accent-shadow)}
+.project-card{transition:transform .18s ease-out,border-color .18s,box-shadow .18s}
+.project-card .preview-svg,.project-card .preview-empty{transition:filter .18s,border-color .18s}
+.project-cards.cards-in .project-card{animation:card-in .5s ease-out both}
+.project-cards.cards-in .project-card:nth-child(2){animation-delay:.05s}
+.project-cards.cards-in .project-card:nth-child(3){animation-delay:.1s}
+.project-cards.cards-in .project-card:nth-child(4){animation-delay:.15s}
+.project-cards.cards-in .project-card:nth-child(5){animation-delay:.2s}
+.project-cards.cards-in .project-card:nth-child(6){animation-delay:.25s}
+.project-cards.cards-in .project-card:nth-child(n+7){animation-delay:.3s}
+@media(hover:hover){
+  .project-card:hover{transform:translateY(-3px);border-color:var(--accent-hi);
+    box-shadow:0 18px 36px -16px var(--accent-shadow),0 0 0 1px var(--accent)}
+  .project-card:hover .preview-svg{filter:brightness(1.14) saturate(1.1);border-color:var(--accent)}
+}
+.project-card.active{box-shadow:0 0 0 2px var(--accent),0 16px 34px -16px var(--accent-shadow)}
+.detail-card{box-shadow:var(--shadow),0 0 0 1px rgba(79,143,247,.1)}
+.big-dxf{animation:rise .7s ease-out both}
+.big-dxf .word .x{text-shadow:0 0 34px rgba(245,166,35,.8)}
+@media (prefers-reduced-motion:reduce){
+  .kicker,.hero-title,.hero-title .fire,.hero-title::after,.hero-sub,.hero-actions,
+  .sync-bar,.sync-dot.ok,.big-dxf,header.hero::after,
+  .project-cards.cards-in .project-card{animation:none}
+  button,.project-card,.project-card .preview-svg,.project-card .preview-empty{transition:none}
+  .project-card:hover,.btn-primary:hover:not(:disabled),.btn-amber:hover:not(:disabled),
+  button:active:not(:disabled){transform:none}
 }
 .hidden{display:none!important}
 </style>
@@ -11650,6 +11724,9 @@ async function maybeTranslateNotes(p) {
   }
 }
 // --- Lista i szczegóły projektów ---
+// Animacja wejścia kart tylko przy pierwszym pokazaniu listy —
+// przy wyszukiwaniu i klikaniu karty nie migają od nowa.
+let cardsEntranceDone = false;
 function renderContent() {
   const errBox = $("#action-error");
   errBox.innerHTML =
@@ -11713,7 +11790,8 @@ function renderContent() {
             esc(t("Przenieś zaznaczone do historii ({n})", { n: checkedInView.length })) + "</button>") +
         "</div>"
       : "") +
-    '<div class="project-cards">';
+    '<div class="project-cards' +
+    (!cardsEntranceDone && filtered.length > 0 ? ((cardsEntranceDone = true), " cards-in") : "") + '">';
   if (filtered.length === 0) {
     const emptyMsg = state.search.trim()
       ? t("Nic tu nie ma dla tego wyszukiwania.")

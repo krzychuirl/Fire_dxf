@@ -8637,12 +8637,13 @@ const EXTRA_EN = {
   "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "in Writing, one click sets up a ready plaque (fire doors, house number, door sign, name plaque), then you edit the text and dimensions as usual",
   "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "a calculator only for Writing and dingbats projects: the engraving, relief, hole and cutting path lengths divided by the entered feeds, each operation separately — an estimate for pricing, without tool changes and clamping",
   "Półka falowa": "Wave shelf",
-  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "a parametric shelf of numbered layers: length, depth, wave height and count, bend strength, board thickness and layer gap set with sliders and a 3D preview; rods through the layers, a back plate with a French cleat and hidden screws, parts laid out on boards, DXF and .mpr for each board and a parts list",
+  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "a parametric shelf of numbered layers: length, depth, wave height and count, bend strength, board thickness, layer gap and the layer and base corner rounding radius set with sliders and a 3D preview; rods through the layers, a back plate with a French cleat and hidden screws, parts laid out on boards, DXF and .mpr for each board and a parts list",
   "warstw: {n}": "layers: {n}",
   "głębokość {d} mm": "depth {d} mm",
   "fala {a} mm": "wave {a} mm",
   "Zobacz półkę falową w 3D i obróć ją palcem albo myszką": "See the wave shelf in 3D and rotate it with your finger or mouse",
-  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}": "Shelf {l} × {d} mm · layers: {n} · wave {a} mm · boards to cut: {b}",
+  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · rogi R{r} mm · desek do cięcia: {b}": "Shelf {l} × {d} mm · layers: {n} · wave {a} mm · corners R{r} mm · boards to cut: {b}",
+  "rogi R{r} mm": "corners R{r} mm",
   "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "The preview shows the parts laid out on the boards to cut (board outline only in the preview). The DXF contains all boards, and you download the .mpr separately for each board — the main .mpr button is board 1.",
   "Pobierz .mpr — deska {n}": "Download .mpr — board {n}",
   "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Layout on boards: {b} boards {w} × {h} mm. This program is board 1 — download the other boards with the buttons by the parts list. Rod and screw holes are cut before the contours, layer numbers are engraved at t-0.5.",
@@ -8687,6 +8688,9 @@ const EXTRA_EN = {
   "Grubość płyty / warstwy (mm)": "Board / layer thickness (mm)",
   "Odstęp między warstwami (mm)": "Gap between layers (mm)",
   "Średnica pręta (mm)": "Rod diameter (mm)",
+  "Zaokrąglenie rogów warstw i podstawy (mm)": "Layer and base corner radius (mm)",
+  "Zaokrąglenie rogów warstw i podstawy": "Layer and base corner rounding",
+  "ostre rogi": "sharp corners",
   "Szerokość deski do cięcia (mm)": "Cutting board width (mm)",
   "Wysokość deski do cięcia (mm)": "Cutting board height (mm)",
   "np. Półka falowa do salonu": "e.g. Wave shelf for the living room",
@@ -9154,12 +9158,13 @@ const EXTRA_MD = {
   "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "în Scriere, un clic setează o plăcuță gata (fire doors, numărul casei, inscripție pe ușă, plăcuță cu nume), apoi editezi textul și dimensiunile ca de obicei",
   "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "calculator doar pentru proiectele Scriere și dingbats: lungimile traseelor de gravare, relief, găuri și tăiere împărțite la avansurile introduse, fiecare operație separat — estimare pentru preț, fără schimbarea sculei și fixare",
   "Półka falowa": "Raft ondulat",
-  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "un raft parametric din straturi numerotate: lungimea, adâncimea, înălțimea și numărul de valuri, forța de îndoire, grosimea plăcii și spațiul dintre straturi le setezi cu glisoare și previzualizare 3D; tije prin straturi, placă din spate cu agățătoare franceză și șuruburi ascunse, așezarea pieselor pe scânduri, DXF și .mpr pentru fiecare scândură și lista de piese",
+  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "un raft parametric din straturi numerotate: lungimea, adâncimea, înălțimea și numărul de valuri, forța de îndoire, grosimea plăcii, spațiul dintre straturi și raza de rotunjire a colțurilor straturilor și bazei le setezi cu glisoare și previzualizare 3D; tije prin straturi, placă din spate cu agățătoare franceză și șuruburi ascunse, așezarea pieselor pe scânduri, DXF și .mpr pentru fiecare scândură și lista de piese",
   "warstw: {n}": "straturi: {n}",
   "głębokość {d} mm": "adâncime {d} mm",
   "fala {a} mm": "val {a} mm",
   "Zobacz półkę falową w 3D i obróć ją palcem albo myszką": "Vezi raftul ondulat în 3D și rotește-l cu degetul sau mouse-ul",
-  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}": "Raft {l} × {d} mm · straturi: {n} · val {a} mm · scânduri de tăiat: {b}",
+  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · rogi R{r} mm · desek do cięcia: {b}": "Raft {l} × {d} mm · straturi: {n} · val {a} mm · colțuri R{r} mm · scânduri de tăiat: {b}",
+  "rogi R{r} mm": "colțuri R{r} mm",
   "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "Previzualizarea arată așezarea pieselor pe scândurile de tăiat (conturul scândurii doar în previzualizare). DXF conține toate scândurile, iar .mpr îl descarci separat pentru fiecare scândură — butonul principal .mpr este scândura 1.",
   "Pobierz .mpr — deska {n}": "Descarcă .mpr — scândura {n}",
   "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Așezare pe scânduri: {b} scânduri {w} × {h} mm. Acest program este scândura 1 — celelalte scânduri le descarci cu butoanele de lângă lista de piese. Găurile pentru tije și șuruburi se taie înaintea contururilor, numerele straturilor se gravează la t-0.5.",
@@ -9204,6 +9209,9 @@ const EXTRA_MD = {
   "Grubość płyty / warstwy (mm)": "Grosimea plăcii / stratului (mm)",
   "Odstęp między warstwami (mm)": "Spațiul dintre straturi (mm)",
   "Średnica pręta (mm)": "Diametrul tijei (mm)",
+  "Zaokrąglenie rogów warstw i podstawy (mm)": "Raza colțurilor straturilor și bazei (mm)",
+  "Zaokrąglenie rogów warstw i podstawy": "Rotunjirea colțurilor straturilor și bazei",
+  "ostre rogi": "colțuri ascuțite",
   "Szerokość deski do cięcia (mm)": "Lățimea scândurii de tăiat (mm)",
   "Wysokość deski do cięcia (mm)": "Înălțimea scândurii de tăiat (mm)",
   "np. Półka falowa do salonu": "de ex. Raft ondulat pentru living",
@@ -9258,7 +9266,7 @@ const RULES = [
   ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
   ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
-  ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
+  ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
 ];
 
 const state = {
@@ -10573,6 +10581,7 @@ function dimsText(p) {
       if (!("error" in g)) parts.push(t("warstw: {n}", { n: g.count }),
         t("głębokość {d} mm", { d: formatMm(sp.depth) }),
         t("fala {a} mm", { a: formatMm(sp.waveHeight) }));
+      if (sp.cornerRadius > 0) parts.push(t("rogi R{r} mm", { r: formatMm(sp.cornerRadius) }));
     }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
@@ -12420,7 +12429,7 @@ function bindRelief3d(canvas, model) {
  */
 const DEFAULT_SHELF = {
   length: 1600, depth: 280, waveHeight: 90, waves: 1.25, twist: 70,
-  plateThickness: 12, gap: 6, rodDiameter: 8,
+  plateThickness: 12, gap: 6, rodDiameter: 8, cornerRadius: 5,
   boardWidth: 2440, boardHeight: 1220,
   backPlate: true, numbering: true,
 };
@@ -12433,6 +12442,7 @@ const SHELF_FIELDS = [
   ["plateThickness", "Grubość płyty / warstwy (mm)", 6, 30, 1],
   ["gap", "Odstęp między warstwami (mm)", 0, 24, 1],
   ["rodDiameter", "Średnica pręta (mm)", 5, 12, 1],
+  ["cornerRadius", "Zaokrąglenie rogów warstw i podstawy (mm)", 0, 20, 1],
   ["boardWidth", "Szerokość deski do cięcia (mm)", 600, 3100, 10],
   ["boardHeight", "Wysokość deski do cięcia (mm)", 400, 2100, 10],
 ];
@@ -12444,6 +12454,10 @@ function parseShelfParams(json) {
     const p = Object.assign({}, DEFAULT_SHELF);
     for (const [key] of SHELF_FIELDS)
       if (typeof raw[key] === "number" && Number.isFinite(raw[key])) p[key] = raw[key];
+    // Starszy projekt bez promienia rogów zostaje z ostrymi rogami —
+    // nowa półka ma domyślnie R5, ale zapisanego cięcia nie zmieniamy sami.
+    if (!(typeof raw.cornerRadius === "number" && Number.isFinite(raw.cornerRadius)))
+      p.cornerRadius = 0;
     if (typeof raw.backPlate === "boolean") p.backPlate = raw.backPlate;
     if (typeof raw.numbering === "boolean") p.numbering = raw.numbering;
     return p;
@@ -12466,7 +12480,136 @@ function shelfTopY(p, s, d) {
 function shelfLayerHeight(p, s) {
   return shelfBaseHeight(p) + 0.85 * p.waveHeight * Math.abs(s);
 }
-/** Profil warstwy w (głębokość, wysokość), CCW, samples punktów góry. */
+/** Zaokrągla wybrane wypukłe narożniki zamkniętego obrysu łukiem
+ *  o zadanym promieniu. Punkty styczności leżą na obrysie w odległości
+ *  wynikającej z kąta narożnika (dla prostych krawędzi to dokładny
+ *  fillet, dla falistej płyty tylnej łuk idzie za obrysem), a przy
+ *  ostrym kącie albo krótkiej krawędzi łuk sam się zmniejsza, żeby
+ *  nie nachodził na sąsiedni narożnik. Promień 0 = ostre rogi. */
+function shelfRoundedOutline(pts, radius, cornerIndices) {
+  if (!(radius > 0) || !pts || pts.length < 3) return pts;
+  const points = [];
+  for (const pt of pts) {
+    const last = points[points.length - 1];
+    if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) > 1e-9)
+      points.push([pt[0], pt[1]]);
+  }
+  if (points.length > 1 &&
+      Math.hypot(points[points.length - 1][0] - points[0][0],
+        points[points.length - 1][1] - points[0][1]) <= 1e-9)
+    points.pop();
+  const n = points.length;
+  if (n < 3) return points;
+  const corners = [...new Set(cornerIndices || points.map((_, i) => i))]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < n)
+    .sort((a, b) => a - b);
+  if (!corners.length) return points;
+  const segLen = points.map((pt, i) => {
+    const q = points[(i + 1) % n];
+    return Math.hypot(q[0] - pt[0], q[1] - pt[1]);
+  });
+  const cum = [0];
+  for (const len of segLen) cum.push(cum[cum.length - 1] + len);
+  const total = cum[n];
+  if (!(total > 0)) return points;
+  const pointAt = (distance) => {
+    const d = ((distance % total) + total) % total;
+    let lo = 0, hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid + 1] < d) lo = mid + 1; else hi = mid;
+    }
+    const a = points[lo], b = points[(lo + 1) % n];
+    const t = segLen[lo] > 0 ? (d - cum[lo]) / segLen[lo] : 0;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const fillets = new Map();
+  corners.forEach((idx, pos) => {
+    const prev = points[(idx + n - 1) % n], pt = points[idx],
+      next = points[(idx + 1) % n];
+    const ax = prev[0] - pt[0], ay = prev[1] - pt[1];
+    const bx = next[0] - pt[0], by = next[1] - pt[1];
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    if (la < 1e-9 || lb < 1e-9) return;
+    const ua = [ax / la, ay / la], ub = [bx / lb, by / lb];
+    const dot = Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]));
+    const theta = Math.acos(dot);
+    if (theta < 0.02 || theta > Math.PI - 0.02) return;
+    const prevCorner = corners[(pos + corners.length - 1) % corners.length];
+    const nextCorner = corners[(pos + 1) % corners.length];
+    const distPrev = (((cum[idx] - cum[prevCorner]) % total) + total) % total || total;
+    const distNext = (((cum[nextCorner] - cum[idx]) % total) + total) % total || total;
+    const trim = Math.min(radius / Math.tan(theta / 2),
+      distPrev * 0.45, distNext * 0.45);
+    if (!(trim > 0.01)) return;
+    const a = pointAt(cum[idx] - trim), b = pointAt(cum[idx] + trim);
+    let bis = [ua[0] + ub[0], ua[1] + ub[1]];
+    const bl = Math.hypot(bis[0], bis[1]);
+    if (bl < 1e-9) return;
+    bis = [bis[0] / bl, bis[1] / bl];
+    // Środek łuku na dwusiecznej kąta, równo oddalony od obu
+    // punktów styczności — dla prostych krawędzi daje promień
+    // dokładnie zadany, dla falistego obrysu promień zbliżony.
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const ba = [b[0] - a[0], b[1] - a[1]];
+    const denom = bis[0] * ba[0] + bis[1] * ba[1];
+    let s;
+    if (Math.abs(denom) < 1e-9) {
+      const rEff = trim * Math.tan(theta / 2);
+      s = rEff / Math.sin(theta / 2);
+    } else {
+      s = ((mid[0] - pt[0]) * ba[0] + (mid[1] - pt[1]) * ba[1]) / denom;
+    }
+    if (!(s > 0) || !Number.isFinite(s)) return;
+    const center = [pt[0] + bis[0] * s, pt[1] + bis[1] * s];
+    const arcRadius = Math.hypot(a[0] - center[0], a[1] - center[1]);
+    if (!(arcRadius > 0.01) || !Number.isFinite(arcRadius)) return;
+    fillets.set(idx, { trim, a, b, center, arcRadius });
+  });
+  if (!fillets.size) return points;
+  const out = [];
+  const push = (pt) => {
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) > 1e-7) out.push(pt);
+  };
+  for (let i = 0; i < n; i++) {
+    const fillet = fillets.get(i);
+    if (fillet) {
+      const { a, b, center, arcRadius } = fillet;
+      const a0 = Math.atan2(a[1] - center[1], a[0] - center[0]);
+      const a1 = Math.atan2(b[1] - center[1], b[0] - center[0]);
+      let delta = a1 - a0;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      const steps = Math.max(3, Math.ceil(Math.abs(delta) / (Math.PI / 14)));
+      for (let k = 0; k <= steps; k++) {
+        if (k === 0) push(a);
+        else if (k === steps) push(b);
+        else {
+          const ang = a0 + (delta * k) / steps;
+          push([center[0] + arcRadius * Math.cos(ang),
+            center[1] + arcRadius * Math.sin(ang)]);
+        }
+      }
+      continue;
+    }
+    let skip = false;
+    for (const [idx, f] of fillets) {
+      const distFrom = (((cum[i] - cum[idx]) % total) + total) % total;
+      const distTo = (((cum[idx] - cum[i]) % total) + total) % total;
+      if ((distFrom > 1e-9 && distFrom < f.trim - 1e-7) ||
+          (distTo > 1e-9 && distTo < f.trim - 1e-7)) { skip = true; break; }
+    }
+    if (!skip) push(points[i]);
+  }
+  if (out.length > 1 &&
+      Math.hypot(out[out.length - 1][0] - out[0][0],
+        out[out.length - 1][1] - out[0][1]) <= 1e-7)
+    out.pop();
+  return out;
+}
+/** Profil warstwy w (głębokość, wysokość), CCW, samples punktów góry.
+ *  Cztery rogi profilu zaokrągla promień z parametrów półki. */
 function shelfProfile(p, s, samples) {
   const n = samples || 16;
   const h = shelfLayerHeight(p, s);
@@ -12479,7 +12622,7 @@ function shelfProfile(p, s, samples) {
     const d = (p.depth * i) / n;
     pts.push([d, shelfTopY(p, s, d)]);
   }
-  return pts;
+  return shelfRoundedOutline(pts, p.cornerRadius || 0, [0, n, n + 1, 2 * n + 1]);
 }
 const SHELF_DIGITS = {
   "0": [[0, 0], [0.62, 0], [0.62, 1], [0, 1], [0, 0]],
@@ -12570,7 +12713,10 @@ function generateShelf(p) {
       plateTopMin = Math.min(plateTopMin, top);
       plateBotMax = Math.max(plateBotMax, bot);
     }
-    const outline = botPts.concat(topPts.slice().reverse());
+    const rawOutline = botPts.concat(topPts.slice().reverse());
+    // Rogi płyty tylnej zaokrągla ten sam promień co warstwy.
+    const outline = shelfRoundedOutline(rawOutline, p.cornerRadius || 0,
+      [0, samples, samples + 1, 2 * samples + 1]);
     const ys = outline.map((pt) => pt[1]);
     const cleatH = 45;
     const bandFits = plateTopMin - plateBotMax >= cleatH;
@@ -12610,7 +12756,9 @@ function generateShelf(p) {
     warnings.push("Wysokość fali jest duża względem głębokości — półka będzie mocno rzeźbiarska i mniej miejsca zostanie na przedmioty.");
   // Części do wycięcia (układ lokalny: lewy dolny róg w 0,0).
   const parts = [];
-  const rectPts = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+  // Listwa ścienna i klocki zawieszki też mają zaokrąglone rogi.
+  const rectPts = (w, h) => shelfRoundedOutline(
+    [[0, 0], [w, 0], [w, h], [0, h]], p.cornerRadius || 0);
   if (back) {
     const holes = [];
     for (const cx of back.blocks)
@@ -12643,12 +12791,16 @@ function generateShelf(p) {
   for (const layer of layers) {
     let strokes = [];
     if (p.numbering) {
+      // Numer odsuwa się od tylnego dolnego rogu o promień
+      // zaokrąglenia, żeby grawer nie wyszedł poza materiał.
+      const numberX = 15 + Math.min(18, (p.cornerRadius || 0) * 0.75);
+      const numberW = String(layer.n).length * 14 * 0.82;
       let base = -Infinity;
-      for (let d = 14; d <= 52; d += 4) {
+      for (let d = numberX; d <= numberX + numberW; d += 4) {
         const y = shelfTopY(p, layer.s, d) - shelfLayerHeight(p, layer.s);
         base = Math.max(base, y);
       }
-      strokes = shelfNumberStrokes(layer.n, 15, base + 8 - layer.minY, 14);
+      strokes = shelfNumberStrokes(layer.n, numberX, base + 8 - layer.minY, 14);
     }
     parts.push({
       kind: "layer", label: "Warstwa " + layer.n, n: layer.n,
@@ -12740,6 +12892,8 @@ function shelfPartsHtml(g) {
   const rows = [];
   rows.push([t("Warstwy półki (ponumerowane)"), "×" + g.count + " · " +
     formatMm(p.depth) + " mm " + t("głębokości") + " · t " + formatMm(p.plateThickness) + " mm"]);
+  rows.push([t("Zaokrąglenie rogów warstw i podstawy"),
+    p.cornerRadius > 0 ? "R" + formatMm(p.cornerRadius) + " mm" : t("ostre rogi")]);
   if (g.back) {
     rows.push([t("Płyta tylna (podstawa do ściany)"), "×1 · " +
       formatMm(Math.round(g.actualLength)) + " × " + formatMm(Math.round(g.back.maxY - g.back.minY)) + " mm"]);
@@ -12776,9 +12930,10 @@ function shelfPartsHtml(g) {
 }
 function shelfSummaryText(g) {
   const p = g.params;
-  return t("Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}",
+  return t("Półka {l} × {d} mm · warstw: {n} · fala {a} mm · rogi R{r} mm · desek do cięcia: {b}",
     { l: formatMm(Math.round(g.actualLength)), d: formatMm(p.depth),
-      n: g.count, a: formatMm(p.waveHeight), b: g.boards.length });
+      n: g.count, a: formatMm(p.waveHeight), r: formatMm(p.cornerRadius || 0),
+      b: g.boards.length });
 }
 /** Podgląd 3D półki: warstwy jak na zdjęciu, płyta tylna i ściana. */
 function drawShelf3d(canvas, model) {
@@ -14615,6 +14770,7 @@ function renderModal() {
       '<span class="chip chip-accent mono">' + esc(shelfSummaryText(g)) + "</span>" +
       '<span class="chip mono">' + esc(t("grubość płyty t {t} mm", { t: formatMm(sp.plateThickness) })) + "</span>" +
       '<span class="chip mono">' + esc(t("odstęp warstw {n} mm", { n: formatMm(sp.gap) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("rogi R{r} mm", { r: formatMm(sp.cornerRadius || 0) })) + "</span>" +
       (sp.backPlate ? '<span class="chip mono">' + esc(t("płyta tylna z zawieszką")) + "</span>" : "") +
       "</div>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +

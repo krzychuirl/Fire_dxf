@@ -8748,11 +8748,13 @@ const EXTRA_EN = {
   "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Automatic note translation is off. Turn it on to send the note text to the external MyMemory translation service and translate it into your language.",
   "Włącz tłumaczenie uwag (MyMemory)": "Turn on note translation (MyMemory)",
   "Groove designer": "Groove designer",
-  "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu": "groove lines on a door: vertical, horizontal, diagonal with an adjustable angle, or diagonal in a frame; optionally a door with an arch at the top (arch height and radius), with the lines and frame clipped to it automatically; set the number of lines and spacing by hand or automatically from a minimum gap fitted to the door, and the DXF and .mpr are built from the preview",
+  "linie groove na drzwiach: pionowe, poziome albo na ukos z regulowanym kątem — każdy układ także w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu": "groove lines on a door: vertical, horizontal or diagonal with an adjustable angle — every layout also in a frame; optionally a door with an arch at the top (arch height and radius), with the lines and frame clipped to it automatically; set the number of lines and spacing by hand or automatically from a minimum gap fitted to the door, and the DXF and .mpr are built from the preview",
   "Pionowe": "Vertical",
   "Poziome": "Horizontal",
   "Na ukos": "Diagonal",
   "Ukos w ramce": "Diagonal in a frame",
+  "Pionowe w ramce": "Vertical in a frame",
+  "Poziome w ramce": "Horizontal in a frame",
   "Drzwi z łukiem na górze": "Door with an arch at the top",
   "Wysokość łuku (mm)": "Arch height (mm)",
   "Promień łuku R (mm)": "Arch radius R (mm)",
@@ -8778,6 +8780,8 @@ const EXTRA_EN = {
   "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome.": "Groove designer: the diagonal angle must be from -80° to -5° or from 5° to 80°. For 0°, choose horizontal lines.",
   "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę.": "Groove designer: the frame margin cannot be negative and must leave room for the frame.",
   "Groove designer: linie na ukos nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz margines ramki.": "Groove designer: the diagonal lines do not fit inside the frame. Reduce the number of lines or spacing, change the angle, or reduce the frame margin.",
+  "Groove designer: linie pionowe nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki.": "Groove designer: the vertical lines do not fit inside the frame. Reduce the number of lines or spacing, or reduce the frame margin.",
+  "Groove designer: linie poziome nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki.": "Groove designer: the horizontal lines do not fit inside the frame. Reduce the number of lines or spacing, or reduce the frame margin.",
   "Groove designer: linie na ukos nie mieszczą się między marginesami. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz marginesy.": "Groove designer: the diagonal lines do not fit between the margins. Reduce the number of lines or spacing, change the angle, or reduce the margins.",
   "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t.": "Groove designer: the groove depth must be smaller than the door thickness t.",
   "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Groove designer: project parameters are missing — open the edit form and save the project again.",
@@ -8797,7 +8801,7 @@ const EXTRA_EN = {
   "ścieżek w programie: {n}": "paths in the program: {n}",
   "Podgląd linii groove na drzwiach": "Preview of groove lines on the door",
   "np. Groove drzwi 813 — ukos w ramce": "e.g. Door groove 813 — diagonal in a frame",
-  "Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Groove lines on a door: vertical, horizontal, diagonal or diagonal in a frame. Optionally turn on a door with an arch at the top — the lines and frame are clipped to the arch. The pattern is centred on the door, spacing is between line centres, and margins are the smallest distance from the lines to the edge. The preview at the top shows the door upright and recalculates at once.",
+  "Linie groove na drzwiach: pionowe, poziome albo na ukos — każdy układ także w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Groove lines on a door: vertical, horizontal or diagonal — every layout also in a frame. Optionally turn on a door with an arch at the top — the lines and frame are clipped to the arch. The pattern is centred on the door, spacing is between line centres, and margins are the smallest distance from the lines to the edge. The preview at the top shows the door upright and recalculates at once.",
   "Układ linii groove": "Groove line layout",
   "Szerokość drzwi (mm)": "Door width (mm)",
   "Wysokość drzwi (mm)": "Door height (mm)",
@@ -8814,11 +8818,12 @@ const EXTRA_EN = {
   "gap {s} mm": "gap {s} mm",
   "Wynik: {n} linii, równy gap {s} mm (nie mniejszy niż {m} mm).": "Result: {n} lines, even gap {s} mm (not smaller than {m} mm).",
   "Wynik: 1 linia pośrodku — w dostępnym obszarze nie ma miejsca na dwie linie z gapem co najmniej {m} mm.": "Result: 1 line in the middle — the available area has no room for two lines with a gap of at least {m} mm.",
-  "Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom: pierwsza i ostatnia linia dokładnie na marginesie. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.": "Enter the minimum gap, e.g. 100 mm. The program picks the number of lines and an even spacing that is not smaller than the value entered, as close to it as possible, across the whole available height or width. Vertical and horizontal: the first and last line sit exactly on the margin. Diagonal: spacing is measured perpendicular to the lines, including from the corners of the margins or frame to the outermost lines. On an arched door the lines are clipped to the arch, and very short ends at the arch disappear.",
+  "Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom bez ramki: pierwsza i ostatnia linia dokładnie na marginesie. Pion i poziom w ramce: gap od ramki do skrajnych linii jest równy gapowi między liniami, więc linie nie pokrywają się z ramką. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.": "Enter the minimum gap, e.g. 100 mm. The program picks the number of lines and an even spacing that is not smaller than the value entered, as close to it as possible, across the whole available height or width. Vertical and horizontal without a frame: the first and last line sit exactly on the margin. Vertical and horizontal in a frame: the gap from the frame to the outermost lines equals the gap between the lines, so the lines do not overlap the frame. Diagonal: spacing is measured perpendicular to the lines, including from the corners of the margins or frame to the outermost lines. On an arched door the lines are clipped to the arch, and very short ends at the arch disappear.",
   "Groove designer: minimalny gap musi być większy od zera.": "Groove designer: the minimum gap must be greater than zero.",
   "Groove designer: automatyczny gap daje ponad 100 linii. Zwiększ minimalny gap albo marginesy.": "Groove designer: the automatic gap gives more than 100 lines. Increase the minimum gap or the margins.",
   "Groove designer: minimalny gap jest za mały dla ukosu — skrajne linie przy rogach byłyby za krótkie. Zwiększ minimalny gap.": "Groove designer: the minimum gap is too small for a diagonal — the outermost lines at the corners would be too short. Increase the minimum gap.",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "The frame runs at the given distance from the door edge, and the diagonal lines are clipped to the frame and meet it at their ends. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
+  "Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.": "The frame runs at the given distance from the door edge, and the lines are clipped to the frame and meet it at their ends.",
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Diagonal lines are clipped to the margin rectangle. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Lines end at the margins. Groove width depends on the TNO cutter diameter entered when downloading the .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "The DXF contains the door outline and groove lines. The .mpr program mills only the groove lines{ramka} with the cutter centre at ZA t-depth, and long doors go horizontal in the DXF and .mpr, top on the left.",
@@ -9349,11 +9354,13 @@ const EXTRA_MD = {
   "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Traducerea automată a notei este oprită. Activeaz-o ca textul notei să fie trimis la serviciul extern de traducere MyMemory și tradus în limba ta.",
   "Włącz tłumaczenie uwag (MyMemory)": "Activează traducerea notelor (MyMemory)",
   "Groove designer": "Groove designer",
-  "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu": "linii groove pe ușă: verticale, orizontale, diagonale cu unghi reglabil sau diagonale în ramă; opțional ușă cu arc în partea de sus (înălțimea și raza arcului), la care liniile și rama se taie automat; numărul de linii și spațiul le setezi manual sau automat dintr-un gap minim potrivit la ușă, iar DXF și .mpr se fac din previzualizare",
+  "linie groove na drzwiach: pionowe, poziome albo na ukos z regulowanym kątem — każdy układ także w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu": "linii groove pe ușă: verticale, orizontale sau diagonale cu unghi reglabil — fiecare așezare și în ramă; opțional ușă cu arc în partea de sus (înălțimea și raza arcului), la care liniile și rama se taie automat; numărul de linii și spațiul le setezi manual sau automat dintr-un gap minim potrivit la ușă, iar DXF și .mpr se fac din previzualizare",
   "Pionowe": "Verticale",
   "Poziome": "Orizontale",
   "Na ukos": "Diagonale",
   "Ukos w ramce": "Diagonale în ramă",
+  "Pionowe w ramce": "Verticale în ramă",
+  "Poziome w ramce": "Orizontale în ramă",
   "Drzwi z łukiem na górze": "Ușă cu arc în partea de sus",
   "Wysokość łuku (mm)": "Înălțimea arcului (mm)",
   "Promień łuku R (mm)": "Raza arcului R (mm)",
@@ -9379,6 +9386,8 @@ const EXTRA_MD = {
   "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome.": "Groove designer: unghiul diagonalei trebuie să fie de la -80° la -5° sau de la 5° la 80°. Pentru 0° alege linii orizontale.",
   "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę.": "Groove designer: marginea ramei nu poate fi negativă și trebuie să lase loc pentru ramă.",
   "Groove designer: linie na ukos nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz margines ramki.": "Groove designer: liniile diagonale nu încap în ramă. Micșorează numărul de linii sau spațiul, schimbă unghiul ori micșorează marginea ramei.",
+  "Groove designer: linie pionowe nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki.": "Groove designer: liniile verticale nu încap în ramă. Micșorează numărul de linii sau spațiul ori micșorează marginea ramei.",
+  "Groove designer: linie poziome nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki.": "Groove designer: liniile orizontale nu încap în ramă. Micșorează numărul de linii sau spațiul ori micșorează marginea ramei.",
   "Groove designer: linie na ukos nie mieszczą się między marginesami. Zmniejsz liczbę linii albo odstęp, zmień kąt albo zmniejsz marginesy.": "Groove designer: liniile diagonale nu încap între margini. Micșorează numărul de linii sau spațiul, schimbă unghiul ori micșorează marginile.",
   "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t.": "Groove designer: adâncimea groove trebuie să fie mai mică decât grosimea ușii t.",
   "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Groove designer: lipsesc parametrii proiectului — deschide editarea și salvează proiectul din nou.",
@@ -9398,7 +9407,7 @@ const EXTRA_MD = {
   "ścieżek w programie: {n}": "trasee în program: {n}",
   "Podgląd linii groove na drzwiach": "Previzualizarea liniilor groove pe ușă",
   "np. Groove drzwi 813 — ukos w ramce": "de ex. Groove ușă 813 — diagonale în ramă",
-  "Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Linii groove pe ușă: verticale, orizontale, diagonale sau diagonale în ramă. Opțional activează ușa cu arc în partea de sus — liniile și rama se taie la arc. Modelul este centrat pe ușă, spațiul este între centrele liniilor, iar marginile sunt distanța minimă de la linii la margine. Previzualizarea de sus arată ușa vertical și se recalculează imediat.",
+  "Linie groove na drzwiach: pionowe, poziome albo na ukos — każdy układ także w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.": "Linii groove pe ușă: verticale, orizontale sau diagonale — fiecare așezare și în ramă. Opțional activează ușa cu arc în partea de sus — liniile și rama se taie la arc. Modelul este centrat pe ușă, spațiul este între centrele liniilor, iar marginile sunt distanța minimă de la linii la margine. Previzualizarea de sus arată ușa vertical și se recalculează imediat.",
   "Układ linii groove": "Așezarea liniilor groove",
   "Szerokość drzwi (mm)": "Lățimea ușii (mm)",
   "Wysokość drzwi (mm)": "Înălțimea ușii (mm)",
@@ -9415,11 +9424,12 @@ const EXTRA_MD = {
   "gap {s} mm": "spațiu {s} mm",
   "Wynik: {n} linii, równy gap {s} mm (nie mniejszy niż {m} mm).": "Rezultat: {n} linii, spațiu egal {s} mm (nu mai mic de {m} mm).",
   "Wynik: 1 linia pośrodku — w dostępnym obszarze nie ma miejsca na dwie linie z gapem co najmniej {m} mm.": "Rezultat: 1 linie la mijloc — în zona disponibilă nu este loc pentru două linii cu spațiu de cel puțin {m} mm.",
-  "Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom: pierwsza i ostatnia linia dokładnie na marginesie. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.": "Introdu gap-ul minim, de ex. 100 mm. Programul alege singur numărul de linii și un spațiu egal, nu mai mic decât cel introdus, cât mai aproape de el, pe toată înălțimea sau lățimea disponibilă. Vertical și orizontal: prima și ultima linie stau exact pe margine. Diagonal: spațiul se măsoară perpendicular pe linii, inclusiv de la colțurile marginilor sau ramei la liniile extreme. La ușa cu arc liniile se taie la arc, iar capetele foarte scurte de la arc dispar.",
+  "Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom bez ramki: pierwsza i ostatnia linia dokładnie na marginesie. Pion i poziom w ramce: gap od ramki do skrajnych linii jest równy gapowi między liniami, więc linie nie pokrywają się z ramką. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.": "Introdu gap-ul minim, de ex. 100 mm. Programul alege singur numărul de linii și un spațiu egal, nu mai mic decât cel introdus, cât mai aproape de el, pe toată înălțimea sau lățimea disponibilă. Vertical și orizontal fără ramă: prima și ultima linie stau exact pe margine. Vertical și orizontal în ramă: spațiul de la ramă la liniile extreme este egal cu spațiul dintre linii, deci liniile nu se suprapun cu rama. Diagonal: spațiul se măsoară perpendicular pe linii, inclusiv de la colțurile marginilor sau ramei la liniile extreme. La ușa cu arc liniile se taie la arc, iar capetele foarte scurte de la arc dispar.",
   "Groove designer: minimalny gap musi być większy od zera.": "Groove designer: gap-ul minim trebuie să fie mai mare decât zero.",
   "Groove designer: automatyczny gap daje ponad 100 linii. Zwiększ minimalny gap albo marginesy.": "Groove designer: gap-ul automat dă peste 100 de linii. Mărește gap-ul minim sau marginile.",
   "Groove designer: minimalny gap jest za mały dla ukosu — skrajne linie przy rogach byłyby za krótkie. Zwiększ minimalny gap.": "Groove designer: gap-ul minim este prea mic pentru diagonale — liniile extreme de la colțuri ar fi prea scurte. Mărește gap-ul minim.",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Rama merge la distanța dată de marginea ușii, iar liniile diagonale se taie la ramă și ajung la ea cu capetele. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
+  "Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.": "Rama merge la distanța dată de marginea ușii, iar liniile se taie la ramă și ajung la ea cu capetele.",
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Liniile diagonale se taie la dreptunghiul marginilor. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Liniile se termină la margini. Lățimea groove depinde de diametrul frezei TNO introdus la descărcarea .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "DXF conține conturul ușii și liniile groove. Programul .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA t-adâncime, iar ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga.",
@@ -9474,7 +9484,7 @@ const RULES = [
   ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
   ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
-  ["Groove designer", "linie groove na drzwiach: pionowe, poziome, na ukos z regulowanym kątem albo ukos w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu"],
+  ["Groove designer", "linie groove na drzwiach: pionowe, poziome albo na ukos z regulowanym kątem — każdy układ także w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu"],
   ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
 ];
 
@@ -11833,7 +11843,7 @@ function detailHtml(p) {
         esc(t(g.orientation === "poziom"
           ? "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem."
           : "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.",
-          { ramka: gp.mode === "framed-diagonal" ? t(" i ramkę") : "", d: formatMm(gp.depth) })) + "</p>";
+          { ramka: gp.mode.startsWith("framed-") ? t(" i ramkę") : "", d: formatMm(gp.depth) })) + "</p>";
     } else if (g && "error" in g) {
       s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
     }
@@ -12049,7 +12059,7 @@ function mprBoxHtml(p, eff, mismatch) {
       ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.")
       : p.kind === "groove" && grooveParams
       ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA t-{d}, a obrys drzwi nie jest frezowany.",
-          { ramka: grooveParams.mode === "framed-diagonal" ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
+          { ramka: grooveParams.mode.startsWith("framed-") ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
     '<label class="field"><span>' + esc(t("Grubość materiału t (mm)")) + "</span>" +
@@ -13345,8 +13355,9 @@ function openShelf3dFromProject(p) {
 }
 
 /* ===== Groove designer (linie groove na drzwiach) =====
- * Projekt drzwiowy: rozmiar drzwi i linie groove pionowe, poziome,
- * na ukos (regulowany kąt) albo na ukos w ramce. Opcjonalnie
+ * Projekt drzwiowy: rozmiar drzwi i linie groove pionowe, poziome
+ * albo na ukos (regulowany kąt) — każdy układ także w ramce.
+ * Opcjonalnie
  * (domyślnie wyłączone) drzwi z łukiem na górze: wysokość drzwi to
  * cały gabaryt z łukiem, boki idą prosto do wysokości drzwi minus
  * wysokość łuku, a wyżej jest łuk o promieniu liczonym z wysokości
@@ -13359,9 +13370,10 @@ function openShelf3dFromProject(p) {
  * linii, a marginesy są najmniejszą odległością linii od krawędzi.
  * Opcjonalny automatyczny gap sam dobiera liczbę linii i równy
  * odstęp nie mniejszy niż wpisany minimalny gap.
- * Ukos przycina się do prostokąta marginesów, a ukos w ramce do
- * samej ramki (końce linii dochodzą do ramki, przy łuku także do
- * łuku ramki). Podgląd pokazuje drzwi pionowo; DXF i .mpr trzymają
+ * Ukos przycina się do prostokąta marginesów, a układy w ramce
+ * do samej ramki: pionowe kończą się na dolnej i górnej ramce
+ * (przy łuku na łuku ramki), poziome na bocznych ramkach (przy
+ * łuku na łuku ramki), ukos dochodzi końcami do ramki. Podgląd pokazuje drzwi pionowo; DXF i .mpr trzymają
  * zasadę orientacji: długie drzwi w poziomie z górą po lewej,
  * krótkie normalnie. DXF ma obrys drzwi do orientacji (przy łuku
  * z łukiem ARC na górze), ale .mpr frezuje tylko linie groove
@@ -13369,11 +13381,14 @@ function openShelf3dFromProject(p) {
  * Stare projekty z usuniętymi układami łukowymi linii otwierają
  * się jako pionowe / ukos w ramce.
  */
-const GROOVE_MODES = ["vertical", "horizontal", "diagonal", "framed-diagonal"];
+const GROOVE_MODES = ["vertical", "horizontal", "diagonal",
+  "framed-vertical", "framed-horizontal", "framed-diagonal"];
 const GROOVE_MODE_LABEL = {
   vertical: "Pionowe",
   horizontal: "Poziome",
   diagonal: "Na ukos",
+  "framed-vertical": "Pionowe w ramce",
+  "framed-horizontal": "Poziome w ramce",
   "framed-diagonal": "Ukos w ramce",
 };
 const DEFAULT_GROOVE = {
@@ -13519,7 +13534,10 @@ function generateGroove(pInput) {
   if (!(p.depth > 0 && p.depth <= 30))
     return { error: "Groove designer: głębokość groove musi być większa od zera i nie większa niż 30 mm." };
   const W = p.doorWidth, H = p.doorHeight;
-  const isFramed = p.mode === "framed-diagonal";
+  const isFramed = p.mode.startsWith("framed-");
+  const isVertical = p.mode === "vertical" || p.mode === "framed-vertical";
+  const isHorizontal = p.mode === "horizontal" || p.mode === "framed-horizontal";
+  const isDiagonal = p.mode === "diagonal" || p.mode === "framed-diagonal";
   // Łuk na górze drzwi: środek łuku na osi drzwi, promień R pod
   // wierzchołkiem; boki proste do springY, wyżej łuk.
   let arch = null;
@@ -13537,7 +13555,7 @@ function generateGroove(pInput) {
         !(p.marginY >= 0 && p.marginY < H / 2))
       return { error: "Groove designer: marginesy nie mogą być ujemne i muszą zostawiać miejsce na linie." };
   }
-  if (p.mode === "diagonal" || p.mode === "framed-diagonal") {
+  if (isDiagonal) {
     if (!(Math.abs(p.angle) >= 5 && Math.abs(p.angle) <= 80))
       return { error: "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome." };
   }
@@ -13575,9 +13593,13 @@ function generateGroove(pInput) {
   if (p.autoGap) {
     /* Automatyczny gap: najwięcej linii, ile mieści się przy równym
      * odstępie nie mniejszym niż minimalny gap, więc wynikowy gap
-     * jest najbliższy wpisanej liczbie od góry. Pion/poziom dzieli
-     * obszar między marginesami na równe odstępy z pierwszą i ostatnią
-     * linią dokładnie na marginesie. Ukos dzieli rzut prostokąta
+     * jest najbliższy wpisanej liczbie od góry. Pion/poziom bez
+     * ramki dzieli obszar między marginesami na równe odstępy
+     * z pierwszą i ostatnią linią dokładnie na marginesie.
+     * Pion/poziom w ramce dzieli wnętrze ramki tak, że gap od ramki
+     * do skrajnych linii jest równy gapowi między liniami, więc
+     * żadna linia nie pokrywa się z ramką (ramka frezuje się raz).
+     * Ukos dzieli rzut prostokąta
      * marginesów/ramki na kierunek prostopadły do linii na równe
      * odstępy, także od rogów do skrajnych linii, żeby wzór wypełniał
      * cały prostokąt bez pustych rogów większych niż jeden gap.
@@ -13586,9 +13608,15 @@ function generateGroove(pInput) {
     if (p.mode === "vertical") {
       available = W - 2 * p.marginX;
       linesOnEdges = true;
+    } else if (p.mode === "framed-vertical") {
+      available = W - 2 * p.frameMargin;
+      linesOnEdges = false;
     } else if (p.mode === "horizontal") {
       available = H - 2 * p.marginY;
       linesOnEdges = true;
+    } else if (p.mode === "framed-horizontal") {
+      available = H - 2 * p.frameMargin;
+      linesOnEdges = false;
     } else {
       const rad = p.angle * Math.PI / 180;
       available = (rect.x2 - rect.x1) * Math.abs(Math.sin(rad)) +
@@ -13609,19 +13637,33 @@ function generateGroove(pInput) {
   const span = (p.lineCount - 1) * p.spacing;
   const offsets = Array.from({ length: p.lineCount },
     (_, i) => (i - (p.lineCount - 1) / 2) * p.spacing);
-  if (p.mode === "vertical") {
-    if (span > W - 2 * p.marginX + 1e-9)
-      return { error: "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny." };
+  if (isVertical) {
+    // W ramce rozstaw liczy się do boków ramki, a końce linii
+    // dochodzą do dolnej i górnej ramki (przy łuku przycina je
+    // łuk ramki). Bez ramki jak dotąd: marginesy boczne/górny-dolny.
+    const side = isFramed ? p.frameMargin : p.marginX;
+    const end = isFramed ? p.frameMargin : p.marginY;
+    if (span > W - 2 * side + 1e-9)
+      return { error: isFramed
+        ? "Groove designer: linie pionowe nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki."
+        : "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny." };
     for (const off of offsets) {
-      const seg = [[W / 2 + off, p.marginY], [W / 2 + off, H - p.marginY]];
+      const seg = [[W / 2 + off, end], [W / 2 + off, H - end]];
       const clipped = arch ? grooveClipToArchRegion(seg, archRegion) : seg;
       if (clipped) lines.push(clipped);
     }
-  } else if (p.mode === "horizontal") {
-    if (span > H - 2 * p.marginY + 1e-9)
-      return { error: "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny." };
+  } else if (isHorizontal) {
+    // W ramce rozstaw liczy się do dolnej i górnej ramki, a końce
+    // linii dochodzą do bocznych ramek (przy łuku linie nad
+    // początkiem łuku przycina łuk ramki). Bez ramki jak dotąd.
+    const side = isFramed ? p.frameMargin : p.marginY;
+    const end = isFramed ? p.frameMargin : p.marginX;
+    if (span > H - 2 * side + 1e-9)
+      return { error: isFramed
+        ? "Groove designer: linie poziome nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki."
+        : "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny." };
     for (const off of offsets) {
-      const seg = [[p.marginX, H / 2 + off], [W - p.marginX, H / 2 + off]];
+      const seg = [[end, H / 2 + off], [W - end, H / 2 + off]];
       const clipped = arch ? grooveClipToArchRegion(seg, archRegion) : seg;
       if (clipped) lines.push(clipped);
     }
@@ -13767,7 +13809,7 @@ function grooveSummaryText(g) {
   if (p.archTop && g.archRadius)
     parts.push(t("łuk na górze {h} mm, R {r} mm",
       { h: formatMm(p.archHeight), r: formatMm(Math.round(g.archRadius)) }));
-  if (p.mode === "framed-diagonal")
+  if (p.mode.startsWith("framed-"))
     parts.push(t("margines ramki {m} mm", { m: formatMm(p.frameMargin) }));
   parts.push(t("głębokość {d} mm", { d: formatMm(p.depth) }));
   return parts.join(" · ");
@@ -14641,7 +14683,7 @@ function formBodyHtml(f) {
       esc(String(gp[key])) + '" aria-label="' + esc(t(label)) + '"></div>';
     s += '<section class="sub-box" aria-label="' + esc(t("Groove designer")) + '">' +
       '<p class="small dim" style="margin:0">' +
-      esc(t("Linie groove na drzwiach: pionowe, poziome, na ukos albo na ukos w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.")) + "</p>" +
+      esc(t("Linie groove na drzwiach: pionowe, poziome albo na ukos — każdy układ także w ramce. Opcjonalnie włącz drzwi z łukiem na górze — linie i ramka przytną się do łuku. Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami linii, a marginesy są najmniejszą odległością linii od krawędzi. Podgląd u góry pokazuje drzwi pionowo i przelicza się od razu.")) + "</p>" +
       '<div class="kind-group" role="group" aria-label="' + esc(t("Układ linii groove")) + '" style="margin:.75rem 0 0">' +
       GROOVE_MODES.map((mode) => '<button type="button" data-groove-mode="' + mode +
         '" aria-pressed="' + (gp.mode === mode) + '" class="' +
@@ -14657,7 +14699,7 @@ function formBodyHtml(f) {
       esc(t("Automatyczny gap — dopasuj do wysokości / szerokości drzwi")) + "</label>" +
       (gp.autoGap
         ? '<p class="tiny dim" style="margin:.35rem 0 0">' +
-          esc(t("Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom: pierwsza i ostatnia linia dokładnie na marginesie. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.")) + "</p>" +
+          esc(t("Wpisz minimalny gap, np. 100 mm. Program sam dobiera liczbę linii i równy odstęp nie mniejszy niż wpisany, najbliższy tej liczbie, na całej dostępnej wysokości albo szerokości. Pion i poziom bez ramki: pierwsza i ostatnia linia dokładnie na marginesie. Pion i poziom w ramce: gap od ramki do skrajnych linii jest równy gapowi między liniami, więc linie nie pokrywają się z ramką. Ukos: odstęp liczony prostopadle do linii, także od rogów marginesów albo ramki do skrajnych linii. Przy drzwiach z łukiem linie przycinają się do łuku, a bardzo krótkie końcówki przy łuku znikają.")) + "</p>" +
           '<p class="small" id="groove-auto-result" style="margin:.45rem 0 0"><strong>' +
           esc(grooveAutoResultText(generateGroove(gp))) + "</strong></p>"
         : "") +
@@ -14684,7 +14726,7 @@ function formBodyHtml(f) {
           '" aria-label="' + esc(t("Promień łuku R (mm)")) + '"></div>'
         : "") +
       grooveField("depth", "Głębokość groove (mm)", 1, 12, 0.5, " mm") +
-      (gp.mode === "framed-diagonal"
+      (gp.mode.startsWith("framed-")
         ? grooveField("frameMargin", "Margines ramki (mm)", 0, 400, 5, " mm")
         : grooveField("marginX", "Margines boczny (mm)", 0, 400, 5, " mm") +
           grooveField("marginY", "Margines górny i dolny (mm)", 0, 600, 5, " mm")) +
@@ -14692,6 +14734,8 @@ function formBodyHtml(f) {
       '<p class="tiny dim" style="margin:.5rem 0 0">' +
       esc(gp.mode === "framed-diagonal"
         ? t("Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
+        : gp.mode.startsWith("framed-")
+        ? t("Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.")
         : gp.mode === "diagonal"
         ? t("Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
         : t("Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.")) + "</p>" +
@@ -14701,7 +14745,7 @@ function formBodyHtml(f) {
         : "") +
       '<p class="tiny dim" style="margin:.35rem 0 0">' +
       esc(t("DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-głębokość, a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.",
-        { ramka: gp.mode === "framed-diagonal" ? t(" i ramkę") : "" })) + "</p></section>";
+        { ramka: gp.mode.startsWith("framed-") ? t(" i ramkę") : "" })) + "</p></section>";
   }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +

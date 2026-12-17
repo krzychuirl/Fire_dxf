@@ -1738,6 +1738,17 @@ function manualDxfFileName(name, width, height, radius) {
  * pokazuje się tylko przy włączonym „Wytnij kształt" i domyślnie
  * jest równe groove (puste = jak groove), więc stare projekty
  * i dotychczasowy sposób pracy działają bez zmian.
+ * Kształt „Łuk (pas łukowy)" (2026-12-17): materiał to sam pas
+ * łukowy jak w projekcie „Tylko łuk" — szerokość łuku, wysokość
+ * (wznios) i szerokość pasa; promień zewnętrzny liczy się
+ * z szerokości i wysokości, wewnętrzny to zewnętrzny minus pas.
+ * Napis układa się sam wzdłuż pasa (podstawa liter na promieniu
+ * środka pasa minus połowa wielkości liter, wyśrodkowany na
+ * wierzchołku), podgląd pokazuje pas, a „Wytnij kształt" wycina
+ * obrys pasa w .mpr (start od środka dolnego końca pasa) i DXF.
+ * Relief kieszeniuję tylko wewnątrz pasa z ramką wzdłuż jego
+ * krawędzi. Gabaryt materiału (szerokość x wysokość) jest wtedy
+ * równy wymiarom łuku.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
  * czyta się normalnie (bez obracania długich rzeczy). */
 const TEXT_FONTS = [
@@ -1810,6 +1821,11 @@ const DEFAULT_TEXT_PARAMS = {
     arcOn: false,
     arcRadius: 300,
     arcDirection: "up",
+    // Kształt „Łuk (pas łukowy)": wymiary pasa jak w „Tylko łuk"
+    // (900 x 450, pas 150). Promień liczy się z wymiarów.
+    archWidth: 900,
+    archHeight: 450,
+    archBand: 150,
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1837,10 +1853,15 @@ function parseTextParams(json) {
                     ? { data: raw.fontCustom.data } : {}),
             }
             : null;
+        const archWidth = num(raw.archWidth, DEFAULT_TEXT_PARAMS.archWidth);
+        const archHeight = num(raw.archHeight, DEFAULT_TEXT_PARAMS.archHeight);
         return {
             text: raw.text,
-            materialWidth: num(raw.materialWidth, DEFAULT_TEXT_PARAMS.materialWidth),
-            materialHeight: num(raw.materialHeight, DEFAULT_TEXT_PARAMS.materialHeight),
+            // Pas łukowy: gabaryt materiału to wymiary łuku.
+            materialWidth: shape === "archband" ? archWidth
+                : num(raw.materialWidth, DEFAULT_TEXT_PARAMS.materialWidth),
+            materialHeight: shape === "archband" ? archHeight
+                : num(raw.materialHeight, DEFAULT_TEXT_PARAMS.materialHeight),
             font: fc ? fc.name
                 : typeof raw.font === "string" && raw.font ? raw.font : textFontByName(raw.font).name,
             fontCustom: fc,
@@ -1863,19 +1884,23 @@ function parseTextParams(json) {
             arcOn: raw.arcOn === true,
             arcRadius: num(raw.arcRadius, DEFAULT_TEXT_PARAMS.arcRadius),
             arcDirection: raw.arcDirection === "down" ? "down" : "up",
+            archWidth,
+            archHeight,
+            archBand: num(raw.archBand, DEFAULT_TEXT_PARAMS.archBand),
         };
     }
     catch {
         return null;
     }
 }
-const TEXT_SHAPES = ["rect", "oval", "circle", "arch", "rounded"];
+const TEXT_SHAPES = ["rect", "oval", "circle", "arch", "rounded", "archband"];
 const TEXT_SHAPE_LABEL = {
     rect: "Prostokąt",
     oval: "Owal (elipsa)",
     circle: "Koło",
     arch: "Łuk u góry",
     rounded: "Zaokrąglone rogi",
+    archband: "Łuk (pas łukowy)",
 };
 function textShapeOf(p) {
     return p && TEXT_SHAPES.includes(p.shape) ? p.shape : "rect";
@@ -1889,13 +1914,101 @@ function textFrameWidth(p) {
     return DEFAULT_TEXT_PARAMS.frameWidth;
 }
 /**
+ * Geometria pasa łukowego Pisania z wymiarów: szerokość łuku,
+ * wysokość (wznios) i szerokość pasa mierzona promieniowo.
+ * Promień zewnętrzny liczy się z szerokości i wysokości
+ * (archRadiusForHeight), wewnętrzny = zewnętrzny - pas, środek
+ * łuków na osi, o promień zewnętrzny pod wierzchołkiem.
+ * Null, gdy wymiary nie mają sensu.
+ */
+function archBandGeom(p) {
+    const w = p && p.archWidth, h = p && p.archHeight, band = p && p.archBand;
+    if (!(w > 0) || !(h > 0) || h > w / 2 + 1e-9 || !(band > 0) || band >= h)
+        return null;
+    const R = archRadiusForHeight(w, h);
+    if (!Number.isFinite(R))
+        return null;
+    const Ri = R - band;
+    const cx = w / 2, cy = h - R;
+    const innerDx = Math.sqrt(Math.max(0, Ri * Ri - (R - h) * (R - h)));
+    return { w, h, band, R, Ri, cx, cy, innerDx };
+}
+/**
+ * Obrys pasa łukowego odsunięty do środka o inset mm (0 = sam
+ * pas), jako zamknięta polilinia CCW: dolny koniec pasa, łuk
+ * wewnętrzny, drugi dolny koniec, łuk zewnętrzny. Odsunięcie:
+ * promień zewnętrzny mniejszy o inset, wewnętrzny większy
+ * o inset, dolne końce podniesione o inset — środek freza
+ * w środku tego obrysu trzyma się co najmniej inset od każdej
+ * krawędzi pasa. Null, gdy odsunięcie zjada cały pas.
+ */
+function archBandOutlinePoints(p, inset) {
+    const g = archBandGeom(p);
+    if (!g)
+        return null;
+    const d = Math.max(0, inset || 0);
+    const outerR = g.R - d, innerR = g.Ri + d;
+    if (!(outerR > innerR) || !(innerR > 0))
+        return null;
+    const dy = d - g.cy; // dolna linia obrysu względem środka łuków
+    if (dy >= innerR)
+        return null;
+    const outerDx = Math.sqrt(Math.max(0, outerR * outerR - dy * dy));
+    const innerDx = Math.sqrt(Math.max(0, innerR * innerR - dy * dy));
+    const aOuter = Math.atan2(dy, outerDx); // kąt prawego końca łuku zewnętrznego
+    const aInner = Math.atan2(dy, innerDx);
+    const sampleArc = (r, a1, a2) => {
+        let n = Math.max(24, Math.min(220, Math.ceil((r * Math.abs(a2 - a1)) / 8)));
+        if (n % 2)
+            n++; // parzyste: punkt dokładnie na wierzchołku łuku
+        const pts = [];
+        for (let i = 0; i <= n; i++) {
+            const ang = a1 + ((a2 - a1) * i) / n;
+            pts.push([g.cx + r * Math.cos(ang), g.cy + r * Math.sin(ang)]);
+        }
+        return pts;
+    };
+    const pts = [
+        [g.cx - outerDx, d],
+        [g.cx - innerDx, d],
+        // Łuk wewnętrzny od lewego końca przez wierzchołek do prawego.
+        ...sampleArc(innerR, Math.PI - aInner, aInner).slice(1),
+        [g.cx + outerDx, d],
+        // Łuk zewnętrzny od prawego końca przez wierzchołek do lewego.
+        ...sampleArc(outerR, aOuter, Math.PI - aOuter).slice(1, -1),
+    ];
+    const out = [];
+    for (const [x, y] of pts) {
+        const pt = [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
+        const last = out[out.length - 1];
+        if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.001)
+            out.push(pt);
+    }
+    if (out.length > 1 &&
+        Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 0.001)
+        out.pop();
+    return out.length >= 3 ? out : null;
+}
+/**
+ * Obrys kształtu odsunięty do środka o d mm. Kształty wypukłe
+ * idą przez insetConvexPolygon; pas łukowy jest wklęsły, więc
+ * ma własne odsunięcie (promienie i dolne końce).
+ */
+function insetShapePoints(p, d) {
+    if (textShapeOf(p) === "archband")
+        return archBandOutlinePoints(p, d);
+    return insetConvexPolygon(shapeOutlinePoints(p), d);
+}
+/**
  * Obrys kształtu materiału jako zamknięta polilinia CCW w układzie
  * materiału (0,0 = lewy dolny róg gabarytu szerokość x wysokość).
  * Łuki i elipsa są próbkowane tak, żeby cięciwa odchylała się od
  * prawdziwej krzywej o mniej niż ok. 0,1 mm. Koło: średnica to
  * mniejszy wymiar materiału, środek na środku materiału. Łuk u
  * góry: proste boki i łuk o wzniesieniu min(szerokość/2, wysokość)
- * (półkole albo łuk segmentowy). Wszystkie kształty są wypukłe.
+ * (półkole albo łuk segmentowy). Pas łukowy: sam pas między
+ * łukiem zewnętrznym a wewnętrznym (wklęsły od dołu). Pozostałe
+ * kształty są wypukłe.
  */
 function shapeOutlinePoints(p) {
     const w = p.materialWidth, h = p.materialHeight;
@@ -1961,6 +2074,11 @@ function shapeOutlinePoints(p) {
             }
         }
         return round3(pts);
+    }
+    if (shape === "archband") {
+        // Przy złych wymiarach generateTextEntities zgłasza błąd,
+        // a obrys spada do gabarytu, żeby podgląd nie znikał.
+        return archBandOutlinePoints(p, 0) ?? [[0, 0], [w, 0], [w, h], [0, h]];
     }
     return [[0, 0], [w, 0], [w, h], [0, h]];
 }
@@ -2040,6 +2158,27 @@ function polygonScanRange(poly, axis, value) {
         }
     }
     return hi >= lo ? [lo, hi] : null;
+}
+/**
+ * Wszystkie przedziały wielokąta (też wklęsłego, np. pasa
+ * łukowego) na prostej axis=value — jak polygonScanRange, ale
+ * zwraca listę przedziałów zamiast jednego od min do max, więc
+ * raster reliefu nie przechodzi przez pusty środek pasa.
+ */
+function polygonScanIntervals(poly, axis, value) {
+    const fi = axis === "y" ? 1 : 0, oi = 1 - fi;
+    const hits = [];
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        if ((a[fi] <= value && b[fi] > value) || (b[fi] <= value && a[fi] > value))
+            hits.push(a[oi] + ((value - a[fi]) / (b[fi] - a[fi])) * (b[oi] - a[oi]));
+    }
+    hits.sort((a, b) => a - b);
+    const out = [];
+    for (let i = 0; i + 1 < hits.length; i += 2)
+        if (hits[i + 1] > hits[i])
+            out.push([hits[i], hits[i + 1]]);
+    return out;
 }
 const textFontCache = new Map();
 const textFontLoading = new Map();
@@ -2414,7 +2553,26 @@ function flattenQuad(p0, p1, p2, tol, out, depth) {
  * na materiale z podanym marginesem.
  */
 function generateTextEntities(font, p, symbolFonts) {
-    if (!(p.materialWidth > 0) || !(p.materialHeight > 0))
+    // Pas łukowy: napis układa się sam wzdłuż pasa, więc łuk
+    // napisu bierze promień z wymiarów pasa, nie z przełącznika
+    // „Napis po łuku" (ten działa dla pozostałych kształtów).
+    const band = textShapeOf(p) === "archband" ? archBandGeom(p) : null;
+    if (textShapeOf(p) === "archband" && !band) {
+        if (!(p.archWidth > 0))
+            return { error: "Pisanie: podaj szerokość łuku większą od zera." };
+        if (!(p.archHeight > 0) || p.archHeight > p.archWidth / 2)
+            return { error: "Pisanie: wysokość łuku musi być większa od zera i nie większa niż połowa szerokości łuku." };
+        return { error: "Pisanie: szerokość pasa łuku musi być większa od zera i mniejsza niż wysokość łuku." };
+    }
+    // Podstawa liter na promieniu środka pasa minus połowa
+    // wielkości liter — litery siedzą na środku pasa.
+    const bandBaselineRadius = band ? band.R - band.band / 2 - p.letterSize / 2 : 0;
+    if (band && !(bandBaselineRadius > 0))
+        return { error: "Pisanie: litery są za duże na ten pas łuku. Zmniejsz litery albo powiększ łuk." };
+    const arcOn = band ? true : p.arcOn;
+    const arcRadius = band ? bandBaselineRadius : p.arcRadius;
+    const arcDirection = band ? "up" : p.arcDirection;
+    if (!band && (!(p.materialWidth > 0) || !(p.materialHeight > 0)))
         return { error: "Pisanie: podaj szerokość i wysokość materiału większą od zera." };
     if (!(p.letterSize > 0))
         return { error: "Pisanie: podaj wielkość liter większą od zera." };
@@ -2424,7 +2582,7 @@ function generateTextEntities(font, p, symbolFonts) {
         return { error: "Pisanie: margines nie może być ujemny." };
     if (textShapeOf(p) === "rounded" && !(p.cornerRadius > 0))
         return { error: "Pisanie: podaj promień rogów większy od zera." };
-    if (p.arcOn && !(p.arcRadius >= 30))
+    if (!band && p.arcOn && !(p.arcRadius >= 30))
         return { error: "Pisanie: promień łuku napisu musi mieć co najmniej 30 mm. Zwiększ promień albo wyłącz napis po łuku." };
     if (p.raised) {
         if (!(textFrameWidth(p) >= 0))
@@ -2484,12 +2642,14 @@ function generateTextEntities(font, p, symbolFonts) {
         // Napis po łuku jest wyśrodkowany na łuku; promień liczy
         // się do podstawy liter pierwszej linii, kolejne linie
         // idą o odstęp linii bliżej środka (góra) albo dalej (dół).
-        const arcR = p.arcOn
-            ? p.arcRadius + (p.arcDirection === "down" ? lineIndex : -lineIndex) * p.lineSpacing
+        const arcR = arcOn
+            ? arcRadius + (arcDirection === "down" ? lineIndex : -lineIndex) * p.lineSpacing
             : 0;
-        if (p.arcOn && (arcR < p.letterSize * 0.6 || lineWidth > 2 * Math.PI * arcR))
-            return { error: "Pisanie: napis jest za długi na ten promień łuku. Zwiększ promień łuku albo skróć napis." };
-        let cursor = p.arcOn ? -lineWidth / 2
+        if (arcOn && (arcR < p.letterSize * 0.6 || lineWidth > 2 * Math.PI * arcR))
+            return { error: band
+                ? "Pisanie: napis jest za długi na ten pas łuku. Skróć napis, zmniejsz litery albo powiększ łuk."
+                : "Pisanie: napis jest za długi na ten promień łuku. Zwiększ promień łuku albo skróć napis." };
+        let cursor = arcOn ? -lineWidth / 2
             : p.align === "left" ? 0 : p.align === "right" ? -lineWidth : -lineWidth / 2;
         const baseline = -lineIndex * p.lineSpacing;
         chars.forEach((ch, i) => {
@@ -2502,17 +2662,17 @@ function generateTextEntities(font, p, symbolFonts) {
                 // zewnątrz; dół (∪) środek nad napisem, litery rosną
                 // do środka jak na dole okrągłej tabliczki.
                 const centerS = cursor + r.advance / 2;
-                const theta = p.arcOn ? centerS / arcR : 0;
+                const theta = arcOn ? centerS / arcR : 0;
                 const cos = Math.cos(theta), sin = Math.sin(theta);
                 const place = (lx, ly) => {
-                    if (!p.arcOn)
+                    if (!arcOn)
                         return [cursor + lx, baseline + ly];
                     const dx = lx - r.advance / 2;
-                    if (p.arcDirection === "down") {
-                        const bx = arcR * sin, by = p.arcRadius - arcR * cos;
+                    if (arcDirection === "down") {
+                        const bx = arcR * sin, by = arcRadius - arcR * cos;
                         return [bx + dx * cos - ly * sin, by + dx * sin + ly * cos];
                     }
-                    const bx = arcR * sin, by = arcR * cos - p.arcRadius;
+                    const bx = arcR * sin, by = arcR * cos - arcRadius;
                     return [bx + dx * cos + ly * sin, by - dx * sin + ly * cos];
                 };
                 const path = r.glyph.getPath(0, 0, r.fontSize);
@@ -2572,10 +2732,15 @@ function generateTextEntities(font, p, symbolFonts) {
     const bbox = entitiesBBox(rawEntities);
     const textWidth = bbox.maxX - bbox.minX;
     const textHeight = bbox.maxY - bbox.minY;
-    const dx = p.align === "left" ? p.margin - bbox.minX
+    // Pas łukowy: podstawa liter na wierzchołku pasa leży
+    // bandBaselineRadius nad środkiem łuków, napis wyśrodkowany
+    // na osi pasa (wyrównanie i pozycja nie mają tu zastosowania).
+    const dx = band ? band.cx
+        : p.align === "left" ? p.margin - bbox.minX
         : p.align === "right" ? p.materialWidth - p.margin - bbox.maxX
             : p.materialWidth / 2 - (bbox.minX + bbox.maxX) / 2;
-    const dy = p.valign === "top" ? p.materialHeight - p.margin - bbox.maxY
+    const dy = band ? band.cy + bandBaselineRadius
+        : p.valign === "top" ? p.materialHeight - p.margin - bbox.maxY
         : p.valign === "bottom" ? p.margin - bbox.minY
             : p.materialHeight / 2 - (bbox.minY + bbox.maxY) / 2;
     const entities = rawEntities.map((e) => ({
@@ -2585,13 +2750,31 @@ function generateTextEntities(font, p, symbolFonts) {
     }));
     // Tekst mieści się, gdy cały jego gabaryt leży w kształcie
     // materiału odsuniętym do środka o margines (kształt wypukły,
-    // więc wystarczą cztery rogi gabarytu).
-    const insetShape = insetConvexPolygon(shapeOutlinePoints(p),
-        p.raised ? Math.max(p.margin, textFrameWidth(p)) : p.margin);
-    const fits = Boolean(insetShape) &&
-        [[bbox.minX + dx, bbox.minY + dy], [bbox.maxX + dx, bbox.minY + dy],
-         [bbox.maxX + dx, bbox.maxY + dy], [bbox.minX + dx, bbox.maxY + dy]]
-            .every((pt) => pointInConvexPolygon(pt, insetShape, 0.01));
+    // więc wystarczą cztery rogi gabarytu). Pas łukowy jest
+    // wklęsły, więc sprawdzamy każdy punkt liter (i środki
+    // odcinków) analitycznie: odległość od środka łuków między
+    // promieniem wewnętrznym a zewnętrznym (z marginesem)
+    // i nad dolnymi końcami pasa.
+    const inset = p.raised ? Math.max(p.margin, textFrameWidth(p)) : p.margin;
+    let fits;
+    if (band) {
+        const pointFits = ([x, y]) => {
+            const dist = Math.hypot(x - band.cx, y - band.cy);
+            return dist >= band.Ri + inset - 0.01 && dist <= band.R - inset + 0.01 &&
+                y >= inset - 0.01;
+        };
+        fits = entities.every((e) => e.pts.every((pt, i) => {
+            const next = e.pts[(i + 1) % e.pts.length];
+            return pointFits(pt) &&
+                pointFits([(pt[0] + next[0]) / 2, (pt[1] + next[1]) / 2]);
+        }));
+    } else {
+        const insetShape = insetConvexPolygon(shapeOutlinePoints(p), inset);
+        fits = Boolean(insetShape) &&
+            [[bbox.minX + dx, bbox.minY + dy], [bbox.maxX + dx, bbox.minY + dy],
+             [bbox.maxX + dx, bbox.maxY + dy], [bbox.minX + dx, bbox.maxY + dy]]
+                .every((pt) => pointInConvexPolygon(pt, insetShape, 0.01));
+    }
     const result = { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
     if (p.raised) {
         const pocket = raisedPocketPaths(entities, p);
@@ -2665,7 +2848,10 @@ function raisedPocketPaths(letterEntities, p) {
     // granicy ramki nie znikały przez zaokrąglenia.
     if (!(textFrameWidth(p) >= 0))
         return { error: "Pisanie: szerokość ramki nie może być ujemna." };
-    const framePoly = insetConvexPolygon(shapeOutlinePoints(p), textFrameWidth(p) + R - 0.01);
+    // Pas łukowy odsuwamy po promieniach (insetShapePoints), więc
+    // kieszeniowanie zostaje tylko wewnątrz pasa z ramką wzdłuż
+    // łuku zewnętrznego, wewnętrznego i dolnych końców.
+    const framePoly = insetShapePoints(p, textFrameWidth(p) + R - 0.01);
     if (!framePoly)
         return { error: "Pisanie: materiał jest za mały na wypukłe litery z tą szerokością ramki i frezem. Zmniejsz ramkę albo frez, albo powiększ materiał." };
     const frameBBox = entitiesBBox([{ type: "poly", pts: framePoly, closed: true }]);
@@ -2825,12 +3011,13 @@ function raisedPocketPaths(letterEntities, p) {
         const scanValue = axis === "y"
             ? Math.min(Math.max(value, ymin + 0.001), ymax - 0.001)
             : Math.min(Math.max(value, xmin + 0.001), xmax - 0.001);
-        const shapeRange = polygonScanRange(framePoly, axis, scanValue);
-        if (!shapeRange)
-            return [];
-        lo = Math.max(lo, shapeRange[0]);
-        hi = Math.min(hi, shapeRange[1]);
-        if (!(hi > lo))
+        // Kształt wklęsły (pas łukowy) daje na prostej dwa
+        // przedziały — raster idzie tylko po nich, nie przez
+        // pusty środek pasa.
+        const shapeRanges = polygonScanIntervals(framePoly, axis, scanValue)
+            .map(([a, b]) => [Math.max(lo, a), Math.min(hi, b)])
+            .filter(([a, b]) => b > a);
+        if (shapeRanges.length === 0)
             return [];
         const fi = axis === "y" ? 1 : 0;
         const forbidden = letterIntervals(axis, value)
@@ -2843,17 +3030,20 @@ function raisedPocketPaths(letterEntities, p) {
             if (iv)
                 forbidden.push(iv);
         }
+        const merged = mergeIntervals(forbidden);
         const out = [];
-        let cursor = lo;
-        for (const [a, b] of mergeIntervals(forbidden)) {
-            if (a > cursor)
-                out.push([cursor, Math.min(a, hi)]);
-            cursor = Math.max(cursor, b);
-            if (cursor >= hi)
-                break;
+        for (const [rangeLo, rangeHi] of shapeRanges) {
+            let cursor = rangeLo;
+            for (const [a, b] of merged) {
+                if (a > cursor)
+                    out.push([cursor, Math.min(a, rangeHi)]);
+                cursor = Math.max(cursor, b);
+                if (cursor >= rangeHi)
+                    break;
+            }
+            if (cursor < rangeHi)
+                out.push([cursor, rangeHi]);
         }
-        if (cursor < hi)
-            out.push([cursor, hi]);
         return out.filter(([a, b]) => b - a >= 0.2);
     };
     // Bezpieczeństwo łączników między rzędami: próbki co 0,5 mm,
@@ -2873,8 +3063,24 @@ function raisedPocketPaths(letterEntities, p) {
                 edgeIndex.get(key).push(idx);
             }
     });
+    // Punkt w obrysie ramki (też wklęsłym pasie łukowym), z małą
+    // tolerancją na samą krawędź — przejście wykańczające idzie
+    // dokładnie po niej.
+    const frameContains = (pt) => {
+        if (pt[0] < xmin - 0.02 || pt[0] > xmax + 0.02 ||
+            pt[1] < ymin - 0.02 || pt[1] > ymax + 0.02)
+            return false;
+        if (pointInPolygon(pt, framePoly))
+            return true;
+        for (let i = 0; i < framePoly.length; i++) {
+            if (pointSegmentDistance(pt, framePoly[i],
+                framePoly[(i + 1) % framePoly.length]) <= 0.02)
+                return true;
+        }
+        return false;
+    };
     const pointSafe = (pt) => {
-        if (!pointInConvexPolygon(pt, framePoly, 0.02))
+        if (!frameContains(pt))
             return false;
         let outer = 0, hole = 0;
         for (const c of contours) {
@@ -2956,7 +3162,7 @@ function raisedPocketPaths(letterEntities, p) {
     // Jak pointSafe, ale próg odległości to promień freza (ścieżka
     // wykańczająca z założenia idzie tuż przy konturze).
     const finishSafe = (pt) => {
-        if (!pointInConvexPolygon(pt, framePoly, 0.02))
+        if (!frameContains(pt))
             return false;
         let outer = 0, hole = 0;
         for (const c of contours) {
@@ -7173,7 +7379,7 @@ const EXTRA_EN = {
     "a project note is translated automatically into Polish, English or Moldovan — the original stays below the translation",
   "Pisanie": "Writing",
   "Pisanie / grawer tekstu": "Writing / text engraving",
-  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text on material of the size and thickness you enter; choose the material shape (rectangle, oval, circle, arch on top, rounded corners) and one of dozens of fonts, and set letter size and spacing yourself; in the .mpr the letters in one ZA t-0.5 pass, and the Cut shape switch (off by default) cuts the shape contour at the end in 3 passes",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text on material of the size and thickness you enter; choose the material shape (rectangle, oval, circle, arch on top, rounded corners, an arch band with its own width, height and band width, with the text along the band) and one of dozens of fonts, and set letter size and spacing yourself; in the .mpr the letters in one ZA t-0.5 pass, and the Cut shape switch (off by default) cuts the shape contour at the end in 3 passes",
   "litery {h} mm": "letters {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -7260,6 +7466,20 @@ const EXTRA_EN = {
   "Owal (elipsa)": "Oval (ellipse)",
   "Koło": "Circle",
   "Łuk u góry": "Arch on top",
+  "Łuk (pas łukowy)": "Arch (arch band)",
+  "Szerokość pasa (mm)": "Band width (mm)",
+  "cała szerokość pasa łuku": "the full width of the arch band",
+  "wznios: od dołu końców do wierzchołka, maks. połowa szerokości": "rise: from the bottom of the ends to the top, at most half the width",
+  "pas mierzony promieniowo, jak rama w Tylko łuk": "band measured radially, like the frame in Arch only",
+  "Pas łukowy: promień zewnętrzny R{r} mm, wewnętrzny R{ri} mm — promień liczy się z szerokości i wysokości łuku. Napis układa się sam wzdłuż pasa, na jego środku. Włączone „Wytnij kształt” wycina obrys pasa na końcu programu .mpr.": "Arch band: outer radius R{r} mm, inner R{ri} mm — the radius is worked out from the arch width and height. The text is laid out along the band by itself, in its middle. With “Cut shape” on, the band outline is cut at the end of the .mpr program.",
+  "pas {f} mm": "band {f} mm",
+  "pas łuku {f} mm": "arch band {f} mm",
+  "promień zewnętrzny R{r} mm": "outer radius R{r} mm",
+  "Pisanie: podaj szerokość łuku większą od zera.": "Writing: enter an arch width greater than zero.",
+  "Pisanie: wysokość łuku musi być większa od zera i nie większa niż połowa szerokości łuku.": "Writing: the arch height must be greater than zero and no more than half the arch width.",
+  "Pisanie: szerokość pasa łuku musi być większa od zera i mniejsza niż wysokość łuku.": "Writing: the arch band width must be greater than zero and smaller than the arch height.",
+  "Pisanie: litery są za duże na ten pas łuku. Zmniejsz litery albo powiększ łuk.": "Writing: the letters are too big for this arch band. Make the letters smaller or the arch bigger.",
+  "Pisanie: napis jest za długi na ten pas łuku. Skróć napis, zmniejsz litery albo powiększ łuk.": "Writing: the text is too long for this arch band. Shorten the text, make the letters smaller or make the arch bigger.",
   "Zaokrąglone rogi": "Rounded corners",
   "prostokąt = sama deska; inne kształty wycinają się konturem": "rectangle = plain board; other shapes are cut out by their contour",
   "Promień rogów (mm)": "Corner radius (mm)",
@@ -7441,7 +7661,7 @@ const EXTRA_MD = {
     "nota proiectului se traduce automat în poloneză, engleză sau moldovenească — originalul rămâne sub traducere",
   "Pisanie": "Scriere",
   "Pisanie / grawer tekstu": "Scriere / gravare text",
-  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text pe materialul de mărimea și grosimea introduse; alegi forma materialului (dreptunghi, oval, cerc, arc sus, colțuri rotunjite) și unul dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr literele într-o singură trecere ZA t-0.5, iar comutatorul Decupează forma (dezactivat implicit) decupează conturul formei la sfârșit în 3 treceri",
+  "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia": "text pe materialul de mărimea și grosimea introduse; alegi forma materialului (dreptunghi, oval, cerc, arc sus, colțuri rotunjite, arc ca bandă arcuită cu lățime, înălțime și lățime a benzii proprii, cu textul de-a lungul benzii) și unul dintr-o mulțime de fonturi și setezi singur mărimea literelor și spațiile; în .mpr literele într-o singură trecere ZA t-0.5, iar comutatorul Decupează forma (dezactivat implicit) decupează conturul formei la sfârșit în 3 treceri",
   "litery {h} mm": "litere {h} mm",
   "Materiał {w} × {h} mm": "Material {w} × {h} mm",
   "font {font}": "font {font}",
@@ -7528,6 +7748,20 @@ const EXTRA_MD = {
   "Owal (elipsa)": "Oval (elipsă)",
   "Koło": "Cerc",
   "Łuk u góry": "Arc în partea de sus",
+  "Łuk (pas łukowy)": "Arc (bandă arcuită)",
+  "Szerokość pasa (mm)": "Lățimea benzii (mm)",
+  "cała szerokość pasa łuku": "întreaga lățime a benzii arcuite",
+  "wznios: od dołu końców do wierzchołka, maks. połowa szerokości": "înălțarea: de la baza capetelor până la vârf, cel mult jumătate din lățime",
+  "pas mierzony promieniowo, jak rama w Tylko łuk": "bandă măsurată radial, ca rama la Doar arc",
+  "Pas łukowy: promień zewnętrzny R{r} mm, wewnętrzny R{ri} mm — promień liczy się z szerokości i wysokości łuku. Napis układa się sam wzdłuż pasa, na jego środku. Włączone „Wytnij kształt” wycina obrys pasa na końcu programu .mpr.": "Bandă arcuită: raza exterioară R{r} mm, interioară R{ri} mm — raza se calculează din lățimea și înălțimea arcului. Textul se așază singur de-a lungul benzii, la mijlocul ei. Cu „Decupează forma” activat, conturul benzii se decupează la sfârșitul programului .mpr.",
+  "pas {f} mm": "bandă {f} mm",
+  "pas łuku {f} mm": "bandă arcuită {f} mm",
+  "promień zewnętrzny R{r} mm": "raza exterioară R{r} mm",
+  "Pisanie: podaj szerokość łuku większą od zera.": "Scriere: introdu o lățime a arcului mai mare decât zero.",
+  "Pisanie: wysokość łuku musi być większa od zera i nie większa niż połowa szerokości łuku.": "Scriere: înălțimea arcului trebuie să fie mai mare decât zero și cel mult jumătate din lățimea arcului.",
+  "Pisanie: szerokość pasa łuku musi być większa od zera i mniejsza niż wysokość łuku.": "Scriere: lățimea benzii arcuite trebuie să fie mai mare decât zero și mai mică decât înălțimea arcului.",
+  "Pisanie: litery są za duże na ten pas łuku. Zmniejsz litery albo powiększ łuk.": "Scriere: literele sunt prea mari pentru această bandă arcuită. Micșorează literele sau mărește arcul.",
+  "Pisanie: napis jest za długi na ten pas łuku. Skróć napis, zmniejsz litery albo powiększ łuk.": "Scriere: textul este prea lung pentru această bandă arcuită. Scurtează textul, micșorează literele sau mărește arcul.",
   "Zaokrąglone rogi": "Colțuri rotunjite",
   "prostokąt = sama deska; inne kształty wycinają się konturem": "dreptunghi = placă simplă; celelalte forme se decupează după contur",
   "Promień rogów (mm)": "Raza colțurilor (mm)",
@@ -7635,7 +7869,7 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
-  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
+  ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
   ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
@@ -8362,9 +8596,11 @@ function dimsText(p) {
     if (tp) {
       parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
       if (textShapeOf(tp) !== "rect") parts.push(t(TEXT_SHAPE_LABEL[textShapeOf(tp)]));
+      const bandGeom = textShapeOf(tp) === "archband" ? archBandGeom(tp) : null;
+      if (bandGeom) parts.push(t("pas {f} mm", { f: formatMm(bandGeom.band) }));
       if (tp.raised) parts.push(t("Wypukłe litery"), t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) }));
       if (tp.cutShape) parts.push(t("Wytnij kształt"));
-      if (tp.arcOn) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
+      if (tp.arcOn && !bandGeom) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
     }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
@@ -8400,7 +8636,7 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
     // literami przesunięty w dół-prawo. Kolory wprost, żeby
     // podgląd PNG wyglądał tak samo.
     const outlinePts = shapeOutlinePoints(raised);
-    const framePts = insetConvexPolygon(outlinePts, Math.max(0, textFrameWidth(raised)));
+    const framePts = insetShapePoints(raised, Math.max(0, textFrameWidth(raised)));
     s += '<path d="' + entityPath({ type: "poly", closed: true, pts: outlinePts }, tx, ty, scale) +
       '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
     if (framePts) {
@@ -9181,9 +9417,14 @@ function detailHtml(p) {
         esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
         esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
         esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) +
+        (textShapeOf(tp) === "archband" && archBandGeom(tp)
+          ? " · " + esc(t("pas łuku {f} mm", { f: formatMm(tp.archBand) })) +
+            " · " + esc(t("promień zewnętrzny R{r} mm", { r: formatMm(Math.round(archBandGeom(tp).R * 10) / 10) })) +
+            " · " + esc(t("promień wewnętrzny R{r} mm", { r: formatMm(Math.round(archBandGeom(tp).Ri * 10) / 10) }))
+          : "") +
         (tp.raised ? " · " + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) : "") +
         (tp.cutShape ? " · " + esc(t("Wytnij kształt")) : "") +
-        (tp.arcOn ? " · " + esc(t("napis po łuku R{r} mm ({dir})",
+        (tp.arcOn && textShapeOf(tp) !== "archband" ? " · " + esc(t("napis po łuku R{r} mm ({dir})",
           { r: formatMm(tp.arcRadius), dir: t(tp.arcDirection === "down" ? "dół" : "góra") })) : "") + "</p>" +
         (tp.fontCustom
           ? '<p class="tiny dim" style="margin:.3rem 0 0">' + esc(tp.fontCustom.data
@@ -10013,8 +10254,12 @@ function formBodyHtml(f) {
           (textShapeOf(tp) === shape ? " selected" : "") + ">" +
           esc(t(TEXT_SHAPE_LABEL[shape])) + "</option>").join("") + "</select>",
         t("kształt na prostokątnej desce; wycięcie włączysz poniżej")) + "</div>" +
-      textField(t("Szerokość materiału (mm)"), "materialWidth") +
-      textField(t("Wysokość materiału (mm)"), "materialHeight") +
+      (textShapeOf(tp) === "archband"
+        ? textField(t("Szerokość łuku (mm)"), "archWidth", t("cała szerokość pasa łuku")) +
+          textField(t("Wysokość łuku (mm)"), "archHeight", t("wznios: od dołu końców do wierzchołka, maks. połowa szerokości")) +
+          textField(t("Szerokość pasa (mm)"), "archBand", t("pas mierzony promieniowo, jak rama w Tylko łuk"))
+        : textField(t("Szerokość materiału (mm)"), "materialWidth") +
+          textField(t("Wysokość materiału (mm)"), "materialHeight")) +
       (textShapeOf(tp) === "rounded"
         ? textField(t("Promień rogów (mm)"), "cornerRadius", t("zaokrąglenie rogów materiału")) : "") +
       textField(t("Wielkość liter (mm)"), "letterSize", t("wysokość wielkiej litery")) +
@@ -10022,6 +10267,7 @@ function formBodyHtml(f) {
       textField(t("Szerokość ramki (mm)"), "frameWidth", t("frame — ramka przy wypukłych literach")) +
       textField(t("Odstęp między literami (mm)"), "letterSpacing", t("dodatkowy, 0 = normalny")) +
       textField(t("Odstęp między liniami (mm)"), "lineSpacing", t("od podstawy do podstawy")) +
+      (textShapeOf(tp) === "archband" ? "" :
       fieldHtml(t("Wyrównanie w poziomie"),
         '<select class="input" id="f-text-align" aria-label="' + esc(t("Wyrównanie w poziomie")) + '">' +
         '<option value="left"' + (tp.align === "left" ? " selected" : "") + ">" + esc(t("Do lewej")) + "</option>" +
@@ -10031,11 +10277,16 @@ function formBodyHtml(f) {
         '<select class="input" id="f-text-valign" aria-label="' + esc(t("Pozycja w pionie")) + '">' +
         '<option value="top"' + (tp.valign === "top" ? " selected" : "") + ">" + esc(t("U góry")) + "</option>" +
         '<option value="middle"' + (tp.valign === "middle" ? " selected" : "") + ">" + esc(t("Na środku")) + "</option>" +
-        '<option value="bottom"' + (tp.valign === "bottom" ? " selected" : "") + ">" + esc(t("Na dole")) + "</option></select>") +
+        '<option value="bottom"' + (tp.valign === "bottom" ? " selected" : "") + ">" + esc(t("Na dole")) + "</option></select>")) +
       "</div>" +
       (textShapeOf(tp) === "circle"
         ? '<p class="tiny dim" style="margin:.4rem 0 0">' +
           esc(t("Koło: średnica to mniejszy z wymiarów materiału, a koło leży na środku materiału.")) + "</p>"
+        : textShapeOf(tp) === "archband" && archBandGeom(tp)
+        ? '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Pas łukowy: promień zewnętrzny R{r} mm, wewnętrzny R{ri} mm — promień liczy się z szerokości i wysokości łuku. Napis układa się sam wzdłuż pasa, na jego środku. Włączone „Wytnij kształt” wycina obrys pasa na końcu programu .mpr.",
+            { r: formatMm(Math.round(archBandGeom(tp).R * 10) / 10),
+              ri: formatMm(Math.round(archBandGeom(tp).Ri * 10) / 10) })) + "</p>"
         : "") +
       '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-cut-shape" ' +
       (tp.cutShape ? "checked " : "") + 'aria-label="' + esc(t("Wytnij kształt")) + '">' +
@@ -10052,10 +10303,11 @@ function formBodyHtml(f) {
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
           esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
         : "") +
+      (textShapeOf(tp) === "archband" ? "" :
       '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-arc" ' +
       (tp.arcOn ? "checked " : "") + 'aria-label="' + esc(t("Napis po łuku")) + '">' +
-      esc(t("Napis po łuku — litery obracane wzdłuż łuku, jak na okrągłej tabliczce")) + "</label>" +
-      (tp.arcOn
+      esc(t("Napis po łuku — litery obracane wzdłuż łuku, jak na okrągłej tabliczce")) + "</label>") +
+      (tp.arcOn && textShapeOf(tp) !== "archband"
         ? '<div class="grid3 text-settings" style="margin-top:.5rem">' +
           textField(t("Promień łuku (mm)"), "arcRadius", t("do podstawy liter; mniejszy = mocniejszy łuk")) +
           fieldHtml(t("Kierunek łuku"),
@@ -10303,6 +10555,11 @@ function bindForm(f) {
     input.oninput = () => {
       const n = parseNum(input.value);
       f.text[input.dataset.text] = Number.isFinite(n) ? n : 0;
+      // Pas łukowy: gabaryt materiału idzie za wymiarami łuku.
+      if (textShapeOf(f.text) === "archband") {
+        f.text.materialWidth = f.text.archWidth;
+        f.text.materialHeight = f.text.archHeight;
+      }
       refreshTextPreview(f);
       updateFormPreview();
     };
@@ -10321,6 +10578,13 @@ function bindForm(f) {
   const textShape = $("#f-text-shape");
   if (textShape) textShape.onchange = () => {
     f.text.shape = textShape.value;
+    if (textShape.value === "archband") {
+      // Pisanie na łuku: gabaryt z wymiarów łuku, a wycinanie
+      // pasa włączone od razu (można odznaczyć poniżej).
+      f.text.materialWidth = f.text.archWidth;
+      f.text.materialHeight = f.text.archHeight;
+      f.text.cutShape = true;
+    }
     renderFormBody();
     refreshTextPreview(f);
     updateFormPreview();
@@ -10663,12 +10927,19 @@ async function saveForm() {
         fileName: tp.fontCustom.fileName || "", size,
         ...(data && size <= CUSTOM_FONT_EMBED_LIMIT ? { data } : {}) };
     }
+    if (textShapeOf(tp) === "archband") {
+      tp.materialWidth = tp.archWidth;
+      tp.materialHeight = tp.archHeight;
+    }
+    const bandGeom = textShapeOf(tp) === "archband" ? archBandGeom(tp) : null;
     payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
-      radiusMm: null, notes: f.notes, thicknessMm,
+      radiusMm: bandGeom ? Math.round(bandGeom.R * 100) / 100 : null,
+      notes: f.notes, thicknessMm,
       dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
         formatMm(tp.materialHeight) + (tp.raised ? "-text-raised" : "-text") +
         (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") +
-        (tp.cutShape ? "-cut" : "") + (tp.arcOn ? "-arc" : "") + ".dxf",
+        (tp.cutShape ? "-cut" : "") +
+        (tp.arcOn && textShapeOf(tp) !== "archband" ? "-arc" : "") + ".dxf",
       dxfContent: writeDxf(tp.raised || tp.cutShape || textShapeOf(tp) !== "rect"
         ? [...g.entities, shapeOutlineEntity(tp)]
         : g.entities),

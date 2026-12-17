@@ -8906,6 +8906,7 @@ const EXTRA_EN = {
   "odstęp {s} mm": "spacing {s} mm",
   "kąt {a}°": "angle {a}°",
   "margines ramki {m} mm": "frame margin {m} mm",
+  "margines ramki: góra {t} mm, dół {b} mm, boki {s} mm": "frame margin: top {t} mm, bottom {b} mm, sides {s} mm",
   "głębokość {d} mm": "depth {d} mm",
   "Groove designer: wybierz układ linii.": "Groove designer: choose a line layout.",
   "Groove designer: podaj szerokość drzwi 100–3000 mm i wysokość 100–4000 mm.": "Groove designer: enter a door width of 100–3000 mm and height of 100–4000 mm.",
@@ -8949,6 +8950,9 @@ const EXTRA_EN = {
   "Kąt ukosu (°)": "Diagonal angle (°)",
   "Głębokość groove (mm)": "Groove depth (mm)",
   "Margines ramki (mm)": "Frame margin (mm)",
+  "Margines ramki — góra (mm)": "Frame margin — top (mm)",
+  "Margines ramki — dół (mm)": "Frame margin — bottom (mm)",
+  "Margines ramki — boki (mm)": "Frame margin — sides (mm)",
   "Margines boczny (mm)": "Side margin (mm)",
   "Margines górny i dolny (mm)": "Top and bottom margin (mm)",
   "Automatyczny gap — dopasuj do wysokości / szerokości drzwi": "Automatic gap — fit to the door height / width",
@@ -8963,6 +8967,8 @@ const EXTRA_EN = {
   "Groove designer: minimalny gap jest za mały dla ukosu — skrajne linie przy rogach byłyby za krótkie. Zwiększ minimalny gap.": "Groove designer: the minimum gap is too small for a diagonal — the outermost lines at the corners would be too short. Increase the minimum gap.",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "The frame runs at the given distance from the door edge, and the diagonal lines are clipped to the frame and meet it at their ends. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.": "The frame runs at the given distance from the door edge, and the lines are clipped to the frame and meet it at their ends.",
+  "Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie przycinają się do ramki i dochodzą do niej końcami.": "The frame runs at the given distance from the door edge — top, bottom and sides separately — and the lines are clipped to the frame and meet it at their ends.",
+  "Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "The frame runs at the given distance from the door edge — top, bottom and sides separately — and the diagonal lines are clipped to the frame and meet it at their ends. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Diagonal lines are clipped to the margin rectangle. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Lines end at the margins. Groove width depends on the TNO cutter diameter entered when downloading the .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA groove (groove=t-głębokość), a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "The DXF contains the door outline and groove lines. The .mpr program mills only the groove lines{ramka} with the cutter centre at ZA groove (groove = t minus groove depth), and long doors go horizontal in the DXF and .mpr, top on the left.",
@@ -9513,6 +9519,7 @@ const EXTRA_MD = {
   "odstęp {s} mm": "spațiu {s} mm",
   "kąt {a}°": "unghi {a}°",
   "margines ramki {m} mm": "marginea ramei {m} mm",
+  "margines ramki: góra {t} mm, dół {b} mm, boki {s} mm": "marginea ramei: sus {t} mm, jos {b} mm, laterale {s} mm",
   "głębokość {d} mm": "adâncime {d} mm",
   "Groove designer: wybierz układ linii.": "Groove designer: alege așezarea liniilor.",
   "Groove designer: podaj szerokość drzwi 100–3000 mm i wysokość 100–4000 mm.": "Groove designer: introdu lățimea ușii 100–3000 mm și înălțimea 100–4000 mm.",
@@ -9556,6 +9563,9 @@ const EXTRA_MD = {
   "Kąt ukosu (°)": "Unghiul diagonalei (°)",
   "Głębokość groove (mm)": "Adâncimea groove (mm)",
   "Margines ramki (mm)": "Marginea ramei (mm)",
+  "Margines ramki — góra (mm)": "Marginea ramei — sus (mm)",
+  "Margines ramki — dół (mm)": "Marginea ramei — jos (mm)",
+  "Margines ramki — boki (mm)": "Marginea ramei — laterale (mm)",
   "Margines boczny (mm)": "Marginea laterală (mm)",
   "Margines górny i dolny (mm)": "Marginea de sus și de jos (mm)",
   "Automatyczny gap — dopasuj do wysokości / szerokości drzwi": "Gap automat — potrivește la înălțimea / lățimea ușii",
@@ -9570,6 +9580,8 @@ const EXTRA_MD = {
   "Groove designer: minimalny gap jest za mały dla ukosu — skrajne linie przy rogach byłyby za krótkie. Zwiększ minimalny gap.": "Groove designer: gap-ul minim este prea mic pentru diagonale — liniile extreme de la colțuri ar fi prea scurte. Mărește gap-ul minim.",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Rama merge la distanța dată de marginea ușii, iar liniile diagonale se taie la ramă și ajung la ea cu capetele. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
   "Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.": "Rama merge la distanța dată de marginea ușii, iar liniile se taie la ramă și ajung la ea cu capetele.",
+  "Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie przycinają się do ramki i dochodzą do niej końcami.": "Rama merge la distanța dată de marginea ușii — separat sus, jos și laterale — iar liniile se taie la ramă și ajung la ea cu capetele.",
+  "Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Rama merge la distanța dată de marginea ușii — separat sus, jos și laterale — iar liniile diagonale se taie la ramă și ajung la ea cu capetele. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Liniile diagonale se taie la dreptunghiul marginilor. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Liniile se termină la margini. Lățimea groove depinde de diametrul frezei TNO introdus la descărcarea .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA groove (groove=t-głębokość), a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "DXF conține conturul ușii și liniile groove. Programul .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA groove (groove=t-adâncime), iar ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga.",
@@ -13532,7 +13544,8 @@ function openShelf3dFromProject(p) {
  * łuku i szerokości drzwi (promień da się też wpisać wprost).
  * Linie przycinają się do kształtu drzwi z łukiem: kończą się
  * marginesem pod łukiem, a ramka idzie równolegle do łuku
- * (współśrodkowy łuk o promieniu mniejszym o margines ramki).
+ * (współśrodkowy łuk o promieniu mniejszym o margines górny ramki;
+ * margines ramki jest osobny dla góry, dołu i boków).
  * Bardzo krótkie końcówki linii przy łuku (poniżej 10 mm) znikają.
  * Wzór jest wyśrodkowany na drzwiach, odstęp jest między środkami
  * linii, a marginesy są najmniejszą odległością linii od krawędzi.
@@ -13563,6 +13576,7 @@ const DEFAULT_GROOVE = {
   mode: "vertical", doorWidth: 813, doorHeight: 2032,
   lineCount: 5, spacing: 100, angle: 45, depth: 4,
   marginX: 100, marginY: 100, frameMargin: 100,
+  frameMarginTop: 100, frameMarginBottom: 100, frameMarginSides: 100,
   // Automatyczny gap domyślnie wyłączony: ręczna liczba linii
   // i odstęp działają jak dotąd, dopóki użytkownik go nie włączy.
   autoGap: false, minGap: 100,
@@ -13585,6 +13599,11 @@ function parseGrooveParams(json) {
         "angle", "depth", "marginX", "marginY", "frameMargin", "minGap", "archHeight"]) {
       if (typeof raw[key] === "number" && Number.isFinite(raw[key])) p[key] = raw[key];
     }
+    // Margines ramki osobny dla góry, dołu i boków; stare projekty
+    // z jednym frameMargin otwierają się z tą samą wartością wszędzie.
+    for (const key of ["frameMarginTop", "frameMarginBottom", "frameMarginSides"])
+      p[key] = typeof raw[key] === "number" && Number.isFinite(raw[key])
+        ? raw[key] : p.frameMargin;
     return p;
   } catch { return null; }
 }
@@ -13683,6 +13702,11 @@ function generateGroove(pInput) {
   // Kopia: automatyczny gap nadpisuje w niej liczbę linii i odstęp
   // wynikiem obliczeń, a ręczne wartości w formularzu zostają bez zmian.
   const p = Object.assign({}, DEFAULT_GROOVE, pInput);
+  // Stare projekty: jeden frameMargin = góra, dół i boki takie same.
+  for (const key of ["frameMarginTop", "frameMarginBottom", "frameMarginSides"])
+    if (!(typeof pInput[key] === "number" && Number.isFinite(pInput[key])))
+      p[key] = typeof pInput.frameMargin === "number" &&
+        Number.isFinite(pInput.frameMargin) ? pInput.frameMargin : p[key];
   if (p.mode === "framed-arc") p.mode = "framed-diagonal";
   else if (p.mode === "arc") p.mode = "vertical";
   if (!GROOVE_MODES.includes(p.mode))
@@ -13728,10 +13752,12 @@ function generateGroove(pInput) {
       return { error: "Groove designer: kąt ukosu musi być od -80° do -5° albo od 5° do 80°. Dla 0° wybierz linie poziome." };
   }
   if (isFramed) {
-    if (!(p.frameMargin >= 0 && p.frameMargin < Math.min(W, H) / 2))
+    if (!(p.frameMarginSides >= 0 && p.frameMarginSides < W / 2) ||
+        !(p.frameMarginTop >= 0 && p.frameMarginBottom >= 0 &&
+          p.frameMarginTop + p.frameMarginBottom < H))
       return { error: "Groove designer: margines ramki nie może być ujemny i musi zostawiać miejsce na ramkę." };
-    rect = { x1: p.frameMargin, y1: p.frameMargin,
-      x2: W - p.frameMargin, y2: H - p.frameMargin };
+    rect = { x1: p.frameMarginSides, y1: p.frameMarginBottom,
+      x2: W - p.frameMarginSides, y2: H - p.frameMarginTop };
     frameRect = rect;
   } else if (p.mode === "diagonal") {
     rect = { x1: p.marginX, y1: p.marginY, x2: W - p.marginX, y2: H - p.marginY };
@@ -13740,12 +13766,12 @@ function generateGroove(pInput) {
   // przecięcia z tym łukiem.
   let frameArch = null;
   if (isFramed && arch) {
-    const m = p.frameMargin, r = arch.R - m;
-    const half = W / 2 - m;
+    const r = arch.R - p.frameMarginTop;
+    const half = W / 2 - p.frameMarginSides;
     if (!(r > 0) || r < half - 1e-9)
       return { error: "Groove designer: ramka nie mieści się w drzwiach z łukiem. Zmniejsz margines ramki albo wysokość łuku." };
     const springY = arch.cy + Math.sqrt(Math.max(0, r * r - half * half));
-    if (!(springY > m))
+    if (!(springY > p.frameMarginBottom))
       return { error: "Groove designer: ramka nie mieści się w drzwiach z łukiem. Zmniejsz margines ramki albo wysokość łuku." };
     frameArch = { r, springY };
   }
@@ -13753,7 +13779,7 @@ function generateGroove(pInput) {
   // łuk drzwi opuszczony o margines górny (linia kończy się
   // marginesem pod łukiem); w ramce to sam łuk ramki.
   const archRegion = !arch ? null : isFramed
-    ? { x1: p.frameMargin, x2: W - p.frameMargin, y1: p.frameMargin,
+    ? { x1: p.frameMarginSides, x2: W - p.frameMarginSides, y1: p.frameMarginBottom,
         cx: arch.cx, cy: arch.cy, r: frameArch.r, levelY: frameArch.springY }
     : { x1: p.marginX, x2: W - p.marginX, y1: p.marginY,
         cx: arch.cx, cy: arch.cy - p.marginY, r: arch.R,
@@ -13777,13 +13803,13 @@ function generateGroove(pInput) {
       available = W - 2 * p.marginX;
       linesOnEdges = true;
     } else if (p.mode === "framed-vertical") {
-      available = W - 2 * p.frameMargin;
+      available = W - 2 * p.frameMarginSides;
       linesOnEdges = false;
     } else if (p.mode === "horizontal") {
       available = H - 2 * p.marginY;
       linesOnEdges = true;
     } else if (p.mode === "framed-horizontal") {
-      available = H - 2 * p.frameMargin;
+      available = H - p.frameMarginTop - p.frameMarginBottom;
       linesOnEdges = false;
     } else {
       const rad = p.angle * Math.PI / 180;
@@ -13809,14 +13835,15 @@ function generateGroove(pInput) {
     // W ramce rozstaw liczy się do boków ramki, a końce linii
     // dochodzą do dolnej i górnej ramki (przy łuku przycina je
     // łuk ramki). Bez ramki jak dotąd: marginesy boczne/górny-dolny.
-    const side = isFramed ? p.frameMargin : p.marginX;
-    const end = isFramed ? p.frameMargin : p.marginY;
+    const side = isFramed ? p.frameMarginSides : p.marginX;
+    const endBottom = isFramed ? p.frameMarginBottom : p.marginY;
+    const endTop = isFramed ? p.frameMarginTop : p.marginY;
     if (span > W - 2 * side + 1e-9)
       return { error: isFramed
         ? "Groove designer: linie pionowe nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki."
         : "Groove designer: linie pionowe nie mieszczą się między marginesami bocznymi. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines boczny." };
     for (const off of offsets) {
-      const seg = [[W / 2 + off, end], [W / 2 + off, H - end]];
+      const seg = [[W / 2 + off, endBottom], [W / 2 + off, H - endTop]];
       const clipped = arch ? grooveClipToArchRegion(seg, archRegion) : seg;
       if (clipped) lines.push(clipped);
     }
@@ -13824,14 +13851,17 @@ function generateGroove(pInput) {
     // W ramce rozstaw liczy się do dolnej i górnej ramki, a końce
     // linii dochodzą do bocznych ramek (przy łuku linie nad
     // początkiem łuku przycina łuk ramki). Bez ramki jak dotąd.
-    const side = isFramed ? p.frameMargin : p.marginY;
-    const end = isFramed ? p.frameMargin : p.marginX;
-    if (span > H - 2 * side + 1e-9)
+    const end = isFramed ? p.frameMarginSides : p.marginX;
+    const innerH = isFramed ? H - p.frameMarginTop - p.frameMarginBottom
+      : H - 2 * p.marginY;
+    const centerY = isFramed
+      ? (p.frameMarginBottom + H - p.frameMarginTop) / 2 : H / 2;
+    if (span > innerH + 1e-9)
       return { error: isFramed
         ? "Groove designer: linie poziome nie mieszczą się w ramce. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines ramki."
         : "Groove designer: linie poziome nie mieszczą się między marginesami górnym i dolnym. Zmniejsz liczbę linii albo odstęp, albo zmniejsz margines górny i dolny." };
     for (const off of offsets) {
-      const seg = [[end, H / 2 + off], [W - end, H / 2 + off]];
+      const seg = [[end, centerY + off], [W - end, centerY + off]];
       const clipped = arch ? grooveClipToArchRegion(seg, archRegion) : seg;
       if (clipped) lines.push(clipped);
     }
@@ -13882,15 +13912,15 @@ function generateGroove(pInput) {
       pts: [[0, 0], [W, 0], [W, H], [0, H]] }];
   }
   if (frameRect && arch) {
-    const m = p.frameMargin;
-    const [a1, a2] = arcAngles(frameArch.springY, W - m, arch.cx, arch.cy);
+    const ms = p.frameMarginSides, mb = p.frameMarginBottom;
+    const [a1, a2] = arcAngles(frameArch.springY, W - ms, arch.cx, arch.cy);
     frameEntities = [
-      { type: "line", x1: m, y1: m, x2: W - m, y2: m },
-      { type: "line", x1: W - m, y1: m, x2: W - m, y2: frameArch.springY },
+      { type: "line", x1: ms, y1: mb, x2: W - ms, y2: mb },
+      { type: "line", x1: W - ms, y1: mb, x2: W - ms, y2: frameArch.springY },
       { type: "arc", cx: arch.cx, cy: arch.cy, r: frameArch.r, a1, a2 },
-      { type: "line", x1: m, y1: frameArch.springY, x2: m, y2: m },
+      { type: "line", x1: ms, y1: frameArch.springY, x2: ms, y2: mb },
     ];
-    frameLength = (W - 2 * m) + 2 * (frameArch.springY - m) +
+    frameLength = (W - 2 * ms) + 2 * (frameArch.springY - mb) +
       frameArch.r * (a2 - a1) * Math.PI / 180;
   } else if (frameRect) {
     frameEntities = [{ type: "poly", closed: true,
@@ -13919,16 +13949,16 @@ function generateGroove(pInput) {
   if (frameRect && arch) {
     // Ramka zaczyna i kończy się na środku dolnego odcinka, nie
     // w rogu, a górą idzie łukiem KA równolegle do łuku drzwi.
-    const m = p.frameMargin;
+    const ms = p.frameMarginSides, mb = p.frameMarginBottom;
     const c = toDrawing([arch.cx, arch.cy]);
-    paths.push({ start: toDrawing([W / 2, m]),
+    paths.push({ start: toDrawing([W / 2, mb]),
       elements: [
-        { kind: "line", to: toDrawing([W - m, m]) },
-        { kind: "line", to: toDrawing([W - m, frameArch.springY]) },
-        { kind: "arc", to: toDrawing([m, frameArch.springY]),
+        { kind: "line", to: toDrawing([W - ms, mb]) },
+        { kind: "line", to: toDrawing([W - ms, frameArch.springY]) },
+        { kind: "arc", to: toDrawing([ms, frameArch.springY]),
           cx: c[0], cy: c[1], r: frameArch.r, ccw: true },
-        { kind: "line", to: toDrawing([m, m]) },
-        { kind: "line", to: toDrawing([W / 2, m]) },
+        { kind: "line", to: toDrawing([ms, mb]) },
+        { kind: "line", to: toDrawing([W / 2, mb]) },
       ] });
   } else if (frameRect) {
     const midX = (frameRect.x1 + frameRect.x2) / 2;
@@ -13978,7 +14008,12 @@ function grooveSummaryText(g) {
     parts.push(t("łuk na górze {h} mm, R {r} mm",
       { h: formatMm(p.archHeight), r: formatMm(Math.round(g.archRadius)) }));
   if (p.mode.startsWith("framed-"))
-    parts.push(t("margines ramki {m} mm", { m: formatMm(p.frameMargin) }));
+    parts.push(p.frameMarginTop === p.frameMarginBottom &&
+        p.frameMarginBottom === p.frameMarginSides
+      ? t("margines ramki {m} mm", { m: formatMm(p.frameMarginTop) })
+      : t("margines ramki: góra {t} mm, dół {b} mm, boki {s} mm",
+          { t: formatMm(p.frameMarginTop), b: formatMm(p.frameMarginBottom),
+            s: formatMm(p.frameMarginSides) }));
   parts.push(t("głębokość {d} mm", { d: formatMm(p.depth) }));
   return parts.join(" · ");
 }
@@ -14895,15 +14930,17 @@ function formBodyHtml(f) {
         : "") +
       grooveField("depth", "Głębokość groove (mm)", 1, 12, 0.5, " mm") +
       (gp.mode.startsWith("framed-")
-        ? grooveField("frameMargin", "Margines ramki (mm)", 0, 400, 5, " mm")
+        ? grooveField("frameMarginTop", "Margines ramki — góra (mm)", 0, 600, 5, " mm") +
+          grooveField("frameMarginBottom", "Margines ramki — dół (mm)", 0, 600, 5, " mm") +
+          grooveField("frameMarginSides", "Margines ramki — boki (mm)", 0, 400, 5, " mm")
         : grooveField("marginX", "Margines boczny (mm)", 0, 400, 5, " mm") +
           grooveField("marginY", "Margines górny i dolny (mm)", 0, 600, 5, " mm")) +
       "</div>" +
       '<p class="tiny dim" style="margin:.5rem 0 0">' +
       esc(gp.mode === "framed-diagonal"
-        ? t("Ramka idzie w podanej odległości od krawędzi drzwi, a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
+        ? t("Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie na ukos przycinają się do ramki i dochodzą do niej końcami. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
         : gp.mode.startsWith("framed-")
-        ? t("Ramka idzie w podanej odległości od krawędzi drzwi, a linie przycinają się do ramki i dochodzą do niej końcami.")
+        ? t("Ramka idzie w podanej odległości od krawędzi drzwi — osobno góra, dół i boki — a linie przycinają się do ramki i dochodzą do niej końcami.")
         : gp.mode === "diagonal"
         ? t("Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).")
         : t("Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.")) + "</p>" +

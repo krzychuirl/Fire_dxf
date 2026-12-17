@@ -33,9 +33,10 @@
   edycji projektu poprzednia wersja zapisuje się w jego danych
   (maks. 10 wersji, limit rozmiaru) i można ją przywrócić z panelu
   „Wersje" w szczegółach — wersje synchronizują się z projektem.
-  Wypukłe litery w Pisaniu mają podgląd 3D reliefu (przycisk
-  „Podgląd 3D" w szczegółach projektu i w formularzu): obracanie
-  palcem/myszką, zoom szczypaniem/kółkiem, grubość materiału.
+  Pisanie ma podgląd 3D tabliczki (duży przycisk „Podgląd 3D"
+  pod podglądem w formularzu i w szczegółach projektu, także bez
+  wypukłych liter — wtedy litery są grawerem w materiale):
+  obracanie palcem/myszką, zoom szczypaniem/kółkiem, grubość.
 
   Wspólna baza: wypełnij CONFIG na początku skryptu na dole pliku
   (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj w Supabase SQL
@@ -324,6 +325,8 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .relief3d-canvas{display:block;width:100%;height:min(58dvh,26rem);min-height:16rem;border-radius:var(--radius);
   border:1px solid var(--border);background:var(--canvas);touch-action:none;cursor:grab}
 .relief3d-canvas:active{cursor:grabbing}
+.btn-3d{display:block;width:100%;margin-top:.6rem;padding:.85rem 1rem;font-size:1.05rem;font-weight:700}
+.btn-3d-hint{display:block;margin-top:.35rem;font-size:.8rem;font-weight:400;opacity:.85}
 .relief3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 @media(min-width:640px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -2311,7 +2314,7 @@ function textTemplates() {
                 screwHolesOn: true, screwDiameter: 5, screwEdge: 15 } },
         { id: "name-plaque", name: "Tabliczka z nazwiskiem", hint: "600 × 250 mm, wypukłe litery, ramka 20 mm",
             thickness: 18,
-            params: { text: "Rodzina\nKowalskich", shape: "rounded", cornerRadius: 25,
+            params: { text: "The Smith\nFamily", shape: "rounded", cornerRadius: 25,
                 materialWidth: 600, materialHeight: 250, font: "Playfair Display",
                 letterSize: 60, letterSpacing: 1, lineSpacing: 84, margin: 20,
                 frameWidth: 20, align: "center", valign: "middle",
@@ -8491,8 +8494,13 @@ const EXTRA_EN = {
   "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu": "the Backup button downloads one JSON file with all projects, the History folder and the font/dingbats library (without the company code); Load backup shows a preview and restores after confirmation",
   "Historia wersji projektu": "Project version history",
   "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić": "when you edit, the previous version is saved with the project (max 10); the Versions panel in the project details shows dates and previews, and a chosen version can be restored",
-  "Podgląd 3D reliefu": "3D relief preview",
-  "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "view raised letters in Writing in 3D with the 3D preview button — rotate with a finger or mouse and see the letters, frame and material thickness",
+  "Podgląd 3D tabliczki": "3D plaque preview",
+  "każdą tabliczkę z Pisania oglądasz w 3D dużym przyciskiem Podgląd 3D pod podglądem w formularzu i w szczegółach projektu — także bez wypukłych liter; obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "view every Writing plaque in 3D with the big 3D preview button under the preview in the form and in the project details — also without raised letters; rotate with a finger or mouse and see the letters, frame and material thickness",
+  "Podgląd 3D — obracaj palcem": "3D preview — rotate with your finger",
+  "Zobacz tabliczkę w 3D i obróć ją palcem albo myszką": "See the plaque in 3D and rotate it with a finger or mouse",
+  "grawer — litery w materiale": "engraving — letters in the material",
+  "wypukłe litery — relief {d} mm": "raised letters — relief {d} mm",
+  "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery są wygrawerowane w materiale (głębokość poglądowa).": "Drag with a finger or mouse to rotate the plaque. Pinching or the mouse wheel zooms, double-click returns to the starting view. The letters are engraved into the material (indicative depth).",
   "Kopia zapasowa": "Backup",
   "Wczytaj kopię": "Load backup",
   "Kopia zapasowa projektów": "Project backup",
@@ -8936,8 +8944,13 @@ const EXTRA_MD = {
   "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu": "butonul Copie de rezervă descarcă un fișier JSON cu toate proiectele, Istoricul și biblioteca de fonturi/dingbats (fără codul firmei); Încarcă copia arată o previzualizare și restaurează după confirmare",
   "Historia wersji projektu": "Istoricul versiunilor proiectului",
   "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić": "la editare versiunea anterioară se salvează la proiect (max. 10); panoul Versiuni din detaliile proiectului arată datele și previzualizările, iar o versiune aleasă poate fi restaurată",
-  "Podgląd 3D reliefu": "Previzualizare 3D a reliefului",
-  "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "literele reliefate din Scriere le vezi în 3D cu butonul Previzualizare 3D — rotești cu degetul sau mouse-ul și vezi literele, rama și grosimea materialului",
+  "Podgląd 3D tabliczki": "Previzualizare 3D a plăcuței",
+  "każdą tabliczkę z Pisania oglądasz w 3D dużym przyciskiem Podgląd 3D pod podglądem w formularzu i w szczegółach projektu — także bez wypukłych liter; obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału": "fiecare plăcuță din Scriere o vezi în 3D cu butonul mare Previzualizare 3D sub previzualizarea din formular și în detaliile proiectului — și fără litere reliefate; rotești cu degetul sau mouse-ul și vezi literele, rama și grosimea materialului",
+  "Podgląd 3D — obracaj palcem": "Previzualizare 3D — rotește cu degetul",
+  "Zobacz tabliczkę w 3D i obróć ją palcem albo myszką": "Vezi plăcuța în 3D și rotește-o cu degetul sau mouse-ul",
+  "grawer — litery w materiale": "gravare — litere în material",
+  "wypukłe litery — relief {d} mm": "litere reliefate — relief {d} mm",
+  "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery są wygrawerowane w materiale (głębokość poglądowa).": "Trage cu degetul sau mouse-ul ca să rotești plăcuța. Ciupirea sau rotița mouse-ului mărește, dublu clic revine la vederea inițială. Literele sunt gravate în material (adâncime orientativă).",
   "Kopia zapasowa": "Copie de rezervă",
   "Wczytaj kopię": "Încarcă copia",
   "Kopia zapasowa projektów": "Copia de rezervă a proiectelor",
@@ -9096,7 +9109,7 @@ const RULES = [
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
   ["Kopia zapasowa do pliku", "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu"],
   ["Historia wersji projektu", "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić"],
-  ["Podgląd 3D reliefu", "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału"],
+  ["Podgląd 3D tabliczki", "każdą tabliczkę z Pisania oglądasz w 3D dużym przyciskiem Podgląd 3D pod podglądem w formularzu i w szczegółach projektu — także bez wypukłych liter; obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału"],
   ["Kilka kopii na jednej desce", "w Pisaniu domyślnie wyłączone; włączone układają tę samą tabliczkę siatką na desce o podanym rozmiarze, z marginesem i odstępami, a podgląd pokazuje ile kopii wchodzi — DXF i .mpr zawierają całą deskę i serię wycinasz za jednym razem"],
   ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
@@ -11274,7 +11287,14 @@ function detailHtml(p) {
     '<span class="chip">' + esc(new Date(p.createdAt).toLocaleDateString(dateLocale(state.lang))) + "</span>" +
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
-    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text", raisedPreviewOf(p)) + "</div>";
+    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text", raisedPreviewOf(p)) + "</div>" +
+    (p.kind === "text"
+      ? '<button type="button" class="btn btn-amber btn-3d" data-action="relief-3d">' +
+        esc(t("Podgląd 3D — obracaj palcem")) +
+        '<span class="btn-3d-hint">' +
+        esc(t("Zobacz tabliczkę w 3D i obróć ją palcem albo myszką")) +
+        "</span></button>"
+      : "");
   if (p.kind === "text") {
     const tp = parseTextParams(p.paramsJson);
     if (tp) {
@@ -11395,9 +11415,6 @@ function detailHtml(p) {
   if (p.deletedAt) {
     s += '<button type="button" class="btn btn-primary grow" data-action="restore" data-id="' + esc(p.id) +
       '" aria-label="' + esc(t("Przywróć projekt {name}", { name: p.name })) + '">' + esc(t("Przywróć")) + "</button>" +
-      (raisedPreviewOf(p)
-        ? '<button type="button" class="btn btn-ghost" data-action="relief-3d">' + esc(t("Podgląd 3D")) + "</button>"
-        : "") +
       '<button type="button" class="btn btn-ghost" data-action="versions" aria-expanded="' +
       (state.versionsOpenId === p.id) + '">' +
       esc(t("Wersje ({n})", { n: (p.versions || []).length })) + "</button>" +
@@ -11424,9 +11441,6 @@ function detailHtml(p) {
   }
   s += '<button type="button" class="btn btn-ghost" data-action="edit">' +
     esc(p.kind === "image" ? t("Przerób obraz") : t("Edytuj")) + "</button>" +
-    (raisedPreviewOf(p)
-      ? '<button type="button" class="btn btn-ghost" data-action="relief-3d">' + esc(t("Podgląd 3D")) + "</button>"
-      : "") +
     '<button type="button" class="btn btn-ghost" data-action="versions" aria-expanded="' +
     (state.versionsOpenId === p.id) + '">' +
     esc(t("Wersje ({n})", { n: (p.versions || []).length })) + "</button>" +
@@ -11886,28 +11900,30 @@ function downloadPng(p) {
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
 }
 
-// --- Podgląd 3D reliefu (wypukłe litery w Pisaniu) ---
-// Tabliczka rysowana na canvasie: kształt materiału o grubości t,
-// ramka i litery na wysokości materiału, tło niżej o głębokość
-// reliefu. Obracanie palcem/myszką (przeciąganie), zoom szczypaniem
-// albo kółkiem, strzałki na klawiaturze, reset widoku przyciskiem.
-// Bez bibliotek 3D — rzuty i cieniowanie ścian liczy ten kod.
+// --- Podgląd 3D tabliczki (Pisanie, z reliefem i bez) ---
+// Tabliczka rysowana na canvasie: kształt materiału o grubości t.
+// Wypukłe litery: ramka i litery na wysokości materiału, tło niżej
+// o głębokość reliefu. Bez wypukłych liter: litery jako grawer
+// w materiale (poglądowa głębokość rowka). Obracanie palcem/myszką
+// (przeciąganie), zoom szczypaniem albo kółkiem, strzałki na
+// klawiaturze, reset widoku przyciskiem. Bez bibliotek 3D — rzuty
+// i cieniowanie ścian liczy ten kod.
 function openRelief3d(tp, entities, thickness, name) {
   const letters = (entities || [])
     .filter((e) => e.type === "poly" && e.closed && e.pts && e.pts.length >= 3)
     .map((e) => decimatePoints(e.pts, 0.35));
   const relief = Math.max(0.1, tp.reliefDepth || 3);
-  const assumed = !(thickness > relief);
+  const assumed = tp.raised ? !(thickness > relief) : !(thickness > 0);
   state.relief3d = {
     tp, letters, name: name || "",
-    thickness: assumed ? relief + 12 : thickness,
+    thickness: assumed ? (tp.raised ? relief + 12 : 18) : thickness,
     assumed,
     view: { yaw: -24, tilt: 38, zoom: 1 },
   };
   renderModal();
 }
 function openRelief3dFromProject(p) {
-  const tp = raisedPreviewOf(p);
+  const tp = p && p.kind === "text" ? parseTextParams(p.paramsJson) : null;
   if (!tp) return;
   const draft = state.thicknessDraft && state.thicknessDraft.projectId === p.id
     ? parseNum(state.thicknessDraft.value) : NaN;
@@ -12015,15 +12031,25 @@ function drawRelief3d(canvas, model) {
   const flatFace = (polys, z, fill) => {
     addFace(polys.map((pts) => pts.map(([x, y]) => [x, y, z])), fill, "rgba(90,64,32,.5)");
   };
-  // Tył i boki deski (grubość materiału), dno kieszeni, ściany
-  // ramki i liter, na końcu powierzchnie na wysokości materiału.
+  // Tył i boki deski (grubość materiału), potem wierzch:
+  // relief — dno kieszeni, ściany ramki i liter, powierzchnie na
+  // wysokości materiału; grawer — wierzch z wyciętymi literami,
+  // dno rowka niżej i ściany rowka do środka liter.
   flatFace([outline], 0, "#8a6b42");
   wallFaces(outline, 0, T, [150, 116, 72], false);
-  flatFace([frame, ...model.letters], floorZ, "#b28c5c");
-  wallFaces(frame, floorZ, T, [176, 140, 92], true);
-  for (const pts of model.letters) wallFaces(pts, floorZ, T, [186, 150, 100], false);
-  flatFace([outline, frame], T, "#e6d2ac");
-  if (model.letters.length) flatFace(model.letters, T, "#f0deb8");
+  if (tp.raised) {
+    flatFace([frame, ...model.letters], floorZ, "#b28c5c");
+    wallFaces(frame, floorZ, T, [176, 140, 92], true);
+    for (const pts of model.letters) wallFaces(pts, floorZ, T, [186, 150, 100], false);
+    flatFace([outline, frame], T, "#e6d2ac");
+    if (model.letters.length) flatFace(model.letters, T, "#f0deb8");
+  } else {
+    const groove = Math.min(2.2, Math.max(0.8, T * 0.12));
+    const grooveZ = T - groove;
+    if (model.letters.length) flatFace(model.letters, grooveZ, "#7d5c36");
+    for (const pts of model.letters) wallFaces(pts, grooveZ, T, [140, 106, 64], true);
+    flatFace([outline, ...model.letters], T, "#e6d2ac");
+  }
   // Cień pod tabliczką.
   ctx.beginPath();
   outline.forEach(([x, y], i) => {
@@ -12047,6 +12073,24 @@ function drawRelief3d(canvas, model) {
     if (face.stroke) {
       ctx.strokeStyle = face.stroke;
       ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  // Otwory na wkręty jako ciemne kółka na wierzchu tabliczki.
+  const holes = tp.screwHolesOn ? screwHolePositions(tp) : [];
+  if (Array.isArray(holes)) {
+    for (const [hx, hy] of holes) {
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const [px, py] = project(hx + Math.cos(a) * tp.screwDiameter / 2,
+          hy + Math.sin(a) * tp.screwDiameter / 2, T);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#4a3520";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(90,64,32,.7)";
       ctx.stroke();
     }
   }
@@ -12564,7 +12608,12 @@ function formBodyHtml(f) {
     // Podgląd Pisania na samej górze formularza, przyklejony (sticky)
     // poza siatką pól — widać go przy każdej zmianie ustawień i fontu,
     // bez przewijania na dół. Ustawienia i fonty są pod nim.
-    s += '<div id="f-preview" class="text-preview-sticky">' + formPreviewHtml(f) + "</div>";
+    s += '<div class="text-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div>" +
+      '<button type="button" class="btn btn-amber btn-3d" id="f-relief-3d">' +
+      esc(t("Podgląd 3D — obracaj palcem")) +
+      '<span class="btn-3d-hint">' +
+      esc(t("Zobacz tabliczkę w 3D i obróć ją palcem albo myszką")) +
+      "</span></button></div>";
   }
   s += '<div class="form-grid">' +
     fieldHtml(t("Nazwa projektu"),
@@ -12735,9 +12784,7 @@ function formBodyHtml(f) {
           textField(t("Krok kieszeniowania (mm)"), "stepover", t("stepover; mniejszy = gładsze tło")) +
           "</div>" +
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
-          esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>" +
-          '<div class="actions"><button type="button" class="btn btn-ghost" id="f-relief-3d">' +
-          esc(t("Podgląd 3D reliefu")) + "</button></div>"
+          esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
         : "") +
       (textShapeOf(tp) === "archband" ? "" :
       '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-arc" ' +
@@ -13091,7 +13138,8 @@ function bindForm(f) {
   const relief3dBtn = $("#f-relief-3d");
   if (relief3dBtn) relief3dBtn.onclick = () => {
     const g = f.textResult;
-    openRelief3d(f.text, g && !("error" in g) ? g.entities : [],
+    openRelief3d(f.text,
+      g && !("error" in g) ? letterEntitiesOnly(g.entities, f.text) : [],
       parseNum(f.thickness), f.name);
   };
   const textArc = $("#f-text-arc");
@@ -13672,11 +13720,16 @@ function renderModal() {
     const model = state.relief3d;
     const tp = model.tp;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
-      esc(t("Podgląd 3D reliefu")) + '" id="relief3d-back">' +
-      '<div class="modal"><div class="modal-head"><h2>' + esc(t("Podgląd 3D reliefu")) +
+      esc(t("Podgląd 3D tabliczki")) + '" id="relief3d-back">' +
+      '<div class="modal"><div class="modal-head"><h2>' + esc(t("Podgląd 3D tabliczki")) +
       (model.name ? ' <span class="dim" style="font-size:1rem">' + esc(model.name) + "</span>" : "") +
       '</h2><button type="button" class="btn btn-ghost" id="relief3d-close" style="border-radius:999px">' +
       esc(t("✕ Zamknij")) + "</button></div>" +
+      '<p class="small" style="margin:0 0 .6rem"><strong>' +
+      esc(t("Podgląd 3D — obracaj palcem")) + "</strong> " +
+      '<span class="dim">' +
+      esc(t("Zobacz tabliczkę w 3D i obróć ją palcem albo myszką")) +
+      "</span></p>" +
       '<canvas class="relief3d-canvas" id="relief3d-canvas" tabindex="0" role="img" aria-label="' +
       esc(t("Trójwymiarowy podgląd tabliczki z wypukłymi literami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.")) +
       '"></canvas>' +
@@ -13686,10 +13739,15 @@ function renderModal() {
       '<span class="chip mono">' + esc(model.assumed
         ? t("grubość poglądowa t {t} mm — wpisz grubość materiału w projekcie", { t: formatMm(model.thickness) })
         : t("grubość t {t} mm", { t: formatMm(model.thickness) })) + "</span>" +
-      '<span class="chip mono">' + esc(t("relief {d} mm", { d: formatMm(tp.reliefDepth) })) + "</span>" +
-      '<span class="chip mono">' + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) + "</span></div>" +
+      (tp.raised
+        ? '<span class="chip mono">' + esc(t("wypukłe litery — relief {d} mm", { d: formatMm(tp.reliefDepth) })) + "</span>" +
+          '<span class="chip mono">' + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) + "</span>"
+        : '<span class="chip mono">' + esc(t("grawer — litery w materiale")) + "</span>") +
+      "</div>" +
       '<p class="small dim" style="margin:.6rem 0 0">' +
-      esc(t("Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.")) + "</p>" +
+      esc(tp.raised
+        ? t("Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.")
+        : t("Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery są wygrawerowane w materiale (głębokość poglądowa).")) + "</p>" +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
       '<button type="button" class="btn btn-ghost" id="relief3d-reset" style="flex:1">' +
       esc(t("Widok początkowy")) + "</button>" +

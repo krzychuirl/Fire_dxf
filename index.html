@@ -8,7 +8,7 @@
 <title>CNC Dxf Firma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto&family=Open+Sans&family=Lato&family=Montserrat&family=Poppins&family=Oswald&family=Raleway&family=Inter&family=Manrope&family=Nunito&family=Rubik&family=Work+Sans&family=Barlow&family=Archivo&family=DM+Sans&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Righteous&family=Comfortaa&family=Quicksand&family=Playfair+Display&family=Merriweather&family=Lora&family=Bitter&family=Cinzel&family=DM+Serif+Display&family=Abril+Fatface&family=Dancing+Script&family=Great+Vibes&family=Allura&family=Pacifico&family=Lobster&family=Caveat&family=Amatic+SC&family=Patrick+Hand&family=Kalam&family=Courier+Prime&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto&family=Open+Sans&family=Lato&family=Montserrat&family=Poppins&family=Oswald&family=Raleway&family=Inter&family=Manrope&family=Nunito&family=Rubik&family=Work+Sans&family=Barlow&family=Archivo&family=DM+Sans&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Righteous&family=Comfortaa&family=Quicksand&family=Playfair+Display&family=Merriweather&family=Lora&family=Bitter&family=Cinzel&family=DM+Serif+Display&family=Abril+Fatface&family=Dancing+Script&family=Great+Vibes&family=Allura&family=Pacifico&family=Lobster&family=Caveat&family=Amatic+SC&family=Patrick+Hand&family=Kalam&family=Courier+Prime&family=IBM+Plex+Mono&family=Noto+Sans+Symbols+2&family=Noto+Emoji&display=swap" rel="stylesheet">
 <!--
   CNC Dxf — wersja firmowa (GitHub Pages + wspólna baza Supabase)
   ================================================================
@@ -267,6 +267,17 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .font-btn .sample{display:block;font-size:1.25rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .font-btn .fname{display:block;margin-top:.25rem;font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .font-btn[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
+.font-cell{position:relative;min-width:0}
+.font-cell .font-btn{width:100%;height:100%;padding-right:2rem}
+.font-del{position:absolute;top:.3rem;right:.3rem;width:1.7rem;height:1.7rem;min-height:1.7rem;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface2);color:var(--dim);font-size:.95rem;line-height:1;padding:0}
+.font-del:hover{color:var(--red);border-color:var(--red)}
+.symbol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.7rem,1fr));gap:.4rem}
+.symbol-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-family:'Noto Sans Symbols 2','Noto Emoji',sans-serif;font-size:1.35rem;line-height:1;padding:.45rem 0}
+.symbol-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.symbol-group{margin-top:.7rem}
+.symbol-group h4{margin:0 0 .35rem;font-size:.78rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim)}
 .hidden{display:none!important}
 </style>
 </head>
@@ -1790,6 +1801,15 @@ const DEFAULT_TEXT_PARAMS = {
     cornerRadius: 40,
     cutShape: false,
     frameWidth: 20,
+    // Własny font z pliku (null = font z listy powyżej):
+    // {id, name, fileName, size, data?} — data to plik fontu
+    // w base64 osadzony w projekcie, gdy rozmiar pozwala.
+    fontCustom: null,
+    // Napis po łuku (domyślnie wyłączony): litery obracane
+    // wzdłuż łuku o podanym promieniu, góra (∩) albo dół (∪).
+    arcOn: false,
+    arcRadius: 300,
+    arcDirection: "up",
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1804,11 +1824,26 @@ function parseTextParams(json) {
         const num = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
         const margin = num(raw.margin, DEFAULT_TEXT_PARAMS.margin);
         const shape = TEXT_SHAPES.includes(raw.shape) ? raw.shape : "rect";
+        const fc = raw.fontCustom && typeof raw.fontCustom === "object" &&
+            typeof raw.fontCustom.id === "string" && typeof raw.fontCustom.name === "string"
+            ? {
+                id: raw.fontCustom.id.slice(0, 80),
+                name: raw.fontCustom.name.slice(0, 120),
+                fileName: typeof raw.fontCustom.fileName === "string" ? raw.fontCustom.fileName.slice(0, 160) : "",
+                size: num(raw.fontCustom.size, 0),
+                ...(typeof raw.fontCustom.data === "string" &&
+                    raw.fontCustom.data.length > 0 && raw.fontCustom.data.length <= 1600000 &&
+                    /^[A-Za-z0-9+/=]+$/.test(raw.fontCustom.data)
+                    ? { data: raw.fontCustom.data } : {}),
+            }
+            : null;
         return {
             text: raw.text,
             materialWidth: num(raw.materialWidth, DEFAULT_TEXT_PARAMS.materialWidth),
             materialHeight: num(raw.materialHeight, DEFAULT_TEXT_PARAMS.materialHeight),
-            font: textFontByName(raw.font).name,
+            font: fc ? fc.name
+                : typeof raw.font === "string" && raw.font ? raw.font : textFontByName(raw.font).name,
+            fontCustom: fc,
             letterSize: num(raw.letterSize, DEFAULT_TEXT_PARAMS.letterSize),
             letterSpacing: num(raw.letterSpacing, DEFAULT_TEXT_PARAMS.letterSpacing),
             lineSpacing: num(raw.lineSpacing, DEFAULT_TEXT_PARAMS.lineSpacing),
@@ -1825,6 +1860,9 @@ function parseTextParams(json) {
             // automatycznie, a ramką był margines — zachowujemy to.
             cutShape: typeof raw.cutShape === "boolean" ? raw.cutShape : shape !== "rect",
             frameWidth: num(raw.frameWidth, margin),
+            arcOn: raw.arcOn === true,
+            arcRadius: num(raw.arcRadius, DEFAULT_TEXT_PARAMS.arcRadius),
+            arcDirection: raw.arcDirection === "down" ? "down" : "up",
         };
     }
     catch {
@@ -2044,6 +2082,309 @@ async function loadTextFont(name) {
         textFontLoading.delete(entry.name);
     }
 }
+
+/* ===== Symbole (dingbats) i własne fonty w Pisaniu =====
+ * Symbole wstawiane do tekstu (gwiazdy, serca, koła zębate,
+ * strzałki, liście, narzędzia…) biorą kontury z fontów symboli
+ * Google: Noto Sans Symbols 2 i Noto Emoji (same kontury, bez
+ * kolorów). Znak, którego nie ma w wybranym foncie liter, jest
+ * szukany w fontach symboli, więc symbol działa razem z napisem
+ * w podglądzie, DXF, .mpr i reliefie jak zwykła litera.
+ * Własny font: plik TTF/OTF/WOFF/WOFF2 wgrany z dysku/telefonu.
+ * Zapisuje się lokalnie w przeglądarce (localStorage) i pojawia
+ * w wyborze fontów. Gdy plik nie jest za duży, osadza się też
+ * w projekcie (paramsJson), więc koledzy widzą ten sam napis
+ * i mogą go edytować; za duży font zostaje tylko na urządzeniu
+ * autora — gotowy napis i tak widzą wszyscy z konturów DXF,
+ * ale do edycji tekstu muszą wgrać ten sam plik u siebie. */
+const SYMBOL_FONTS = {
+    symbols: { name: "Noto Sans Symbols 2", file: "notosanssymbols2/NotoSansSymbols2-Regular.ttf", baselineShift: 0 },
+    // Glify Noto Emoji siedzą 340 jednostek pod linią bazową
+    // (miejsce na descender) — podnosimy je do linii liter.
+    emoji: { name: "Noto Emoji", file: "notoemoji/NotoEmoji[wght].ttf", baselineShift: 340 },
+};
+// Który font symboli ma dany znak (sprawdzone w plikach fontów).
+const SYMBOL_CHARS_SYMBOLS = "★☆✦✧✪✯✰✿❀❁❃❋✽✾♥♡❤❥❣🪚🛠🪛✂✏🗝🔒⬆⬇⬅➡➔➜➤✔✖✚⚠⚡☘☀☁❄⛄🐟🐦⚽⚾🏆🎖☕✈🏍🚲🏠♞♚♠♣♦⚀";
+const SYMBOL_CHARS_EMOJI = "⚙🔧🔨🔩⚒📏🔑↗↘🍀🌿🌸🌹🌻🌲🌳🍎🍒🌙🔥💧🌈🐾🐶🐱🦁🐴🦋🐝🦉🏀🏈🎾🥊👑🎸🎵🚗⛵🚢⚓🧭🎲🎄🎁🎂";
+const SYMBOL_FONT_OF = {};
+for (const ch of SYMBOL_CHARS_SYMBOLS) SYMBOL_FONT_OF[ch] = "symbols";
+for (const ch of SYMBOL_CHARS_EMOJI) SYMBOL_FONT_OF[ch] = "emoji";
+const SYMBOL_GROUPS = [
+    ["Gwiazdy i kwiaty", "★☆✦✧✪✯✰✿❀❁❃❋✽✾"],
+    ["Serca", "♥♡❤❥❣"],
+    ["Narzędzia i praca", "⚙🔧🔨🪚🛠🪛🔩⚒✂✏📏🔑🗝🔒"],
+    ["Strzałki i znaki", "⬆⬇⬅➡➔➜➤↗↘✔✖✚⚠⚡"],
+    ["Natura", "🍀☘🌿🌸🌹🌻🌲🌳🍎🍒☀☁❄⛄🌙🔥💧🌈"],
+    ["Zwierzęta", "🐾🐶🐱🦁🐴🦋🐝🐟🐦🦉"],
+    ["Sport i inne", "⚽⚾🏀🏈🎾🥊🏆🎖👑🎸🎵☕✈🚗🏍🚲⛵🚢⚓🧭🏠♞♚♠♣♦🎲⚀🎄🎁🎂"],
+];
+async function loadGoogleFontFile(file, cacheKey) {
+    if (textFontCache.has(cacheKey))
+        return textFontCache.get(cacheKey);
+    if (textFontLoading.has(cacheKey))
+        return textFontLoading.get(cacheKey);
+    if (!window.opentype)
+        throw new Error("Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.");
+    const url = "https://raw.githubusercontent.com/google/fonts/main/ofl/" +
+        encodeURIComponent(file).replace(/%2F/g, "/");
+    const loading = (async () => {
+        let lastError = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok)
+                    throw new Error("HTTP " + res.status);
+                const font = window.opentype.parse(await res.arrayBuffer());
+                textFontCache.set(cacheKey, font);
+                return font;
+            }
+            catch (e) {
+                lastError = e;
+                await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+            }
+        }
+        throw lastError ?? new Error("Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.");
+    })();
+    textFontLoading.set(cacheKey, loading);
+    try {
+        return await loading;
+    }
+    catch {
+        throw new Error("Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.");
+    }
+    finally {
+        textFontLoading.delete(cacheKey);
+    }
+}
+function loadSymbolFont(key) {
+    return loadGoogleFontFile(SYMBOL_FONTS[key].file, "symbol:" + key);
+}
+/** Fonty symboli potrzebne do tego tekstu (znaki z palety oraz,
+ *  gdy font liter jest już znany, znaki spoza niego). */
+function neededSymbolKeys(p, mainFont) {
+    const keys = new Set();
+    for (const ch of String(p.text ?? "")) {
+        if (SYMBOL_FONT_OF[ch])
+            keys.add(SYMBOL_FONT_OF[ch]);
+        else if (mainFont && ch !== " " && ch !== "\n" && mainFont.charToGlyphIndex(ch) === 0) {
+            keys.add("symbols");
+            keys.add("emoji");
+        }
+    }
+    return [...keys];
+}
+const CUSTOM_FONTS_KEY = "cnc-dxf-firma-custom-fonts";
+const CUSTOM_FONT_EMBED_LIMIT = 700000; // bajtów pliku; większy nie osadza się w projekcie
+const CUSTOM_FONT_MAX = 3000000;
+let customFontsCache = null;
+function customFonts() {
+    if (customFontsCache)
+        return customFontsCache;
+    let list = [];
+    try {
+        const raw = window.localStorage.getItem(CUSTOM_FONTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed))
+            list = parsed.filter((e) => e && typeof e.id === "string" &&
+                typeof e.name === "string" && typeof e.data === "string" && e.data.length > 0);
+    }
+    catch { /* brak dostępu — własne fonty działają tylko w tej sesji */ }
+    customFontsCache = list;
+    for (const entry of list) registerCustomFontFace(entry);
+    return list;
+}
+function saveCustomFonts(list) {
+    customFontsCache = list;
+    try {
+        window.localStorage.setItem(CUSTOM_FONTS_KEY, JSON.stringify(list));
+        return true;
+    }
+    catch {
+        return false; // pełna pamięć przeglądarki — font działa do zamknięcia strony
+    }
+}
+function customFontById(id) {
+    return customFonts().find((e) => e.id === id) ?? null;
+}
+function customFontFamily(entry) {
+    return "CNC-Custom-" + String(entry.id).replace(/[^A-Za-z0-9-]/g, "-");
+}
+const registeredFontFaces = new Set();
+function registerCustomFontFace(entry) {
+    const family = customFontFamily(entry);
+    if (registeredFontFaces.has(family) || !window.FontFace || !document.fonts)
+        return;
+    registeredFontFaces.add(family);
+    try {
+        new FontFace(family, base64ToArrayBuffer(entry.data)).load()
+            .then((face) => document.fonts.add(face)).catch(() => {});
+    }
+    catch { /* próbka fontu pokaże się fontem zastępczym; kontury liczy opentype */ }
+}
+function base64ToArrayBuffer(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++)
+        bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+}
+function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 32768)
+        bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(bin);
+}
+/** WOFF2 opentype.js nie czyta — rozpakowujemy go do TTF
+ *  biblioteką wawoff2 ładowaną tylko przy takim pliku. */
+let wawoff2Promise = null;
+function decompressWoff2(buf) {
+    if (!wawoff2Promise) {
+        wawoff2Promise = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("timeout")), 30000);
+            window.Module = {
+                onRuntimeInitialized: () => { clearTimeout(timer); resolve(window.Module); },
+            };
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/wawoff2@2.0.1/build/decompress_binding.js";
+            script.onerror = () => { clearTimeout(timer); reject(new Error("load")); };
+            document.head.appendChild(script);
+        }).catch((e) => { wawoff2Promise = null; throw e; });
+    }
+    return wawoff2Promise.then((mod) => {
+        const out = mod.decompress(new Uint8Array(buf));
+        if (!out || !out.length)
+            throw new Error("decompress");
+        return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+    });
+}
+/** Parsuje plik własnego fontu; zwraca {font, buffer} z buforem
+ *  do zapisania (WOFF2 zapisuje się już jako rozpakowany TTF). */
+async function parseCustomFontBuffer(buf, fileName) {
+    if (!window.opentype)
+        throw new Error("Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.");
+    const head = new Uint8Array(buf.slice(0, 4));
+    const sig = String.fromCharCode(...head);
+    let buffer = buf;
+    if (sig === "wOF2") {
+        try {
+            buffer = await decompressWoff2(buf);
+        }
+        catch {
+            throw new Error("Nie udało się rozpakować fontu WOFF2. Spróbuj tego samego fontu jako TTF albo OTF.");
+        }
+    }
+    let font;
+    try {
+        font = window.opentype.parse(buffer);
+    }
+    catch {
+        throw new Error("To nie wygląda na font TTF, OTF, WOFF ani WOFF2. Wybierz plik fontu (np. z DaFont albo Google Fonts).");
+    }
+    if (!font || !(font.unitsPerEm > 0) || !font.glyphs || !(font.glyphs.length > 1))
+        throw new Error("To nie wygląda na font TTF, OTF, WOFF ani WOFF2. Wybierz plik fontu (np. z DaFont albo Google Fonts).");
+    const names = font.names || {};
+    const pick = (rec) => rec && (rec.en || Object.values(rec)[0]);
+    const name = String(pick(names.fullName) || pick(names.fontFamily) ||
+        String(fileName || "Własny font").replace(/\.[^.]+$/, "")).trim().slice(0, 120) || "Własny font";
+    return { font, buffer, name };
+}
+/** Dodaje własny font z pliku do biblioteki na tym urządzeniu
+ *  i od razu go wybiera. Zwraca {entry, stored}. */
+async function addCustomFontFile(file) {
+    if (!file)
+        return null;
+    if (file.size > CUSTOM_FONT_MAX)
+        throw new Error("Ten plik fontu jest za duży (ponad 3 MB). Wybierz mniejszy plik TTF, OTF, WOFF albo WOFF2.");
+    const { font, buffer, name } = await parseCustomFontBuffer(await file.arrayBuffer(), file.name);
+    const data = arrayBufferToBase64(buffer);
+    const list = customFonts().slice();
+    const existing = list.findIndex((e) => e.name === name && e.size === buffer.byteLength);
+    const entry = {
+        id: existing >= 0 ? list[existing].id
+            : "cf-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+        name, fileName: file.name, size: buffer.byteLength, data,
+    };
+    if (existing >= 0)
+        list[existing] = entry;
+    else
+        list.unshift(entry);
+    const stored = saveCustomFonts(list);
+    registerCustomFontFace(entry);
+    textFontCache.set("custom:" + entry.id + ":" + entry.size, font);
+    return { entry, stored };
+}
+function removeCustomFont(id) {
+    saveCustomFonts(customFonts().filter((e) => e.id !== id));
+}
+/** Font osadzony w projekcie trafia też do biblioteki na tym
+ *  urządzeniu, więc kolega może go wybrać w innych projektach. */
+function importEmbeddedCustomFont(fc) {
+    if (!fc || !fc.data || customFontById(fc.id))
+        return;
+    const entry = { id: fc.id, name: fc.name, fileName: fc.fileName || "", size: fc.size || 0, data: fc.data };
+    saveCustomFonts([entry, ...customFonts()]);
+    registerCustomFontFace(entry);
+}
+function importEmbeddedFontsFromProjects(projects) {
+    for (const proj of projects || []) {
+        if (!proj || proj.kind !== "text" || !proj.paramsJson)
+            continue;
+        const tp = parseTextParams(proj.paramsJson);
+        if (tp && tp.fontCustom)
+            importEmbeddedCustomFont(tp.fontCustom);
+    }
+}
+async function loadCustomFont(fc) {
+    const cacheKey = "custom:" + fc.id + ":" + (fc.size || 0);
+    if (textFontCache.has(cacheKey))
+        return textFontCache.get(cacheKey);
+    const entry = customFontById(fc.id);
+    const data = fc.data || (entry && entry.data);
+    if (!data)
+        throw new Error("Brak własnego fontu „" + fc.name + "” na tym urządzeniu. Wgraj plik tego fontu przy wyborze fontu, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.");
+    if (!window.opentype)
+        throw new Error("Nie udało się wczytać biblioteki fontów. Sprawdź internet i spróbuj ponownie.");
+    let font;
+    try {
+        font = window.opentype.parse(base64ToArrayBuffer(data));
+    }
+    catch {
+        throw new Error("Nie udało się wczytać własnego fontu „" + fc.name + "”. Wgraj plik fontu ponownie przy wyborze fontu.");
+    }
+    textFontCache.set(cacheKey, font);
+    if (entry)
+        registerCustomFontFace(entry);
+    else
+        registerCustomFontFace({ id: fc.id, data });
+    return font;
+}
+/** Font liter + potrzebne fonty symboli do tego napisu. */
+async function loadFontsForText(p) {
+    const font = p.fontCustom ? await loadCustomFont(p.fontCustom) : await loadTextFont(p.font);
+    const symbols = {};
+    await Promise.all(neededSymbolKeys(p, font).map(async (key) => {
+        symbols[key] = await loadSymbolFont(key);
+    }));
+    return { font, symbols };
+}
+/** Jak loadFontsForText, ale tylko z pamięci — null, gdy trzeba doczytać. */
+function cachedFontsForText(p) {
+    const font = p.fontCustom
+        ? textFontCache.get("custom:" + p.fontCustom.id + ":" + (p.fontCustom.size || 0))
+        : textFontCache.get(textFontByName(p.font).name);
+    if (!font)
+        return null;
+    const symbols = {};
+    for (const key of neededSymbolKeys(p, font)) {
+        const sym = textFontCache.get("symbol:" + key);
+        if (!sym)
+            return null;
+        symbols[key] = sym;
+    }
+    return { font, symbols };
+}
+
 function flattenCubic(p0, p1, p2, p3, tol, out, depth) {
     const flat = Math.max(pointSegmentDistance(p1, p0, p3), pointSegmentDistance(p2, p0, p3));
     if (flat <= tol || depth >= 12) {
@@ -2072,7 +2413,7 @@ function flattenQuad(p0, p1, p2, tol, out, depth) {
  * Zwraca też rozmiar samego napisu i informację, czy mieści się
  * na materiale z podanym marginesem.
  */
-function generateTextEntities(font, p) {
+function generateTextEntities(font, p, symbolFonts) {
     if (!(p.materialWidth > 0) || !(p.materialHeight > 0))
         return { error: "Pisanie: podaj szerokość i wysokość materiału większą od zera." };
     if (!(p.letterSize > 0))
@@ -2083,6 +2424,8 @@ function generateTextEntities(font, p) {
         return { error: "Pisanie: margines nie może być ujemny." };
     if (textShapeOf(p) === "rounded" && !(p.cornerRadius > 0))
         return { error: "Pisanie: podaj promień rogów większy od zera." };
+    if (p.arcOn && !(p.arcRadius >= 30))
+        return { error: "Pisanie: promień łuku napisu musi mieć co najmniej 30 mm. Zwiększ promień albo wyłącz napis po łuku." };
     if (p.raised) {
         if (!(textFrameWidth(p) >= 0))
             return { error: "Pisanie: szerokość ramki nie może być ujemna." };
@@ -2099,32 +2442,80 @@ function generateTextEntities(font, p) {
     const upem = font.unitsPerEm || 1000;
     const capHeight = (font.tables && font.tables.os2 && font.tables.os2.sCapHeight) || upem * 0.7;
     const scale = p.letterSize / capHeight;
-    const fontSize = scale * upem;
     const tol = Math.min(0.12, Math.max(0.02, p.letterSize * 0.0015));
     const missing = new Set();
     const rawEntities = [];
     let pointCount = 0;
-    lines.forEach((line, lineIndex) => {
-        const chars = [...line];
-        // Szerokość linii z kerningiem i odstępami, żeby wyrównać ją
-        // jako całość (lewa / środek / prawa).
-        let lineWidth = 0;
-        chars.forEach((ch, i) => {
-            const glyph = font.charToGlyph(ch);
-            if (font.charToGlyphIndex(ch) === 0 && ch !== " ")
-                missing.add(ch);
-            lineWidth += glyph.advanceWidth * scale;
-            if (i + 1 < chars.length) {
-                lineWidth += font.getKerningValue(glyph, font.charToGlyph(chars[i + 1])) * scale;
-                lineWidth += p.letterSpacing;
+    // Znak bierze kontur z fontu liter, a gdy go tam nie ma —
+    // z fontu symboli (dingbats). Symbol skaluje się do wielkości
+    // liter po wysokości wielkiej litery fontu symboli.
+    const resolveChar = (ch) => {
+        if (ch === " " || font.charToGlyphIndex(ch) !== 0)
+            return { glyph: font.charToGlyph(ch), scale, fontSize: scale * upem,
+                advance: font.charToGlyph(ch).advanceWidth * scale, shift: 0, main: true };
+        const order = [SYMBOL_FONT_OF[ch], "symbols", "emoji"].filter(Boolean);
+        for (const key of [...new Set(order)]) {
+            const sym = symbolFonts && symbolFonts[key];
+            if (sym && sym.charToGlyphIndex(ch) !== 0) {
+                const sUpem = sym.unitsPerEm || 1000;
+                const sCap = (sym.tables && sym.tables.os2 && sym.tables.os2.sCapHeight) || sUpem * 0.7;
+                const sScale = p.letterSize / sCap;
+                const glyph = sym.charToGlyph(ch);
+                return { glyph, scale: sScale, fontSize: sScale * sUpem,
+                    advance: glyph.advanceWidth * sScale,
+                    shift: (SYMBOL_FONTS[key].baselineShift || 0) * sScale, main: false };
             }
+        }
+        missing.add(ch);
+        return { glyph: font.charToGlyph(ch), scale, fontSize: scale * upem,
+            advance: font.charToGlyph(ch).advanceWidth * scale, shift: 0, main: true };
+    };
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+        const chars = [...lines[lineIndex]];
+        const resolved = chars.map(resolveChar);
+        const kernAfter = (i) => i + 1 < chars.length && resolved[i].main && resolved[i + 1].main
+            ? font.getKerningValue(resolved[i].glyph, resolved[i + 1].glyph) * scale : 0;
+        let lineWidth = 0;
+        resolved.forEach((r, i) => {
+            lineWidth += r.advance;
+            if (i + 1 < chars.length)
+                lineWidth += kernAfter(i) + p.letterSpacing;
         });
-        let x = p.align === "left" ? 0 : p.align === "right" ? -lineWidth : -lineWidth / 2;
+        // Napis po łuku jest wyśrodkowany na łuku; promień liczy
+        // się do podstawy liter pierwszej linii, kolejne linie
+        // idą o odstęp linii bliżej środka (góra) albo dalej (dół).
+        const arcR = p.arcOn
+            ? p.arcRadius + (p.arcDirection === "down" ? lineIndex : -lineIndex) * p.lineSpacing
+            : 0;
+        if (p.arcOn && (arcR < p.letterSize * 0.6 || lineWidth > 2 * Math.PI * arcR))
+            return { error: "Pisanie: napis jest za długi na ten promień łuku. Zwiększ promień łuku albo skróć napis." };
+        let cursor = p.arcOn ? -lineWidth / 2
+            : p.align === "left" ? 0 : p.align === "right" ? -lineWidth : -lineWidth / 2;
         const baseline = -lineIndex * p.lineSpacing;
         chars.forEach((ch, i) => {
-            const glyph = font.charToGlyph(ch);
+            const r = resolved[i];
             if (ch !== " ") {
-                const path = glyph.getPath(x, 0, fontSize);
+                // Punkt glifu (lx od lewej krawędzi znaku, ly nad
+                // linią bazową, w mm) -> układ napisu. Po łuku każda
+                // litera obraca się jako całość stycznie do łuku:
+                // góra (∩) środek łuku pod napisem, litery rosną na
+                // zewnątrz; dół (∪) środek nad napisem, litery rosną
+                // do środka jak na dole okrągłej tabliczki.
+                const centerS = cursor + r.advance / 2;
+                const theta = p.arcOn ? centerS / arcR : 0;
+                const cos = Math.cos(theta), sin = Math.sin(theta);
+                const place = (lx, ly) => {
+                    if (!p.arcOn)
+                        return [cursor + lx, baseline + ly];
+                    const dx = lx - r.advance / 2;
+                    if (p.arcDirection === "down") {
+                        const bx = arcR * sin, by = p.arcRadius - arcR * cos;
+                        return [bx + dx * cos - ly * sin, by + dx * sin + ly * cos];
+                    }
+                    const bx = arcR * sin, by = arcR * cos - p.arcRadius;
+                    return [bx + dx * cos + ly * sin, by - dx * sin + ly * cos];
+                };
+                const path = r.glyph.getPath(0, 0, r.fontSize);
                 let sub = null;
                 let current = null;
                 const finishSub = () => {
@@ -2142,22 +2533,22 @@ function generateTextEntities(font, p) {
                     // rysunek maszyny: Y rośnie w górę.
                     if (cmd.type === "M") {
                         finishSub();
-                        current = [cmd.x, baseline - cmd.y];
+                        current = place(cmd.x, r.shift - cmd.y);
                         sub = [current];
                     }
                     else if (cmd.type === "L" && sub) {
-                        current = [cmd.x, baseline - cmd.y];
+                        current = place(cmd.x, r.shift - cmd.y);
                         sub.push(current);
                     }
                     else if (cmd.type === "C" && sub && current) {
-                        const end = [cmd.x, baseline - cmd.y];
-                        flattenCubic(current, [cmd.x1, baseline - cmd.y1],
-                            [cmd.x2, baseline - cmd.y2], end, tol, sub, 0);
+                        const end = place(cmd.x, r.shift - cmd.y);
+                        flattenCubic(current, place(cmd.x1, r.shift - cmd.y1),
+                            place(cmd.x2, r.shift - cmd.y2), end, tol, sub, 0);
                         current = end;
                     }
                     else if (cmd.type === "Q" && sub && current) {
-                        const end = [cmd.x, baseline - cmd.y];
-                        flattenQuad(current, [cmd.x1, baseline - cmd.y1], end, tol, sub, 0);
+                        const end = place(cmd.x, r.shift - cmd.y);
+                        flattenQuad(current, place(cmd.x1, r.shift - cmd.y1), end, tol, sub, 0);
                         current = end;
                     }
                     else if (cmd.type === "Z") {
@@ -2167,15 +2558,13 @@ function generateTextEntities(font, p) {
                 }
                 finishSub();
             }
-            x += glyph.advanceWidth * scale;
-            if (i + 1 < chars.length) {
-                x += font.getKerningValue(glyph, font.charToGlyph(chars[i + 1])) * scale;
-                x += p.letterSpacing;
-            }
+            cursor += r.advance;
+            if (i + 1 < chars.length)
+                cursor += kernAfter(i) + p.letterSpacing;
         });
-    });
+    }
     if (missing.size > 0)
-        return { error: "Pisanie: wybrany font nie ma znaków: " + [...missing].join(" ") + ". Wybierz inny font." };
+        return { error: "Pisanie: wybrany font nie ma znaków: " + [...missing].join(" ") + ". Wybierz inny font albo usuń te znaki." };
     if (rawEntities.length === 0)
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
     if (pointCount > 12000)
@@ -6906,7 +7295,52 @@ const EXTRA_EN = {
   "Numer narzędzia TNO — wycinanie kształtu": "Tool number TNO — shape cut-out",
   "osobne narzędzie tylko do wycięcia kształtu; puste = jak groove": "separate tool only for cutting out the shape; empty = same as groove",
   "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny).": "Enter the TNO tool number for cutting out the shape (each machine has a different one).",
-  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(shape cut at the end of the program, 3 passes, tool TNO {tool})",
+  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(shape cut at the end of the program, 3 passes, tool TNO {tool})",  "napis po łuku R{r} mm": "text on an arc R{r} mm",
+  "napis po łuku R{r} mm ({dir})": "text on an arc R{r} mm ({dir})",
+  "dół": "bottom",
+  "góra": "top",
+  "Własny font „{font}” jest zapisany razem z projektem — każdy z zespołu widzi ten sam napis i może go edytować.": "The custom font “{font}” is saved with the project — everyone on the team sees the same text and can edit it.",
+  "Własny font „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowy napis widać powyżej i działa w DXF/.mpr, ale do edycji tekstu trzeba wgrać plik tego fontu przy wyborze fontu.": "The custom font “{font}” is not saved in the project (the file is too big or from another device). The finished text is shown above and works in DXF/.mpr, but to edit the text you need to upload this font file in the font picker.",
+  "Napis po łuku": "Text on an arc",
+  "Napis po łuku — litery obracane wzdłuż łuku, jak na okrągłej tabliczce": "Text on an arc — letters rotated along the arc, like on a round plaque",
+  "Promień łuku (mm)": "Arc radius (mm)",
+  "do podstawy liter; mniejszy = mocniejszy łuk": "to the letter baseline; smaller = stronger curve",
+  "Kierunek łuku": "Arc direction",
+  "Góra ∩": "Top ∩",
+  "Dół ∪": "Bottom ∪",
+  "góra jak na górze tabliczki, dół jak na dole": "top like at the top of a plaque, bottom like at the bottom",
+  "Napis na łuku jest wyśrodkowany. Dwie linie po łuku (góra + dół) zrobisz jako dwa projekty albo drugą linię z kierunkiem dół. Podgląd, DXF, .mpr i wypukłe litery działają na obróconych literach.": "Text on an arc is centred. Make two arc lines (top + bottom) as two projects, or a second line with the bottom direction. Preview, DXF, .mpr and raised letters all work on the rotated letters.",
+  "Wybierz plik własnego fontu": "Choose a custom font file",
+  "Wczytuję font…": "Loading the font…",
+  "+ Dodaj własny font z pliku (TTF, OTF, WOFF, WOFF2)": "+ Add your own font from a file (TTF, OTF, WOFF, WOFF2)",
+  "Własny font (też dingbats z symbolami zamiast liter) zapisuje się w tej przeglądarce i pojawia na początku listy. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą ten sam napis i będą mogli go edytować.": "Your own font (dingbats with symbols instead of letters too) is saved in this browser and appears at the top of the list. A file up to about 700 kB is also saved with the project, so your colleagues will see the same text and can edit it.",
+  "Ten projekt używa własnego fontu „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.": "This project uses the custom font “{font}”, which is not on this device. Upload this font file above to edit the text — the finished DXF/.mpr drawing works without it.",
+  "Własny font „{font}” zapisze się razem z projektem — koledzy zobaczą ten sam napis i będą mogli go edytować.": "The custom font “{font}” will be saved with the project — your colleagues will see the same text and can edit it.",
+  "Własny font „{font}” jest za duży, żeby zapisać go w projekcie. Koledzy zobaczą gotowy napis i pobiorą DXF/.mpr, ale do edycji tekstu będą musieli wgrać ten sam plik fontu u siebie.": "The custom font “{font}” is too big to save in the project. Your colleagues will see the finished text and can download DXF/.mpr, but to edit the text they will need to upload the same font file on their device.",
+  "Własny font {font}": "Custom font {font}",
+  "własny": "custom",
+  "Usuń własny font {font} z tego urządzenia": "Remove the custom font {font} from this device",
+  "Usuń z tego urządzenia": "Remove from this device",
+  "Symbole (dingbats)": "Symbols (dingbats)",
+  "— kliknij, żeby wstawić do tekstu": "— tap to insert into the text",
+  "Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.": "The symbol is inserted at the cursor in the text and is milled like a letter — in raised letters and on an arc too. The symbol size follows the letter size.",
+  "Wstaw symbol {symbol}": "Insert symbol {symbol}",
+  "Gwiazdy i kwiaty": "Stars and flowers",
+  "Serca": "Hearts",
+  "Narzędzia i praca": "Tools and work",
+  "Strzałki i znaki": "Arrows and signs",
+  "Natura": "Nature",
+  "Zwierzęta": "Animals",
+  "Sport i inne": "Sport and more",
+  "Pisanie: promień łuku napisu musi mieć co najmniej 30 mm. Zwiększ promień albo wyłącz napis po łuku.": "Writing: the text arc radius must be at least 30 mm. Increase the radius or switch off text on an arc.",
+  "Pisanie: napis jest za długi na ten promień łuku. Zwiększ promień łuku albo skróć napis.": "Writing: the text is too long for this arc radius. Increase the arc radius or shorten the text.",
+  "Nie udało się rozpakować fontu WOFF2. Spróbuj tego samego fontu jako TTF albo OTF.": "Could not unpack the WOFF2 font. Try the same font as TTF or OTF.",
+  "To nie wygląda na font TTF, OTF, WOFF ani WOFF2. Wybierz plik fontu (np. z DaFont albo Google Fonts).": "This does not look like a TTF, OTF, WOFF or WOFF2 font. Choose a font file (e.g. from DaFont or Google Fonts).",
+  "Ten plik fontu jest za duży (ponad 3 MB). Wybierz mniejszy plik TTF, OTF, WOFF albo WOFF2.": "This font file is too big (over 3 MB). Choose a smaller TTF, OTF, WOFF or WOFF2 file.",
+  "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "The font works, but the browser has no room to save it permanently on this device. After closing the page you will need to upload it again — it will be saved in the project if the file is not too big.",
+  "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Could not load this font. Choose a TTF, OTF, WOFF or WOFF2 file.",
+  "Własne fonty, symbole i napis po łuku": "Custom fonts, symbols and text on an arc",
+  "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font (saved in the browser, and up to about 700 kB also in the project for colleagues), insert dingbat symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -7129,7 +7563,52 @@ const EXTRA_MD = {
   "Numer narzędzia TNO — wycinanie kształtu": "Numărul sculei TNO — decuparea formei",
   "osobne narzędzie tylko do wycięcia kształtu; puste = jak groove": "sculă separată doar pentru decuparea formei; gol = ca groove",
   "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny).": "Introdu numărul sculei TNO pentru decuparea formei (fiecare mașină are altul).",
-  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(decuparea formei la sfârșitul programului, 3 treceri, scula TNO {tool})",
+  "(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})": "(decuparea formei la sfârșitul programului, 3 treceri, scula TNO {tool})",  "napis po łuku R{r} mm": "text pe arc R{r} mm",
+  "napis po łuku R{r} mm ({dir})": "text pe arc R{r} mm ({dir})",
+  "dół": "jos",
+  "góra": "sus",
+  "Własny font „{font}” jest zapisany razem z projektem — każdy z zespołu widzi ten sam napis i może go edytować.": "Fontul propriu „{font}” este salvat împreună cu proiectul — toată echipa vede același text și îl poate edita.",
+  "Własny font „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowy napis widać powyżej i działa w DXF/.mpr, ale do edycji tekstu trzeba wgrać plik tego fontu przy wyborze fontu.": "Fontul propriu „{font}” nu este salvat în proiect (fișierul este prea mare sau de pe alt dispozitiv). Textul gata se vede mai sus și funcționează în DXF/.mpr, dar pentru editarea textului trebuie încărcat fișierul acestui font la alegerea fontului.",
+  "Napis po łuku": "Text pe arc",
+  "Napis po łuku — litery obracane wzdłuż łuku, jak na okrągłej tabliczce": "Text pe arc — litere rotite de-a lungul arcului, ca pe o plăcuță rotundă",
+  "Promień łuku (mm)": "Raza arcului (mm)",
+  "do podstawy liter; mniejszy = mocniejszy łuk": "până la baza literelor; mai mică = arc mai puternic",
+  "Kierunek łuku": "Direcția arcului",
+  "Góra ∩": "Sus ∩",
+  "Dół ∪": "Jos ∪",
+  "góra jak na górze tabliczki, dół jak na dole": "sus ca în partea de sus a plăcuței, jos ca în partea de jos",
+  "Napis na łuku jest wyśrodkowany. Dwie linie po łuku (góra + dół) zrobisz jako dwa projekty albo drugą linię z kierunkiem dół. Podgląd, DXF, .mpr i wypukłe litery działają na obróconych literach.": "Textul pe arc este centrat. Două linii pe arc (sus + jos) le faci ca două proiecte sau a doua linie cu direcția jos. Previzualizarea, DXF, .mpr și literele reliefate funcționează pe literele rotite.",
+  "Wybierz plik własnego fontu": "Alege fișierul fontului propriu",
+  "Wczytuję font…": "Se încarcă fontul…",
+  "+ Dodaj własny font z pliku (TTF, OTF, WOFF, WOFF2)": "+ Adaugă font propriu din fișier (TTF, OTF, WOFF, WOFF2)",
+  "Własny font (też dingbats z symbolami zamiast liter) zapisuje się w tej przeglądarce i pojawia na początku listy. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą ten sam napis i będą mogli go edytować.": "Fontul propriu (și dingbats cu simboluri în loc de litere) se salvează în acest browser și apare la începutul listei. Un fișier de până la aprox. 700 kB se salvează și împreună cu proiectul, așa că colegii vor vedea același text și îl vor putea edita.",
+  "Ten projekt używa własnego fontu „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.": "Acest proiect folosește fontul propriu „{font}”, care nu este pe acest dispozitiv. Încarcă fișierul acestui font mai sus ca să editezi textul — desenul gata DXF/.mpr funcționează fără el.",
+  "Własny font „{font}” zapisze się razem z projektem — koledzy zobaczą ten sam napis i będą mogli go edytować.": "Fontul propriu „{font}” se va salva împreună cu proiectul — colegii vor vedea același text și îl vor putea edita.",
+  "Własny font „{font}” jest za duży, żeby zapisać go w projekcie. Koledzy zobaczą gotowy napis i pobiorą DXF/.mpr, ale do edycji tekstu będą musieli wgrać ten sam plik fontu u siebie.": "Fontul propriu „{font}” este prea mare ca să fie salvat în proiect. Colegii vor vedea textul gata și vor descărca DXF/.mpr, dar pentru editarea textului vor trebui să încarce același fișier de font la ei.",
+  "Własny font {font}": "Font propriu {font}",
+  "własny": "propriu",
+  "Usuń własny font {font} z tego urządzenia": "Șterge fontul propriu {font} de pe acest dispozitiv",
+  "Usuń z tego urządzenia": "Șterge de pe acest dispozitiv",
+  "Symbole (dingbats)": "Simboluri (dingbats)",
+  "— kliknij, żeby wstawić do tekstu": "— atinge ca să inserezi în text",
+  "Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.": "Simbolul se inserează la cursor în text și se frezează ca o literă — și în litere reliefate și pe arc. Mărimea simbolului urmează mărimea literelor.",
+  "Wstaw symbol {symbol}": "Inserează simbolul {symbol}",
+  "Gwiazdy i kwiaty": "Stele și flori",
+  "Serca": "Inimi",
+  "Narzędzia i praca": "Unelte și muncă",
+  "Strzałki i znaki": "Săgeți și semne",
+  "Natura": "Natură",
+  "Zwierzęta": "Animale",
+  "Sport i inne": "Sport și altele",
+  "Pisanie: promień łuku napisu musi mieć co najmniej 30 mm. Zwiększ promień albo wyłącz napis po łuku.": "Scriere: raza arcului textului trebuie să fie de cel puțin 30 mm. Mărește raza sau dezactivează textul pe arc.",
+  "Pisanie: napis jest za długi na ten promień łuku. Zwiększ promień łuku albo skróć napis.": "Scriere: textul este prea lung pentru această rază a arcului. Mărește raza arcului sau scurtează textul.",
+  "Nie udało się rozpakować fontu WOFF2. Spróbuj tego samego fontu jako TTF albo OTF.": "Nu s-a putut despacheta fontul WOFF2. Încearcă același font ca TTF sau OTF.",
+  "To nie wygląda na font TTF, OTF, WOFF ani WOFF2. Wybierz plik fontu (np. z DaFont albo Google Fonts).": "Acesta nu pare un font TTF, OTF, WOFF sau WOFF2. Alege un fișier de font (de ex. de pe DaFont sau Google Fonts).",
+  "Ten plik fontu jest za duży (ponad 3 MB). Wybierz mniejszy plik TTF, OTF, WOFF albo WOFF2.": "Acest fișier de font este prea mare (peste 3 MB). Alege un fișier TTF, OTF, WOFF sau WOFF2 mai mic.",
+  "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "Fontul funcționează, dar browserul nu are loc să-l salveze permanent pe acest dispozitiv. După închiderea paginii va trebui încărcat din nou — în proiect se va salva dacă fișierul nu este prea mare.",
+  "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Nu s-a putut încărca acest font. Alege un fișier TTF, OTF, WOFF sau WOFF2.",
+  "Własne fonty, symbole i napis po łuku": "Fonturi proprii, simboluri și text pe arc",
+  "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu TTF/OTF/WOFF/WOFF2 (se salvează în browser, iar până la aprox. 700 kB și în proiect pentru colegi), inserează simboluri dingbats din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -7158,6 +7637,7 @@ const RULES = [
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
+  ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font TTF/OTF/WOFF/WOFF2 (zapisuje się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów), wstawiaj symbole dingbats z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -7190,6 +7670,19 @@ const state = {
 let baseT = makeT(state.lang);
 function t(source, vars) {
   const extra = state.lang === "en" ? EXTRA_EN : state.lang === "md" ? EXTRA_MD : null;
+  // Komunikaty z nazwą własnego fontu w środku zdania.
+  if (typeof source === "string" && state.lang !== "pl") {
+    const missingFont = source.match(/^Brak własnego fontu „(.+)” na tym urządzeniu\./);
+    if (missingFont)
+      return state.lang === "en"
+        ? "The custom font “" + missingFont[1] + "” is not on this device. Upload this font file in the font picker to edit the text — the finished DXF/.mpr drawing works without it."
+        : "Fontul propriu „" + missingFont[1] + "” nu este pe acest dispozitiv. Încarcă fișierul acestui font la alegerea fontului ca să editezi textul — desenul gata DXF/.mpr funcționează fără el.";
+    const badFont = source.match(/^Nie udało się wczytać własnego fontu „(.+)”\./);
+    if (badFont)
+      return state.lang === "en"
+        ? "Could not load the custom font “" + badFont[1] + "”. Upload the font file again in the font picker."
+        : "Nu s-a putut încărca fontul propriu „" + badFont[1] + "”. Încarcă din nou fișierul fontului la alegerea fontului.";
+  }
   if (extra && extra[source]) {
     let out = extra[source];
     if (vars) for (const [k, v] of Object.entries(vars)) out = out.replaceAll("{" + k + "}", String(v));
@@ -7223,6 +7716,7 @@ function loadLocal() {
     // synchronizacji lista odświeża się z bazy. Przy wylogowaniu
     // usunięte projekty znikają z urządzenia razem z kodem firmy.
     state.companyCode = window.localStorage.getItem(LS_CODE) || "";
+    importEmbeddedFontsFromProjects(state.projects);
   } catch { /* brak dostępu — strona działa w pamięci sesji */ }
 }
 function persistLocal() {
@@ -7453,6 +7947,7 @@ async function syncNow(manual) {
       state.historyError = hist.status;
     }
     await fetchHistoryCount();
+    importEmbeddedFontsFromProjects(state.projects);
     sortProjects();
     state.sync.status = pushFailed ? "error" : "ok";
     if (!pushFailed) state.sync.lastSync = Date.now();
@@ -7869,6 +8364,7 @@ function dimsText(p) {
       if (textShapeOf(tp) !== "rect") parts.push(t(TEXT_SHAPE_LABEL[textShapeOf(tp)]));
       if (tp.raised) parts.push(t("Wypukłe litery"), t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) }));
       if (tp.cutShape) parts.push(t("Wytnij kształt"));
+      if (tp.arcOn) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
     }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
@@ -8686,7 +9182,14 @@ function detailHtml(p) {
         esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
         esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) +
         (tp.raised ? " · " + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) : "") +
-        (tp.cutShape ? " · " + esc(t("Wytnij kształt")) : "") + "</p>" +
+        (tp.cutShape ? " · " + esc(t("Wytnij kształt")) : "") +
+        (tp.arcOn ? " · " + esc(t("napis po łuku R{r} mm ({dir})",
+          { r: formatMm(tp.arcRadius), dir: t(tp.arcDirection === "down" ? "dół" : "góra") })) : "") + "</p>" +
+        (tp.fontCustom
+          ? '<p class="tiny dim" style="margin:.3rem 0 0">' + esc(tp.fontCustom.data
+              ? t("Własny font „{font}” jest zapisany razem z projektem — każdy z zespołu widzi ten sam napis i może go edytować.", { font: tp.fontCustom.name })
+              : t("Własny font „{font}” nie jest zapisany w projekcie (plik za duży albo z innego urządzenia). Gotowy napis widać powyżej i działa w DXF/.mpr, ale do edycji tekstu trzeba wgrać plik tego fontu przy wyborze fontu.", { font: tp.fontCustom.name })) + "</p>"
+          : "") +
         '<p class="tiny dim" style="margin:.3rem 0 0">' +
         esc(tp.raised && tp.cutShape
           ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej tylko wewnątrz kształtu materiału (frez Ø{tool} mm, krok {step} mm), litery i ramka {frame} mm wzdłuż kształtu zostają na wysokości materiału. DXF zawiera kontury liter i obrys kształtu, a .mpr ścieżki kieszeniowania tła na ZA t-{d} i wycięcie kształtu na końcu programu na 3 przejścia (2*t/3, t/3, -3). Sprawdź program w woodWOP przed cięciem.",
@@ -9137,6 +9640,7 @@ function openForm(editing) {
     f.targetX = editing.heightMm && !unitConverted ? numStr(editing.heightMm)
       : bbox ? String(Math.round((bbox.maxX - bbox.minX) * 1000) / 1000) : "";
   }
+  if (f.text && f.text.fontCustom) importEmbeddedCustomFont(f.text.fontCustom);
   state.form = f;
   renderModal();
   if (f.kind === "text") { refreshTextPreview(f); updateFormPreview(); }
@@ -9168,26 +9672,26 @@ function numInput(id, value, aria, placeholder) {
  *  i trzymamy w pamięci, więc podgląd odświeża się od razu. */
 function refreshTextPreview(f) {
   if (!f || f.kind !== "text") return;
-  const entry = textFontByName(f.text.font);
-  const cached = textFontCache.get(entry.name);
+  const seq = (f.textLoadSeq = (f.textLoadSeq || 0) + 1);
+  const cached = cachedFontsForText(f.text);
   if (cached) {
     f.textLoading = false;
     f.textError = null;
-    f.textResult = generateTextEntities(cached, f.text);
+    f.textResult = generateTextEntities(cached.font, f.text, cached.symbols);
     return;
   }
   f.textLoading = true;
   // Poprzedni podgląd zostaje na ekranie, aż nowy font się wczyta —
   // przyklejony pasek nie kurczy się i układ nie skacze przy
   // przeglądaniu fontów.
-  loadTextFont(entry.name).then((font) => {
-    if (state.form !== f || f.text.font !== entry.name) return;
+  loadFontsForText(f.text).then(({ font, symbols }) => {
+    if (state.form !== f || f.textLoadSeq !== seq) return;
     f.textLoading = false;
     f.textError = null;
-    f.textResult = generateTextEntities(font, f.text);
+    f.textResult = generateTextEntities(font, f.text, symbols);
     updateFormPreview();
   }).catch((e) => {
-    if (state.form !== f || f.text.font !== entry.name) return;
+    if (state.form !== f || f.textLoadSeq !== seq) return;
     f.textLoading = false;
     f.textError = e && e.message ? e.message : "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie.";
     updateFormPreview();
@@ -9489,6 +9993,8 @@ function formBodyHtml(f) {
   }
   if (f.kind === "text") {
     const tp = f.text;
+    const ownFonts = customFonts();
+    const ownSelected = tp.fontCustom ? customFontById(tp.fontCustom.id) : null;
     const sample = (tp.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
     const textField = (label, key, hint) => fieldHtml(label,
       '<input class="input" data-text="' + key + '" inputmode="decimal" value="' +
@@ -9546,19 +10052,72 @@ function formBodyHtml(f) {
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
           esc(t("Ramka o podanej szerokości zostaje na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
         : "") +
+      '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-arc" ' +
+      (tp.arcOn ? "checked " : "") + 'aria-label="' + esc(t("Napis po łuku")) + '">' +
+      esc(t("Napis po łuku — litery obracane wzdłuż łuku, jak na okrągłej tabliczce")) + "</label>" +
+      (tp.arcOn
+        ? '<div class="grid3 text-settings" style="margin-top:.5rem">' +
+          textField(t("Promień łuku (mm)"), "arcRadius", t("do podstawy liter; mniejszy = mocniejszy łuk")) +
+          fieldHtml(t("Kierunek łuku"),
+            '<select class="input" id="f-text-arc-dir" aria-label="' + esc(t("Kierunek łuku")) + '">' +
+            '<option value="up"' + (tp.arcDirection !== "down" ? " selected" : "") + ">" + esc(t("Góra ∩")) + "</option>" +
+            '<option value="down"' + (tp.arcDirection === "down" ? " selected" : "") + ">" + esc(t("Dół ∪")) + "</option></select>",
+            t("góra jak na górze tabliczki, dół jak na dole")) +
+          "</div>" +
+          '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Napis na łuku jest wyśrodkowany. Dwie linie po łuku (góra + dół) zrobisz jako dwa projekty albo drugą linię z kierunkiem dół. Podgląd, DXF, .mpr i wypukłe litery działają na obróconych literach.")) + "</p>"
+        : "") +
       "</section>" +
       '<details class="sub-box font-details" id="f-font-details"' + (f.fontsOpen === false ? "" : " open") + ">" +
-      '<summary><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length })) +
+      '<summary><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length + ownFonts.length })) +
       '</strong> <span class="dim" id="f-font-current">' + esc(tp.font) + "</span></summary>" +
       '<p class="small dim" style="margin:.2rem 0 .5rem">' +
       esc(t("— kliknij, żeby zobaczyć napis w tym foncie")) + "</p>" +
+      '<div style="margin-bottom:.6rem"><input type="file" id="f-font-file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" class="hidden" aria-label="' + esc(t("Wybierz plik własnego fontu")) + '">' +
+      '<button type="button" class="file-btn" id="f-font-btn" ' + (f.fontUploading ? "disabled" : "") + ">" +
+      esc(f.fontUploading ? t("Wczytuję font…") : t("+ Dodaj własny font z pliku (TTF, OTF, WOFF, WOFF2)")) + "</button>" +
+      '<p class="tiny dim" style="margin:.35rem 0 0">' +
+      esc(t("Własny font (też dingbats z symbolami zamiast liter) zapisuje się w tej przeglądarce i pojawia na początku listy. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą ten sam napis i będą mogli go edytować.")) + "</p>" +
+      (f.fontUploadError ? '<p class="form-error" style="margin:.5rem 0 0">' + esc(t(f.fontUploadError)) + "</p>" : "") +
+      (f.fontUploadNote ? '<p class="form-warn" style="margin:.5rem 0 0">' + esc(t(f.fontUploadNote)) + "</p>" : "") +
+      (tp.fontCustom && !ownSelected && !tp.fontCustom.data
+        ? '<p class="form-warn" style="margin:.5rem 0 0">' +
+          esc(t("Ten projekt używa własnego fontu „{font}”, którego nie ma na tym urządzeniu. Wgraj plik tego fontu powyżej, żeby edytować napis — gotowy rysunek DXF/.mpr działa bez niego.", { font: tp.fontCustom.name })) + "</p>"
+        : tp.fontCustom
+        ? '<p class="' + (((ownSelected && ownSelected.size) || tp.fontCustom.size || 0) <= CUSTOM_FONT_EMBED_LIMIT ? "tiny dim" : "form-warn") + '" style="margin:.5rem 0 0">' +
+          esc(((ownSelected && ownSelected.size) || tp.fontCustom.size || 0) <= CUSTOM_FONT_EMBED_LIMIT
+            ? t("Własny font „{font}” zapisze się razem z projektem — koledzy zobaczą ten sam napis i będą mogli go edytować.", { font: tp.fontCustom.name })
+            : t("Własny font „{font}” jest za duży, żeby zapisać go w projekcie. Koledzy zobaczą gotowy napis i pobiorą DXF/.mpr, ale do edycji tekstu będą musieli wgrać ten sam plik fontu u siebie.", { font: tp.fontCustom.name })) + "</p>"
+        : "") +
+      "</div>" +
       '<div class="font-grid" role="group" aria-label="' + esc(t("Wybór fontu")) + '">' +
+      ownFonts.map((entry) =>
+        '<div class="font-cell"><button type="button" class="font-btn" data-custom-font="' + esc(entry.id) +
+        '" aria-pressed="' + Boolean(tp.fontCustom && tp.fontCustom.id === entry.id) +
+        '" aria-label="' + esc(t("Własny font {font}", { font: entry.name })) + '">' +
+        '<span class="sample" style="font-family:\'' + esc(customFontFamily(entry)) + '\',sans-serif">' + esc(sample) + "</span>" +
+        '<span class="fname">' + esc(entry.name) + " · " + esc(t("własny")) + "</span></button>" +
+        '<button type="button" class="font-del" data-custom-font-del="' + esc(entry.id) +
+        '" aria-label="' + esc(t("Usuń własny font {font} z tego urządzenia", { font: entry.name })) +
+        '" title="' + esc(t("Usuń z tego urządzenia")) + '">×</button></div>').join("") +
       TEXT_FONTS.map((font) =>
         '<button type="button" class="font-btn" data-font="' + esc(font.name) +
-        '" aria-pressed="' + (tp.font === font.name) + '" aria-label="' + esc(t("Font {font}", { font: font.name })) + '">' +
+        '" aria-pressed="' + (!tp.fontCustom && tp.font === font.name) + '" aria-label="' + esc(t("Font {font}", { font: font.name })) + '">' +
         '<span class="sample" style="font-family:\'' + esc(font.name) + '\',sans-serif">' + esc(sample) + "</span>" +
         '<span class="fname">' + esc(font.name) + "</span></button>").join("") +
       "</div></details>" +
+      '<details class="sub-box font-details" id="f-symbol-details"' + (f.symbolsOpen ? " open" : "") + ">" +
+      '<summary><strong>' + esc(t("Symbole (dingbats)")) + '</strong> <span class="dim">' +
+      esc(t("— kliknij, żeby wstawić do tekstu")) + "</span></summary>" +
+      '<p class="small dim" style="margin:.2rem 0 0">' +
+      esc(t("Symbol wstawia się w miejscu kursora w tekście i frezuje się jak litera — też w wypukłych literach i po łuku. Wielkość symbolu idzie za wielkością liter.")) + "</p>" +
+      SYMBOL_GROUPS.map(([label, chars]) =>
+        '<div class="symbol-group"><h4>' + esc(t(label)) + '</h4><div class="symbol-grid">' +
+        [...chars].map((ch) =>
+          '<button type="button" class="symbol-btn" data-symbol="' + esc(ch) +
+          '" aria-label="' + esc(t("Wstaw symbol {symbol}", { symbol: ch })) + '">' + esc(ch) + "</button>").join("") +
+        "</div></div>").join("") +
+      "</details>" +
       '<div id="f-preview-details">' + textPreviewDetailsHtml(f) + "</div>";
   }
   if (f.kind === "manual") {
@@ -9780,18 +10339,116 @@ function bindForm(f) {
     refreshTextPreview(f);
     updateFormPreview();
   };
+  const textArc = $("#f-text-arc");
+  if (textArc) textArc.onchange = () => {
+    f.text.arcOn = textArc.checked;
+    renderFormBody();
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  const textArcDir = $("#f-text-arc-dir");
+  if (textArcDir) textArcDir.onchange = () => {
+    f.text.arcDirection = textArcDir.value;
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
   const fontDetails = $("#f-font-details");
   if (fontDetails) fontDetails.ontoggle = () => { f.fontsOpen = fontDetails.open; };
+  const symbolDetails = $("#f-symbol-details");
+  if (symbolDetails) symbolDetails.ontoggle = () => { f.symbolsOpen = symbolDetails.open; };
+  const markFontSelection = () => {
+    document.querySelectorAll("[data-font]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(!f.text.fontCustom && b.dataset.font === f.text.font)));
+    document.querySelectorAll("[data-custom-font]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(Boolean(f.text.fontCustom && b.dataset.customFont === f.text.fontCustom.id))));
+    const current = $("#f-font-current");
+    if (current) current.textContent = f.text.font;
+  };
   document.querySelectorAll("[data-font]").forEach((btn) => {
     btn.onclick = () => {
       // Bez przebudowy formularza: zaznaczenie zmienia się w miejscu,
       // pozycja przewijania zostaje, a przyklejony podgląd u góry
       // od razu pokazuje napis w nowym foncie.
       f.text.font = btn.dataset.font;
-      document.querySelectorAll("[data-font]").forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.dataset.font === f.text.font)));
-      const current = $("#f-font-current");
-      if (current) current.textContent = f.text.font;
+      f.text.fontCustom = null;
+      f.fontUploadError = null; f.fontUploadNote = null;
+      markFontSelection();
+      refreshTextPreview(f);
+      updateFormPreview();
+    };
+  });
+  document.querySelectorAll("[data-custom-font]").forEach((btn) => {
+    btn.onclick = () => {
+      const entry = customFontById(btn.dataset.customFont);
+      if (!entry) return;
+      f.text.font = entry.name;
+      f.text.fontCustom = { id: entry.id, name: entry.name, fileName: entry.fileName || "", size: entry.size || 0 };
+      f.fontUploadError = null; f.fontUploadNote = null;
+      markFontSelection();
+      refreshTextPreview(f);
+      updateFormPreview();
+      // Komunikat o osadzeniu fontu w projekcie zależy od wyboru.
+      renderFormBody();
+      refreshTextPreview(f);
+      updateFormPreview();
+    };
+  });
+  document.querySelectorAll("[data-custom-font-del]").forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.dataset.customFontDel;
+      removeCustomFont(id);
+      if (f.text.fontCustom && f.text.fontCustom.id === id && !f.text.fontCustom.data) {
+        f.text.font = "Montserrat";
+        f.text.fontCustom = null;
+      }
+      renderFormBody();
+      refreshTextPreview(f);
+      updateFormPreview();
+    };
+  });
+  const fontBtn = $("#f-font-btn"), fontFile = $("#f-font-file");
+  if (fontBtn && fontFile) {
+    fontBtn.onclick = () => fontFile.click();
+    fontFile.onchange = async () => {
+      const file = fontFile.files && fontFile.files[0];
+      fontFile.value = "";
+      if (!file) return;
+      f.fontUploading = true; f.fontUploadError = null; f.fontUploadNote = null;
+      renderFormBody();
+      try {
+        const { entry, stored } = await addCustomFontFile(file);
+        f.text.font = entry.name;
+        f.text.fontCustom = { id: entry.id, name: entry.name, fileName: entry.fileName || "", size: entry.size || 0 };
+        if (!stored)
+          f.fontUploadNote = "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.";
+      } catch (e) {
+        f.fontUploadError = e && e.message ? e.message : "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.";
+      }
+      f.fontUploading = false;
+      if (state.form === f) {
+        renderFormBody();
+        refreshTextPreview(f);
+        updateFormPreview();
+      }
+    };
+  }
+  document.querySelectorAll("[data-symbol]").forEach((btn) => {
+    btn.onclick = () => {
+      const ch = btn.dataset.symbol;
+      const area = $("#f-text-content");
+      const start = area && typeof area.selectionStart === "number" ? area.selectionStart : f.text.text.length;
+      const end = area && typeof area.selectionEnd === "number" ? area.selectionEnd : start;
+      f.textTouched = true;
+      f.text.text = f.text.text.slice(0, start) + ch + f.text.text.slice(end);
+      if (area) {
+        area.value = f.text.text;
+        // Bez fokusu na pole tekstu: formularz nie skacze z palety
+        // symboli, więc da się wstawić kilka symboli z rzędu,
+        // a kursor w tekście przesuwa się za wstawiony symbol.
+        try { area.setSelectionRange(start + ch.length, start + ch.length); } catch {}
+      }
+      const sample = (f.text.text.split("\n")[0] || "").trim().slice(0, 18) || "AaBb Żź";
+      document.querySelectorAll(".font-btn .sample").forEach((el) => { el.textContent = sample; });
       refreshTextPreview(f);
       updateFormPreview();
     };
@@ -9984,8 +10641,8 @@ async function saveForm() {
     f.saving = true; renderFormBody();
     let g;
     try {
-      const font = await loadTextFont(f.text.font);
-      g = generateTextEntities(font, f.text);
+      const fonts = await loadFontsForText(f.text);
+      g = generateTextEntities(fonts.font, f.text, fonts.symbols);
     } catch (e) {
       f.saving = false;
       return fail(t(e && e.message ? e.message : "Nie udało się pobrać fontu. Sprawdź internet i spróbuj ponownie."));
@@ -9995,12 +10652,23 @@ async function saveForm() {
     if (!g.fits)
       return fail(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines."));
     const tp = Object.assign({}, f.text);
+    // Własny font osadza się w projekcie, gdy plik nie jest za
+    // duży — koledzy zobaczą ten sam napis i będą mogli go
+    // edytować. Za duży zostaje tylko na tym urządzeniu.
+    if (tp.fontCustom) {
+      const entry = customFontById(tp.fontCustom.id);
+      const data = (entry && entry.data) || tp.fontCustom.data;
+      const size = (entry && entry.size) || tp.fontCustom.size || 0;
+      tp.fontCustom = { id: tp.fontCustom.id, name: tp.fontCustom.name,
+        fileName: tp.fontCustom.fileName || "", size,
+        ...(data && size <= CUSTOM_FONT_EMBED_LIMIT ? { data } : {}) };
+    }
     payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
       radiusMm: null, notes: f.notes, thicknessMm,
       dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
         formatMm(tp.materialHeight) + (tp.raised ? "-text-raised" : "-text") +
         (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") +
-        (tp.cutShape ? "-cut" : "") + ".dxf",
+        (tp.cutShape ? "-cut" : "") + (tp.arcOn ? "-arc" : "") + ".dxf",
       dxfContent: writeDxf(tp.raised || tp.cutShape || textShapeOf(tp) !== "rect"
         ? [...g.entities, shapeOutlineEntity(tp)]
         : g.entities),

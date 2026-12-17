@@ -12452,12 +12452,26 @@ function downloadPng(p) {
   if (!svg) return;
   const bg = "#0d1622", line = "#6aa6ff";
   const grid = "#1d2c42", amber = "#f5a623";
-  let markup = new XMLSerializer().serializeToString(svg.cloneNode(true));
+  const vb = (svg.getAttribute("viewBox") ?? "0 0 1000 400").split(/\s+/).map(Number);
+  const vw = Number.isFinite(vb[2]) && vb[2] > 0 ? vb[2] : 1000;
+  const vh = Number.isFinite(vb[3]) && vb[3] > 0 ? vb[3] : 400;
+  // Dłuższy bok PNG ma 1800 px, krótszy wynika z proporcji viewBox —
+  // wysokie projekty (np. drzwi groove) nie wychodzą rozciągnięte.
+  const scale = 1800 / Math.max(vw, vh);
+  const width = Math.max(1, Math.round(vw * scale));
+  const height = Math.max(1, Math.round(vh * scale));
+  // Klon dostaje jawne width/height równe docelowemu PNG. Bez nich
+  // przeglądarka ładuje SVG w domyślnym rozmiarze (300×150) i rysunek
+  // rozciąga się przy rysowaniu na canvas, ściskając napisy.
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  clone.removeAttribute("class");
+  clone.removeAttribute("id");
+  let markup = new XMLSerializer().serializeToString(clone);
   markup = markup.replaceAll("var(--canvas)", bg).replaceAll("var(--line)", line)
     .replaceAll("var(--grid)", grid).replaceAll("var(--amber)", amber);
-  const vb = (svg.getAttribute("viewBox") ?? "0 0 1000 400").split(/\s+/).map(Number);
-  const vw = vb[2] ?? 1000, vh = vb[3] ?? 400;
-  const width = 1800, height = Math.round((width * vh) / vw);
   const img = new Image();
   img.onload = () => {
     const canvas = document.createElement("canvas");
@@ -12470,6 +12484,10 @@ function downloadPng(p) {
       if (blob) askDownload(blob, slugifyFileName(p.name) + "-podglad.png");
       else { state.actionError = t("Nie udało się przygotować podglądu PNG."); renderContent(); }
     }, "image/png");
+  };
+  img.onerror = () => {
+    state.actionError = t("Nie udało się przygotować podglądu PNG.");
+    renderContent();
   };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
 }

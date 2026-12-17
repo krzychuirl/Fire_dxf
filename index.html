@@ -1680,7 +1680,15 @@ function manualDxfFileName(name, width, height, radius) {
  * zawiera tylko kontury liter (prostokąt materiału jest tylko
  * w podglądzie). Program .mpr: narzędzie TNO wpisywane jak
  * dotąd, jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią
- * materiału — litery piszemy w małej głębokości. Opisy w plikach
+ * materiału — litery piszemy w małej głębokości.
+ * Tryb „Wypukłe litery" (2026-12-17, zdjęcie Krzysztofa z tabliczką
+ * jak Coca-Cola; domyślnie WYŁĄCZONY): tło wokół liter jest
+ * kieszeniowane niżej (ZA t-głębokość reliefu), a litery i ramka
+ * z marginesu zostają na wysokości materiału. Ścieżki kieszeni
+ * idą rastrem co krok (stepover) i omijają litery o promień freza,
+ * więc frez nie przecina liter; w .mpr bez kompensacji promienia
+ * (RK="NOWRK", ścieżka to środek freza). DXF w tym trybie zawiera
+ * kontury liter i obrys materiału. Opisy w plikach
  * DXF/.mpr zostają English ASCII; sam tekst jest geometrią,
  * więc polskie litery nie trafiają do pliku jako znaki.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
@@ -1738,6 +1746,10 @@ const DEFAULT_TEXT_PARAMS = {
     margin: 20,
     align: "center",
     valign: "middle",
+    raised: false,
+    reliefDepth: 3,
+    toolDiameter: 6,
+    stepover: 3,
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1761,6 +1773,10 @@ function parseTextParams(json) {
             margin: num(raw.margin, DEFAULT_TEXT_PARAMS.margin),
             align: ["left", "center", "right"].includes(raw.align) ? raw.align : "center",
             valign: ["top", "middle", "bottom"].includes(raw.valign) ? raw.valign : "middle",
+            raised: raw.raised === true,
+            reliefDepth: num(raw.reliefDepth, DEFAULT_TEXT_PARAMS.reliefDepth),
+            toolDiameter: num(raw.toolDiameter, DEFAULT_TEXT_PARAMS.toolDiameter),
+            stepover: num(raw.stepover, DEFAULT_TEXT_PARAMS.stepover),
         };
     }
     catch {
@@ -1845,6 +1861,14 @@ function generateTextEntities(font, p) {
         return { error: "Pisanie: podaj odstęp między liniami większy od zera." };
     if (!(p.margin >= 0))
         return { error: "Pisanie: margines nie może być ujemny." };
+    if (p.raised) {
+        if (!(p.reliefDepth > 0))
+            return { error: "Pisanie: głębokość reliefu musi być większa od zera." };
+        if (!(p.toolDiameter > 0))
+            return { error: "Pisanie: średnica freza musi być większa od zera." };
+        if (!(p.stepover > 0) || p.stepover > p.toolDiameter)
+            return { error: "Pisanie: krok kieszeniowania (stepover) musi być większy od zera i nie większy niż średnica freza." };
+    }
     const lines = String(p.text ?? "").replace(/\r\n?/g, "\n").split("\n");
     if (!lines.some((line) => line.trim() !== ""))
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
@@ -1949,7 +1973,14 @@ function generateTextEntities(font, p) {
         closed: true,
         pts: e.pts.map(([x, y]) => [Math.round((x + dx) * 1000) / 1000, Math.round((y + dy) * 1000) / 1000]),
     }));
-    return { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
+    const result = { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
+    if (p.raised) {
+        const pocket = raisedPocketPaths(entities, p);
+        if ("error" in pocket)
+            return pocket;
+        result.pocket = pocket;
+    }
+    return result;
 }
 /** Prostokąt materiału — tylko do podglądu, nie do DXF/.mpr. */
 function materialRectEntities(width, height) {
@@ -1959,6 +1990,342 @@ function materialRectEntities(width, height) {
         { type: "line", x1: width, y1: height, x2: 0, y2: height },
         { type: "line", x1: 0, y1: height, x2: 0, y2: 0 },
     ];
+}
+
+/** Obrys materiału jako zamknięta polilinia — do DXF wypukłych liter. */
+function materialOutlineEntity(width, height) {
+    return { type: "poly", closed: true, pts: [[0, 0], [width, 0], [width, height], [0, height]] };
+}
+function isMaterialOutline(e, p) {
+    if (!e || e.type !== "poly" || !e.closed || e.pts.length !== 4)
+        return false;
+    const bb = entitiesBBox([e]);
+    return Boolean(bb) && Math.abs(bb.minX) < 0.01 && Math.abs(bb.minY) < 0.01 &&
+        Math.abs(bb.maxX - p.materialWidth) < 0.01 && Math.abs(bb.maxY - p.materialHeight) < 0.01;
+}
+/** Same kontury liter (bez obrysu materiału z DXF wypukłych liter). */
+function letterEntitiesOnly(entities, p) {
+    return entities.filter((e) => !isMaterialOutline(e, p));
+}
+/**
+ * Ścieżki kieszeniowania tła wokół liter (wypukłe litery).
+ * Raster poziomy co krok (stepover) wewnątrz ramki z marginesu:
+ * środek freza trzyma się co najmniej promień freza (+0,05 mm
+ * zapasu) od konturów liter i od ramki, więc frez nie przecina
+ * liter ani ramki. Środki liter (np. w O) też są kieszeniowane,
+ * a miejsca węższe od freza zostają na wysokości materiału.
+ * Sąsiednie rzędy łączymy w dłuższe ścieżki tylko tam, gdzie
+ * łącznik też omija litery o promień freza (sprawdzane próbkowo),
+ * żeby nie było setek osobnych wjazdów w materiał.
+ * Zwraca ścieżki jako listy punktów [x, y] w układzie materiału.
+ */
+function raisedPocketPaths(letterEntities, p) {
+    if (!(p.reliefDepth > 0))
+        return { error: "Pisanie: głębokość reliefu musi być większa od zera." };
+    if (!(p.toolDiameter > 0))
+        return { error: "Pisanie: średnica freza musi być większa od zera." };
+    if (!(p.stepover > 0) || p.stepover > p.toolDiameter)
+        return { error: "Pisanie: krok kieszeniowania (stepover) musi być większy od zera i nie większy niż średnica freza." };
+    const polys = letterEntities
+        .filter((e) => e.type === "poly" && e.closed && e.pts.length >= 3)
+        .map((e) => e.pts);
+    if (polys.length === 0)
+        return { error: "Pisanie: wpisz tekst do wygrawerowania." };
+    const R = p.toolDiameter / 2;
+    const clearance = R + 0.05;
+    const xmin = p.margin + R, xmax = p.materialWidth - p.margin - R;
+    const ymin = p.margin + R, ymax = p.materialHeight - p.margin - R;
+    if (!(xmax > xmin) || !(ymax > ymin))
+        return { error: "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał." };
+    const rowCount = Math.max(1, Math.ceil((ymax - ymin) / p.stepover));
+    if (rowCount > 1200)
+        return { error: "Pisanie: krok kieszeniowania jest za mały dla tego materiału — program .mpr byłby za duży. Zwiększ krok." };
+    const actualStep = (ymax - ymin) / rowCount;
+    // Kontury liter: zewnętrzne i otwory (środki liter). Litera to
+    // suma konturów zewnętrznych minus otwory; nakładające się
+    // litery (fonty pisane) liczymy jako sumę, nie różnicę.
+    const contours = polys.map((pts) => {
+        const bb = entitiesBBox([{ type: "poly", pts, closed: true }]);
+        // Punkty próbne wewnątrz konturu (przy lewej krawędzi
+        // przedziałów skanowania i na ich środkach, na kilku
+        // wysokościach). Głębokość zagnieżdżenia to najmniejsza
+        // liczba innych konturów zawierających punkt próbny —
+        // środek konturu O leży w jego otworze, więc jeden punkt
+        // na środku źle klasyfikowałby kontur zewnętrzny.
+        const probes = [];
+        for (const fy of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+            const y = bb.minY + (bb.maxY - bb.minY) * fy;
+            const xs = [];
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[i], b = pts[(i + 1) % pts.length];
+                if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y))
+                    xs.push(a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+            }
+            xs.sort((a, b) => a - b);
+            for (let i = 0; i + 1 < xs.length; i += 2) {
+                const w = xs[i + 1] - xs[i];
+                if (w <= 0)
+                    continue;
+                probes.push([xs[i] + Math.min(0.05, w * 0.01), y]);
+                probes.push([(xs[i] + xs[i + 1]) / 2, y]);
+            }
+        }
+        return { pts, bbox: bb, probes: probes.length ? probes : [pts[0]], hole: false };
+    });
+    for (const c of contours) {
+        let depth = Infinity;
+        for (const probe of c.probes) {
+            const d = contours.filter((o) => o !== c && pointInPolygon(probe, o.pts)).length;
+            depth = Math.min(depth, d);
+        }
+        c.hole = depth % 2 === 1;
+    }
+    const edges = [];
+    for (const c of contours)
+        for (let i = 0; i < c.pts.length; i++)
+            edges.push([c.pts[i], c.pts[(i + 1) % c.pts.length]]);
+    // Przedziały liter na prostej axis=value (axis "y": prosta
+    // pozioma, przedziały w x; axis "x": pionowa, przedziały w y).
+    const letterIntervals = (axis, value) => {
+        const fi = axis === "y" ? 1 : 0, oi = 1 - fi;
+        const events = [];
+        for (const c of contours) {
+            const lo = fi === 1 ? c.bbox.minY : c.bbox.minX;
+            const hi = fi === 1 ? c.bbox.maxY : c.bbox.maxX;
+            if (value < lo || value >= hi)
+                continue;
+            const hits = [];
+            for (let i = 0; i < c.pts.length; i++) {
+                const a = c.pts[i], b = c.pts[(i + 1) % c.pts.length];
+                if ((a[fi] <= value && b[fi] > value) || (b[fi] <= value && a[fi] > value))
+                    hits.push(a[oi] + ((value - a[fi]) / (b[fi] - a[fi])) * (b[oi] - a[oi]));
+            }
+            hits.sort((a, b) => a - b);
+            for (let i = 0; i + 1 < hits.length; i += 2) {
+                events.push([hits[i], c.hole ? 0 : 1, c.hole ? 1 : 0]);
+                events.push([hits[i + 1], c.hole ? 0 : -1, c.hole ? -1 : 0]);
+            }
+        }
+        events.sort((a, b) => a[0] - b[0]);
+        const out = [];
+        let outer = 0, hole = 0, prev = null;
+        let i = 0;
+        while (i < events.length) {
+            const x = events[i][0];
+            if (prev !== null && x > prev && outer > 0 && (hole === 0 || outer >= 2))
+                out.push([prev, x]);
+            while (i < events.length && events[i][0] === x) {
+                outer += events[i][1];
+                hole += events[i][2];
+                i++;
+            }
+            prev = x;
+        }
+        return out;
+    };
+    // Przedział drugiej współrzędnej, w którym środek freza na
+    // prostej axis=value jest bliżej odcinka a-b niż clearance.
+    const capsuleInterval = (a0, b0, axis, value) => {
+        const a = axis === "y" ? a0 : [a0[1], a0[0]];
+        const b = axis === "y" ? b0 : [b0[1], b0[0]];
+        let lo = Infinity, hi = -Infinity;
+        for (const pt of [a, b]) {
+            const dy = value - pt[1];
+            if (Math.abs(dy) < clearance) {
+                const dx = Math.sqrt(clearance * clearance - dy * dy);
+                lo = Math.min(lo, pt[0] - dx);
+                hi = Math.max(hi, pt[0] + dx);
+            }
+        }
+        const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
+        if (len2 > 0) {
+            const c = value - a[1];
+            const A = (dy * dy) / len2, B = (-2 * c * dx * dy) / len2, C = (c * c * dx * dx) / len2;
+            let uLo = -Infinity, uHi = Infinity, ok = true;
+            if (A > 1e-12) {
+                const disc = B * B - 4 * A * (C - clearance * clearance);
+                if (disc <= 0)
+                    ok = false;
+                else {
+                    const sq = Math.sqrt(disc);
+                    uLo = (-B - sq) / (2 * A);
+                    uHi = (-B + sq) / (2 * A);
+                }
+            }
+            else if (C >= clearance * clearance)
+                ok = false;
+            if (ok) {
+                // Rzut punktu na odcinek musi leżeć między końcami.
+                if (Math.abs(dx) > 1e-12) {
+                    const t1 = (-c * dy) / dx, t2 = (len2 - c * dy) / dx;
+                    uLo = Math.max(uLo, Math.min(t1, t2));
+                    uHi = Math.min(uHi, Math.max(t1, t2));
+                }
+                else if (c * dy < 0 || c * dy > len2)
+                    ok = false;
+            }
+            if (ok && uHi >= uLo) {
+                lo = Math.min(lo, a[0] + uLo);
+                hi = Math.max(hi, a[0] + uHi);
+            }
+        }
+        return lo <= hi ? [lo, hi] : null;
+    };
+    const mergeIntervals = (list) => {
+        const sorted = list.filter(([a, b]) => b >= a).sort((a, b) => a[0] - b[0]);
+        const out = [];
+        for (const iv of sorted) {
+            const last = out[out.length - 1];
+            if (last && iv[0] <= last[1])
+                last[1] = Math.max(last[1], iv[1]);
+            else
+                out.push([iv[0], iv[1]]);
+        }
+        return out;
+    };
+    // Wolne przedziały środka freza na prostej axis=value w [lo, hi]:
+    // poza literami poszerzonymi o clearance.
+    const allowedIntervals = (axis, value, lo, hi) => {
+        const fi = axis === "y" ? 1 : 0;
+        const forbidden = letterIntervals(axis, value)
+            .map(([a, b]) => [a - clearance, b + clearance]);
+        for (const [a, b] of edges) {
+            if (value < Math.min(a[fi], b[fi]) - clearance ||
+                value > Math.max(a[fi], b[fi]) + clearance)
+                continue;
+            const iv = capsuleInterval(a, b, axis, value);
+            if (iv)
+                forbidden.push(iv);
+        }
+        const out = [];
+        let cursor = lo;
+        for (const [a, b] of mergeIntervals(forbidden)) {
+            if (a > cursor)
+                out.push([cursor, Math.min(a, hi)]);
+            cursor = Math.max(cursor, b);
+            if (cursor >= hi)
+                break;
+        }
+        if (cursor < hi)
+            out.push([cursor, hi]);
+        return out.filter(([a, b]) => b - a >= 0.2);
+    };
+    // Bezpieczeństwo łączników między rzędami: próbki co 0,5 mm,
+    // żadna w literze ani bliżej konturu niż promień freza.
+    const cell = Math.max(8, p.toolDiameter * 2);
+    const edgeIndex = new Map();
+    edges.forEach(([a, b], idx) => {
+        const x0 = Math.floor((Math.min(a[0], b[0]) - clearance - 1) / cell);
+        const x1 = Math.floor((Math.max(a[0], b[0]) + clearance + 1) / cell);
+        const y0 = Math.floor((Math.min(a[1], b[1]) - clearance - 1) / cell);
+        const y1 = Math.floor((Math.max(a[1], b[1]) + clearance + 1) / cell);
+        for (let ix = x0; ix <= x1; ix++)
+            for (let iy = y0; iy <= y1; iy++) {
+                const key = ix + ":" + iy;
+                if (!edgeIndex.has(key))
+                    edgeIndex.set(key, []);
+                edgeIndex.get(key).push(idx);
+            }
+    });
+    const pointSafe = (pt) => {
+        if (pt[0] < xmin - 0.001 || pt[0] > xmax + 0.001 ||
+            pt[1] < ymin - 0.001 || pt[1] > ymax + 0.001)
+            return false;
+        let outer = 0, hole = 0;
+        for (const c of contours) {
+            if (pt[0] < c.bbox.minX || pt[0] > c.bbox.maxX ||
+                pt[1] < c.bbox.minY || pt[1] > c.bbox.maxY)
+                continue;
+            if (pointInPolygon(pt, c.pts)) {
+                if (c.hole)
+                    hole++;
+                else
+                    outer++;
+            }
+        }
+        if (outer > 0 && (hole === 0 || outer >= 2))
+            return false;
+        const candidates = edgeIndex.get(Math.floor(pt[0] / cell) + ":" + Math.floor(pt[1] / cell)) ?? [];
+        for (const idx of candidates) {
+            const [a, b] = edges[idx];
+            if (pointSegmentDistance(pt, a, b) < R + 0.02)
+                return false;
+        }
+        return true;
+    };
+    const segmentSafe = (a, b) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const steps = Math.max(1, Math.ceil(len / 0.5));
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            if (!pointSafe([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]))
+                return false;
+        }
+        return true;
+    };
+    // Raster: rzędy od dołu, łączone w ścieżki, gdzie się da.
+    const maxJoin = Math.min(80, Math.max(4 * actualStep, 2 * p.toolDiameter, 20));
+    let active = [];
+    const finished = [];
+    for (let row = 0; row <= rowCount; row++) {
+        const y = ymin + actualStep * row;
+        const intervals = allowedIntervals("y", y, xmin, xmax);
+        const nextActive = [];
+        const used = new Set();
+        for (const [x1, x2] of intervals) {
+            let bestPath = null, bestStart = null, bestEnd = null, bestDist = Infinity;
+            for (const path of active) {
+                if (used.has(path))
+                    continue;
+                const last = path[path.length - 1];
+                for (const [start, end] of [[[x1, y], [x2, y]], [[x2, y], [x1, y]]]) {
+                    const d = Math.hypot(start[0] - last[0], start[1] - last[1]);
+                    if (d < bestDist && d <= maxJoin && segmentSafe(last, start)) {
+                        bestPath = path;
+                        bestStart = start;
+                        bestEnd = end;
+                        bestDist = d;
+                    }
+                }
+            }
+            if (bestPath) {
+                used.add(bestPath);
+                bestPath.push(bestStart, bestEnd);
+                nextActive.push(bestPath);
+            }
+            else {
+                nextActive.push([[x1, y], [x2, y]]);
+            }
+        }
+        for (const path of active)
+            if (!used.has(path))
+                finished.push(path);
+        active = nextActive;
+    }
+    finished.push(...active);
+    // Wykończenie lewej i prawej krawędzi ramki (rzędy wykańczają
+    // górę i dół), tylko odcinki omijające litery o promień freza.
+    for (const x of [xmin, xmax]) {
+        for (const [y1, y2] of allowedIntervals("x", x, ymin, ymax)) {
+            if (y2 - y1 >= 1)
+                finished.push([[x, y1], [x, y2]]);
+        }
+    }
+    const paths = finished
+        .map((path) => path.filter((pt, i) => i === 0 ||
+            Math.hypot(pt[0] - path[i - 1][0], pt[1] - path[i - 1][1]) > 0.01))
+        .filter((path) => path.length >= 2);
+    if (paths.length === 0)
+        return { error: "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał." };
+    let segmentCount = 0, lengthMm = 0;
+    for (const path of paths) {
+        segmentCount += path.length - 1;
+        for (let i = 0; i + 1 < path.length; i++)
+            lengthMm += Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]);
+    }
+    if (paths.length > 1500 || segmentCount > 20000)
+        return { error: "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza." };
+    return { paths, pathCount: paths.length, segmentCount, lengthMm, rowCount: rowCount + 1, actualStep };
 }
 function serializeDxfEntities(entities) {
     const out = [];
@@ -3744,7 +4111,7 @@ function contourBlock(index, loop, offset, preferredStart) {
     });
     return { text: lines.join("\r\n"), start, elementCount: elements.length };
 }
-function macroBlock(contourIndex, elementCount, toolNo, depth) {
+function macroBlock(contourIndex, elementCount, toolNo, depth, rk) {
     const lines = [
         "<105 \\Konturfraesen\\",
         `EA="${contourIndex}:0"`,
@@ -3756,7 +4123,7 @@ function macroBlock(contourIndex, elementCount, toolNo, depth) {
         'OSZVS="0"',
         'ZSTART="t/4"',
         'ANZZST="3"',
-        'RK="WRKR"',
+        `RK="${rk ?? "WRKR"}"`,
         `EE="${contourIndex}:${elementCount}"`,
         'MDE="SEN_AB"',
         'EM="1"',
@@ -3797,6 +4164,20 @@ function macroBlock(contourIndex, elementCount, toolNo, depth) {
     ];
     return lines.join("\r\n");
 }
+/**
+ * Otwarta ścieżka kieszeniowania tła (wypukłe litery) jako kontur
+ * KP + KL bez zamykania; makro frezuje ją środkiem freza
+ * (RK="NOWRK"), bo ścieżka jest już odsunięta od liter o promień.
+ */
+function pocketPathBlock(index, pts, offset) {
+    const shifted = pts.map(([x, y]) => [x - offset[0], y - offset[1]]);
+    const start = shifted[0];
+    const lines = [`]${index}`, "$E0", "KP ", `X=${fmt(start[0])}`, `Y=${fmt(start[1])}`, "Z=0.0", "KO=00", `.X=${fmt6(start[0])}`, `.Y=${fmt6(start[1])}`, ".Z=0.000000", ".KO=00"];
+    shifted.slice(1).forEach((pt, i) => {
+        lines.push("", `$E${i + 1}`, "KL ", `X=${fmt(pt[0])}`, `Y=${fmt(pt[1])}`, `.X=${fmt6(pt[0])}`, `.Y=${fmt6(pt[1])}`, ".Z=0.000000", ".WI=0.000000", ".WZ=0.000000");
+    });
+    return { text: lines.join("\r\n"), start, elementCount: shifted.length - 1 };
+}
 function buildMpr(entities, options) {
     const { thickness, toolNo } = options;
     if (!(thickness > 0))
@@ -3804,26 +4185,36 @@ function buildMpr(entities, options) {
     if (!Number.isInteger(toolNo) || toolNo <= 0)
         return { error: "Wpisz numer narzędzia TNO (każda maszyna ma inny)." };
     const depths = options.depths ?? mprPassDepths(thickness);
+    const pocketPaths = options.pocketPaths ?? [];
     const bbox = entitiesBBox(entities);
-    if (!bbox)
+    if (!bbox && !options.workpiece)
         return { error: "Brak rysunku do eksportu .mpr." };
-    const segsOrError = entitiesToSegments(entities, options.maxSegments ?? MAX_SEGMENTS);
-    if ("error" in segsOrError)
-        return segsOrError;
-    if (segsOrError.length === 0)
-        return { error: "Rysunek nie zawiera linii ani łuków do frezowania." };
-    const { loops, skipped } = chainLoops(segsOrError);
-    if (loops.length === 0) {
-        return {
-            error: "Nie znalazłem zamkniętego konturu z linii i łuków, więc nie ma czego frezować w .mpr. Sprawdź, czy rysunek tworzy zamknięte kontury.",
-        };
+    if (options.skipContours && pocketPaths.length === 0)
+        return { error: "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał." };
+    let prepared = [];
+    let skipped = 0;
+    if (!options.skipContours) {
+        const segsOrError = entitiesToSegments(entities, options.maxSegments ?? MAX_SEGMENTS);
+        if ("error" in segsOrError)
+            return segsOrError;
+        if (segsOrError.length === 0)
+            return { error: "Rysunek nie zawiera linii ani łuków do frezowania." };
+        const chained = chainLoops(segsOrError);
+        skipped = chained.skipped;
+        if (chained.loops.length === 0) {
+            return {
+                error: "Nie znalazłem zamkniętego konturu z linii i łuków, więc nie ma czego frezować w .mpr. Sprawdź, czy rysunek tworzy zamknięte kontury.",
+            };
+        }
+        prepared = prepareLoops(chained.loops);
     }
-    const prepared = prepareLoops(loops);
     // Pisanie: gabaryt programu to materiał, a kontury liter leżą
     // w układzie materiału (offset 0,0), nie w swoim bboxie.
     const sizeX = options.workpiece ? options.workpiece.sizeX : bbox.maxX - bbox.minX;
     const sizeY = options.workpiece ? options.workpiece.sizeY : bbox.maxY - bbox.minY;
     const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
+    const pocketBlocks = pocketPaths.map((pts, i) =>
+        pocketPathBlock(prepared.length + i + 1, pts, offset));
     const header = [
         "[H",
         'VERSION="4.0 Alpha"',
@@ -3898,15 +4289,22 @@ function buildMpr(entities, options) {
             macros.push(macroBlock(i + 1, elementCounts[i] ?? 0, toolNo, depth.expression));
         }
     });
-    const content = [header, variables, ...contourBlocks, workpiece, ...macros].join("\r\n\r\n") +
+    pocketBlocks.forEach((block, i) => {
+        macros.push(macroBlock(prepared.length + i + 1, block.elementCount,
+            toolNo, options.pocketDepth, "NOWRK"));
+    });
+    const content = [header, variables, ...contourBlocks,
+        ...pocketBlocks.map((b) => b.text), workpiece, ...macros].join("\r\n\r\n") +
         "\r\n!\r\n";
     return {
         content,
         sizeX,
         sizeY,
         contourCount: prepared.length,
+        pocketPathCount: pocketPaths.length,
         skippedSegments: skipped,
         startPoints,
+        pocketStartPoints: pocketBlocks.map((b) => b.start),
         depths,
     };
 }
@@ -5987,6 +6385,33 @@ const EXTRA_EN = {
   "Pisanie: margines nie może być ujemny.": "Writing: the margin cannot be negative.",
   "Pisanie: wpisz tekst do wygrawerowania.": "Writing: enter the text to engrave.",
   "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Writing: the text has too much detail for an .mpr program. Shorten the text or make the letters smaller.",
+  "Wypukłe litery": "Raised letters",
+  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału": "in Writing, off by default; when on, the background around the letters is milled lower at ZA t minus the relief depth, and the letters and the margin frame stay at material height",
+  "Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału": "Raised letters — the background around the letters is milled lower, the letters stay at material height",
+  "Głębokość reliefu (mm)": "Relief depth (mm)",
+  "o tyle niżej tło, ZA t-głębokość": "background this much lower, ZA t minus depth",
+  "Średnica freza (mm)": "Cutter diameter (mm)",
+  "musi zgadzać się z narzędziem TNO": "must match the TNO tool",
+  "Krok kieszeniowania (mm)": "Pocketing stepover (mm)",
+  "stepover; mniejszy = gładsze tło": "stepover; smaller = smoother background",
+  "Margines zostaje jako ramka na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.": "The margin stays as a frame at material height. The cutter pockets the background in paths one stepover apart and keeps a cutter radius away from the letters. Narrow spots narrower than the cutter (e.g. the centres of small letters) will stay at material height — choose a smaller cutter for fine letters.",
+  "Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.": "Material thickness for writing. The background around the letters is pocketed at ZA t minus the relief depth, so the thickness must be greater than the relief depth.",
+  "Pisanie: podaj grubość materiału t — program .mpr kieszeniuję tło na głębokość t minus głębokość reliefu.": "Writing: enter the material thickness t — the .mpr program pockets the background at t minus the relief depth.",
+  "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t.": "Writing: the relief depth must be smaller than the material thickness t.",
+  "Pisanie: głębokość reliefu musi być większa od zera.": "Writing: the relief depth must be greater than zero.",
+  "Pisanie: średnica freza musi być większa od zera.": "Writing: the cutter diameter must be greater than zero.",
+  "Pisanie: krok kieszeniowania (stepover) musi być większy od zera i nie większy niż średnica freza.": "Writing: the pocketing stepover must be greater than zero and no larger than the cutter diameter.",
+  "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał.": "Writing: the material is too small for raised letters with this margin and cutter. Reduce the margin or the cutter, or make the material bigger.",
+  "Pisanie: krok kieszeniowania jest za mały dla tego materiału — program .mpr byłby za duży. Zwiększ krok.": "Writing: the pocketing stepover is too small for this material — the .mpr program would be too large. Increase the stepover.",
+  "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał.": "Writing: I found no background to pocket around the letters. Make the letters or the cutter smaller, or the material bigger.",
+  "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza.": "Writing: pocketing the background would make the .mpr program too large. Increase the stepover or the cutter diameter.",
+  "ścieżek kieszeniowania tła: {n}": "background pocketing paths: {n}",
+  "długość ścieżek ok. {m} mm": "path length approx. {m} mm",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the DXF contains the letter contours and the material outline. In the .mpr the background around the letters is pocketed at ZA t-{d} (relief {d} mm), and the letters and the margin frame stay at material height. Check the program in woodWOP before cutting.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.": "Raised letters: the background around the letters is pocketed {d} mm lower (cutter Ø{tool} mm, stepover {step} mm), and the letters and the margin frame stay at material height. The DXF contains the letter contours and the material outline, and the .mpr the background pocketing paths at ZA t-{d}. Check the program in woodWOP before cutting.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Enter the material thickness and the TNO tool number for the machine you will write on. The background around the letters is pocketed at ZA t-{d}, and the letters and the frame stay at material height. The cutter diameter in the project (Ø{tool} mm) must match the TNO tool.",
+  "Kieszeniowanie tła ZA:": "Background pocketing ZA:",
+  "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, cutter Ø{tool} mm, stepover {step} mm)",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -6141,6 +6566,33 @@ const EXTRA_MD = {
   "Pisanie: margines nie może być ujemny.": "Scriere: marginea nu poate fi negativă.",
   "Pisanie: wpisz tekst do wygrawerowania.": "Scriere: introdu textul de gravat.",
   "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery.": "Scriere: textul are prea multe detalii pentru un program .mpr. Scurtează textul sau micșorează literele.",
+  "Wypukłe litery": "Litere reliefate",
+  "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału": "în Scriere, dezactivat implicit; activat, fundalul din jurul literelor se frezează mai jos, la ZA t minus adâncimea relief, iar literele și rama din margine rămân la înălțimea materialului",
+  "Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału": "Litere reliefate — fundalul din jurul literelor se frezează mai jos, literele rămân la înălțimea materialului",
+  "Głębokość reliefu (mm)": "Adâncimea relief (mm)",
+  "o tyle niżej tło, ZA t-głębokość": "fundalul cu atât mai jos, ZA t minus adâncime",
+  "Średnica freza (mm)": "Diametrul frezei (mm)",
+  "musi zgadzać się z narzędziem TNO": "trebuie să corespundă sculei TNO",
+  "Krok kieszeniowania (mm)": "Pasul de buzunar (mm)",
+  "stepover; mniejszy = gładsze tło": "stepover; mai mic = fundal mai neted",
+  "Margines zostaje jako ramka na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.": "Marginea rămâne ca o ramă la înălțimea materialului. Freza buzunărește fundalul în trasee la câte un pas și ocolește literele cu raza frezei. Locurile înguste, mai înguste decât freza (ex. centrele literelor mici), vor rămâne la înălțimea materialului — pentru litere fine alege o freză mai mică.",
+  "Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.": "Grosimea materialului pentru scriere. Fundalul din jurul literelor se buzunărește la ZA t minus adâncimea relief, deci grosimea trebuie să fie mai mare decât adâncimea relief.",
+  "Pisanie: podaj grubość materiału t — program .mpr kieszeniuję tło na głębokość t minus głębokość reliefu.": "Scriere: introdu grosimea materialului t — programul .mpr buzunărește fundalul la t minus adâncimea relief.",
+  "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t.": "Scriere: adâncimea relief trebuie să fie mai mică decât grosimea materialului t.",
+  "Pisanie: głębokość reliefu musi być większa od zera.": "Scriere: adâncimea relief trebuie să fie mai mare decât zero.",
+  "Pisanie: średnica freza musi być większa od zera.": "Scriere: diametrul frezei trebuie să fie mai mare decât zero.",
+  "Pisanie: krok kieszeniowania (stepover) musi być większy od zera i nie większy niż średnica freza.": "Scriere: pasul de buzunar (stepover) trebuie să fie mai mare decât zero și nu mai mare decât diametrul frezei.",
+  "Pisanie: materiał jest za mały na wypukłe litery z tym marginesem i frezem. Zmniejsz margines albo frez, albo powiększ materiał.": "Scriere: materialul este prea mic pentru litere reliefate cu această margine și freză. Micșorează marginea sau freza, sau mărește materialul.",
+  "Pisanie: krok kieszeniowania jest za mały dla tego materiału — program .mpr byłby za duży. Zwiększ krok.": "Scriere: pasul de buzunar este prea mic pentru acest material — programul .mpr ar fi prea mare. Mărește pasul.",
+  "Pisanie: nie znalazłem tła do kieszeniowania wokół liter. Zmniejsz litery albo frez, albo powiększ materiał.": "Scriere: nu am găsit fundal de buzunărit în jurul literelor. Micșorează literele sau freza, sau mărește materialul.",
+  "Pisanie: kieszeniowanie tła dałoby za duży program .mpr. Zwiększ krok kieszeniowania albo średnicę freza.": "Scriere: buzunărirea fundalului ar da un program .mpr prea mare. Mărește pasul de buzunar sau diametrul frezei.",
+  "ścieżek kieszeniowania tła: {n}": "trasee de buzunar al fundalului: {n}",
+  "długość ścieżek ok. {m} mm": "lungimea traseelor aprox. {m} mm",
+  "Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: DXF-ul conține contururile literelor și conturul materialului. În .mpr fundalul din jurul literelor se buzunărește la ZA t-{d} (relief {d} mm), iar literele și rama din margine rămân la înălțimea materialului. Verifică programul în woodWOP înainte de tăiere.",
+  "Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.": "Litere reliefate: fundalul din jurul literelor este buzunărit cu {d} mm mai jos (freză Ø{tool} mm, pas {step} mm), iar literele și rama din margine rămân la înălțimea materialului. DXF-ul conține contururile literelor și conturul materialului, iar .mpr traseele de buzunar al fundalului la ZA t-{d}. Verifică programul în woodWOP înainte de tăiere.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei scrie. Fundalul din jurul literelor se buzunărește la ZA t-{d}, iar literele și rama rămân la înălțimea materialului. Diametrul frezei din proiect (Ø{tool} mm) trebuie să corespundă sculei TNO.",
+  "Kieszeniowanie tła ZA:": "Buzunărirea fundalului ZA:",
+  "(relief {d} mm, frez Ø{tool} mm, krok {step} mm)": "(relief {d} mm, freză Ø{tool} mm, pas {step} mm)",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -6168,6 +6620,7 @@ const RULES = [
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią"],
+  ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka z marginesu zostają na wysokości materiału"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -6829,25 +7282,12 @@ function manualGenerated(p) {
 }
 function projectBaseEntities(p) {
   if (p.kind === "text") {
-    // Podgląd: prostokąt materiału + kontury liter z DXF.
+    // Podgląd: prostokąt materiału + kontury liter z DXF (obrys
+    // materiału z DXF wypukłych liter nie dubluje prostokąta).
     const tp = parseTextParams(p.paramsJson);
     const letters = p.dxfContent ? parseDxf(p.dxfContent) : [];
-    return tp ? [...materialRectEntities(tp.materialWidth, tp.materialHeight), ...letters] : letters;
-  }
-  if (p.kind === "text") {
-    const tp = parseTextParams(p.paramsJson);
-    if (tp) {
-      s += '<p class="small" style="margin:.6rem 0 0;white-space:pre-wrap;overflow-wrap:break-word"><strong>' +
-        esc(tp.text) + "</strong></p>" +
-        '<p class="small dim" style="margin:.3rem 0 0">' +
-        esc(t("Materiał {w} × {h} mm", { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + " · " +
-        esc(t("font {font}", { font: tp.font })) + " · " +
-        esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
-        esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
-        esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) + "</p>" +
-        '<p class="tiny dim" style="margin:.3rem 0 0">' +
-        esc(t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
-    }
+    return tp ? [...materialRectEntities(tp.materialWidth, tp.materialHeight),
+      ...letterEntitiesOnly(letters, tp)] : letters;
   }
   if (p.kind === "generator") {
     const params = parseLeafParams(p.paramsJson);
@@ -6886,13 +7326,22 @@ function dimsText(p) {
   }
   if (p.kind === "text") {
     const tp = parseTextParams(p.paramsJson);
-    if (tp) parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
+    if (tp) {
+      parts.push(tp.font, t("litery {h} mm", { h: formatMm(tp.letterSize) }));
+      if (tp.raised) parts.push(t("Wypukłe litery"));
+    }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
   return parts.join(" · ") || t("bez wymiarów");
 }
 let previewSeq = 0;
-function previewSvg(entities, showDims, label, idAttr, forceNormal) {
+/** Parametry wypukłych liter projektu do podglądu z cieniem albo null. */
+function raisedPreviewOf(p) {
+  if (!p || p.kind !== "text") return null;
+  const tp = parseTextParams(p.paramsJson);
+  return tp && tp.raised ? tp : null;
+}
+function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
   const bbox = entitiesBBox(entities);
   if (!bbox) return '<div class="preview-empty">' + esc(t("Brak rysunku do podglądu")) + "</div>";
   const w = Math.max(1, bbox.maxX - bbox.minX), h = Math.max(1, bbox.maxY - bbox.minY);
@@ -6909,9 +7358,31 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal) {
     '" patternUnits="userSpaceOnUse"><path d="M ' + gridStep + " 0 L 0 0 0 " + gridStep +
     '" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs>';
   s += '<rect x="0" y="0" width="' + vw + '" height="' + vh + '" fill="url(#' + pid + ')"/>';
-  for (const e of entities) {
-    s += '<path d="' + entityPath(e, tx, ty, scale) + '" fill="none" stroke="var(--line)" stroke-width="' +
-      (showDims ? 2.6 : 3) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (raised) {
+    // Wypukłe litery jak na zdjęciu: ramka i litery jasne (wysokość
+    // materiału), tło wokół liter ciemniejsze (niżej), cień pod
+    // literami przesunięty w dół-prawo. Kolory wprost, żeby
+    // podgląd PNG wyglądał tak samo.
+    const mx = tx(0), my = ty(raised.materialHeight);
+    const mw = raised.materialWidth * scale, mh = raised.materialHeight * scale;
+    const inset = Math.max(0, raised.margin) * scale;
+    s += '<rect x="' + mx + '" y="' + my + '" width="' + mw + '" height="' + mh +
+      '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2"/>';
+    s += '<rect x="' + (mx + inset) + '" y="' + (my + inset) + '" width="' + Math.max(0, mw - inset * 2) +
+      '" height="' + Math.max(0, mh - inset * 2) + '" fill="#b28c5c"/>';
+    const letterPaths = entities.filter((e) => e.type === "poly")
+      .map((e) => entityPath(e, tx, ty, scale)).join(" ");
+    const shadow = Math.max(2, Math.min(7, scale * (raised.reliefDepth || 3) * 1.6));
+    if (letterPaths) {
+      s += '<path d="' + letterPaths + '" transform="translate(' + shadow + " " + shadow +
+        ')" fill="rgba(59,38,16,.55)" stroke="none" stroke-linejoin="round"/>';
+      s += '<path d="' + letterPaths + '" fill="#f0deb8" stroke="#8a6b42" stroke-width="1.4" stroke-linejoin="round"/>';
+    }
+  } else {
+    for (const e of entities) {
+      s += '<path d="' + entityPath(e, tx, ty, scale) + '" fill="none" stroke="var(--line)" stroke-width="' +
+        (showDims ? 2.6 : 3) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
   }
   if (showDims) {
     s += '<g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="21" fill="var(--amber)">';
@@ -7039,8 +7510,28 @@ function mprPreviewFor(eff, mismatch) {
   if (eff.kind === "text") {
     // Pisanie: jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią),
     // gabaryt programu = materiał, kontury liter w jego układzie.
+    // Wypukłe litery: konturów liter nie frezujemy — kieszeniujemy
+    // tylko tło wokół nich na ZA t-głębokość reliefu.
     const tp = parseTextParams(eff.paramsJson);
-    return buildMpr(base, {
+    const letters = tp ? letterEntitiesOnly(base, tp) : base;
+    if (tp && tp.raised) {
+      if (tmm > 0 && tp.reliefDepth >= tmm)
+        return { error: "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t." };
+      const pocket = raisedPocketPaths(letters, tp);
+      if ("error" in pocket) return pocket;
+      const depthText = String(Math.round(tp.reliefDepth * 1000) / 1000);
+      return buildMpr(letters, {
+        thickness: tmm,
+        toolNo: parseNum(state.mprTool),
+        depths: [],
+        skipContours: true,
+        pocketPaths: pocket.paths,
+        pocketDepth: "t-" + depthText,
+        workpiece: { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] },
+        maxSegments: 12000,
+      });
+    }
+    return buildMpr(letters, {
       thickness: tmm,
       toolNo: parseNum(state.mprTool),
       depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
@@ -7559,7 +8050,7 @@ function renderContent() {
       'aria-label="' + esc(t("Zaznacz projekt {name}", { name: p.name })) + '"></label>' +
       '<button type="button" class="open" data-action="select" data-id="' + esc(p.id) + '" aria-pressed="' + active +
       '" aria-label="' + esc(t("Pokaż projekt {name}", { name: p.name })) + '">' +
-      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name })) +
+      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name }), null, p.kind === "text", raisedPreviewOf(p)) +
       '<span class="project-name">' + esc(p.name) + "</span>" +
       '<span class="chips"><span class="chip chip-accent mono">' + esc(dimsText(p)) + "</span>" +
       '<span class="chip">' + esc(t(KIND_LABEL[p.kind])) + "</span>" +
@@ -7630,7 +8121,25 @@ function detailHtml(p) {
     '<span class="chip">' + esc(new Date(p.createdAt).toLocaleDateString(dateLocale(state.lang))) + "</span>" +
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
-    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text") + "</div>";
+    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text", raisedPreviewOf(p)) + "</div>";
+  if (p.kind === "text") {
+    const tp = parseTextParams(p.paramsJson);
+    if (tp) {
+      s += '<p class="small" style="margin:.6rem 0 0;white-space:pre-wrap;overflow-wrap:break-word"><strong>' +
+        esc(tp.text) + "</strong></p>" +
+        '<p class="small dim" style="margin:.3rem 0 0">' +
+        esc(t("Materiał {w} × {h} mm", { w: formatMm(tp.materialWidth), h: formatMm(tp.materialHeight) })) + " · " +
+        esc(t("font {font}", { font: tp.font })) + " · " +
+        esc(t("litery {h} mm", { h: formatMm(tp.letterSize) })) + " · " +
+        esc(t("odstęp liter {n} mm", { n: formatMm(tp.letterSpacing) })) + " · " +
+        esc(t("odstęp linii {n} mm", { n: formatMm(tp.lineSpacing) })) + "</p>" +
+        '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(tp.raised
+          ? t("Wypukłe litery: tło wokół liter kieszeniowane {d} mm niżej (frez Ø{tool} mm, krok {step} mm), litery i ramka z marginesu zostają na wysokości materiału. DXF zawiera kontury liter i obrys materiału, a .mpr ścieżki kieszeniowania tła na ZA t-{d}. Sprawdź program w woodWOP przed cięciem.",
+              { d: formatMm(tp.reliefDepth), tool: formatMm(tp.toolDiameter), step: formatMm(tp.stepover) })
+          : t("Pisanie: w .mpr jeden przejazd ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału. Prostokąt materiału jest tylko w podglądzie — DXF i .mpr zawierają same kontury liter.")) + "</p>";
+    }
+  }
   if (p.deletedAt) {
     s += '<p class="form-warn" style="margin-top:.75rem">' +
       esc(t("Ten projekt jest w folderze Historia od {date}. Przywróć go, żeby znów edytować i pobierać pliki.",
@@ -7725,7 +8234,10 @@ function mprBoxHtml(p, eff, mismatch) {
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
     "<h3>Program woodWOP (.mpr)</h3>" +
     '<p class="small dim" style="margin:.4rem 0 0">' +
-    esc(p.kind === "text"
+    esc(p.kind === "text" && raisedPreviewOf(p)
+      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Tło wokół liter kieszeniuję się na ZA t-{d}, a litery i ramka zostają na wysokości materiału. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.",
+          { d: formatMm(raisedPreviewOf(p).reliefDepth), tool: formatMm(raisedPreviewOf(p).toolDiameter) })
+      : p.kind === "text"
       ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz pisał. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią materiału.")
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
@@ -7743,7 +8255,14 @@ function mprBoxHtml(p, eff, mismatch) {
 }
 function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   let s = "";
-  if (tmm > 0 && p.kind === "text") {
+  const raisedTp = raisedPreviewOf(p);
+  if (tmm > 0 && raisedTp) {
+    s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Kieszeniowanie tła ZA:")) +
+      ' <span class="mono"><strong>t-' + (Math.round(raisedTp.reliefDepth * 1000) / 1000) + " = " +
+      formatMm(tmm - raisedTp.reliefDepth) + " mm</strong></span> " +
+      esc(t("(relief {d} mm, frez Ø{tool} mm, krok {step} mm)",
+        { d: formatMm(raisedTp.reliefDepth), tool: formatMm(raisedTp.toolDiameter), step: formatMm(raisedTp.stepover) })) + "</p>";
+  } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
       ' <span class="mono"><strong>t-0.5 = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
       esc(t("(0,5 mm pod powierzchnią, jeden przejazd)")) + "</p>";
@@ -7760,10 +8279,18 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   if (preview && "error" in preview) {
     s += '<p class="form-warn" style="margin-top:.75rem">' + esc(translateMessage(state.lang, preview.error)) + "</p>";
   } else if (preview) {
-    s += '<p class="small" style="margin:.75rem 0 0">' + esc(p.kind === "text" ? t("Materiał") : t("Element")) +
-      ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
-      esc(t("konturów:")) + " " + preview.contourCount + " · start/finish: " +
-      '<span class="mono">' + preview.startPoints.map(([x, y]) => "(" + formatMm(x) + ", " + formatMm(y) + ")").join(" · ") + "</span></p>";
+    if (preview.pocketPathCount > 0) {
+      const first = preview.pocketStartPoints && preview.pocketStartPoints[0];
+      s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Materiał")) +
+        ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
+        esc(t("ścieżek kieszeniowania tła: {n}", { n: preview.pocketPathCount })) +
+        (first ? " · start: " + '<span class="mono">(' + formatMm(first[0]) + ", " + formatMm(first[1]) + ")</span>" : "") + "</p>";
+    } else {
+      s += '<p class="small" style="margin:.75rem 0 0">' + esc(p.kind === "text" ? t("Materiał") : t("Element")) +
+        ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
+        esc(t("konturów:")) + " " + preview.contourCount + " · start/finish: " +
+        '<span class="mono">' + preview.startPoints.map(([x, y]) => "(" + formatMm(x) + ", " + formatMm(y) + ")").join(" · ") + "</span></p>";
+    }
     if (preview.skippedSegments > 0) {
       s += '<p class="small" style="margin:.5rem 0 0;color:var(--amber)">' + esc(preview.skippedSegments === 1
         ? t("Pominięto 1 odcinek, który nie tworzy zamkniętego konturu — nie będzie frezowany.")
@@ -8088,16 +8615,22 @@ function formPreviewHtml(f) {
     if (!g) return '<p class="small dim">' + esc(t("Wczytuję font…")) + "</p>";
     if ("error" in g) return '<p class="form-error">' + esc(t(g.error)) + "</p>";
     const entities = [...materialRectEntities(f.text.materialWidth, f.text.materialHeight), ...g.entities];
-    let s = previewSvg(entities, true, t("Podgląd napisu na materiale"), null, true) +
+    let s = previewSvg(entities, true, t("Podgląd napisu na materiale"), null, true,
+        f.text.raised ? f.text : null) +
       '<p class="small" style="margin:.5rem 0 0">' + esc(t("Napis")) +
       ' <span class="mono"><strong>' + formatMm(g.textWidth) + " × " + formatMm(g.textHeight) + " mm</strong></span> · " +
-      esc(t("konturów liter: {n}", { n: g.contourCount })) + "</p>";
+      esc(t("konturów liter: {n}", { n: g.contourCount })) +
+      (g.pocket ? " · " + esc(t("ścieżek kieszeniowania tła: {n}", { n: g.pocket.pathCount })) +
+        " · " + esc(t("długość ścieżek ok. {m} mm", { m: formatMm(Math.round(g.pocket.lengthMm)) })) : "") + "</p>";
     if (!g.fits) {
       s += '<p class="form-warn" style="margin-top:.5rem">' +
         esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";
     }
     s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
-      esc(t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).")) + "</p>";
+      esc(f.text.raised
+        ? t("Wypukłe litery: DXF zawiera kontury liter i obrys materiału. W .mpr tło wokół liter kieszeniuję się na ZA t-{d} (relief {d} mm), a litery i ramka z marginesu zostają na wysokości materiału. Sprawdź program w woodWOP przed cięciem.",
+            { d: formatMm(f.text.reliefDepth) })
+        : t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią).")) + "</p>";
     return s;
   }
   if (f.kind === "manual") {
@@ -8344,6 +8877,18 @@ function formBodyHtml(f) {
         '<option value="middle"' + (tp.valign === "middle" ? " selected" : "") + ">" + esc(t("Na środku")) + "</option>" +
         '<option value="bottom"' + (tp.valign === "bottom" ? " selected" : "") + ">" + esc(t("Na dole")) + "</option></select>") +
       "</div>" +
+      '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-raised" ' +
+      (tp.raised ? "checked " : "") + 'aria-label="' + esc(t("Wypukłe litery")) + '">' +
+      esc(t("Wypukłe litery — tło wokół liter frezowane niżej, litery zostają na wysokości materiału")) + "</label>" +
+      (tp.raised
+        ? '<div class="grid3" style="margin-top:.5rem">' +
+          textField(t("Głębokość reliefu (mm)"), "reliefDepth", t("o tyle niżej tło, ZA t-głębokość")) +
+          textField(t("Średnica freza (mm)"), "toolDiameter", t("musi zgadzać się z narzędziem TNO")) +
+          textField(t("Krok kieszeniowania (mm)"), "stepover", t("stepover; mniejszy = gładsze tło")) +
+          "</div>" +
+          '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Margines zostaje jako ramka na wysokości materiału. Frez kieszeniuję tło ścieżkami co krok i omija litery o promień freza. Wąskie miejsca węższe od freza (np. środki małych liter) zostaną na wysokości materiału — do drobnych liter wybierz mniejszy frez.")) + "</p>"
+        : "") +
       '<p class="small" style="margin:.9rem 0 .4rem"><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length })) +
       "</strong> <span class=\"dim\">" + esc(t("— kliknij, żeby zobaczyć napis w tym foncie")) + "</span></p>" +
       '<div class="font-grid" role="group" aria-label="' + esc(t("Wybór fontu")) + '">' +
@@ -8366,7 +8911,9 @@ function formBodyHtml(f) {
   }
   s += fieldHtml(t("Grubość materiału t (mm)"),
       numInput("f-thickness", f.thickness, t("Grubość materiału t w milimetrach"), t("np. 44")),
-      f.kind === "text"
+      f.kind === "text" && f.text.raised
+        ? t("Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.")
+        : f.kind === "text"
         ? t("Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.")
         : t("Zapisuje się przy projekcie i trafia do programu .mpr. Przejścia liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) +
     fieldHtml(t("Uwagi"),
@@ -8535,6 +9082,13 @@ function bindForm(f) {
   };
   if (textValign) textValign.onchange = () => {
     f.text.valign = textValign.value;
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  const textRaised = $("#f-text-raised");
+  if (textRaised) textRaised.onchange = () => {
+    f.text.raised = textRaised.checked;
+    renderFormBody();
     refreshTextPreview(f);
     updateFormPreview();
   };
@@ -8726,7 +9280,11 @@ async function saveForm() {
       dxfContent: g.dxf, paramsJson: JSON.stringify(p), imageName: null, imageDataUrl: null };
   } else if (f.kind === "text") {
     if (thicknessMm === null)
-      return fail(t("Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5."));
+      return fail(f.text.raised
+        ? t("Pisanie: podaj grubość materiału t — program .mpr kieszeniuję tło na głębokość t minus głębokość reliefu.")
+        : t("Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5."));
+    if (f.text.raised && thicknessMm !== null && f.text.reliefDepth >= thicknessMm)
+      return fail(t("Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t."));
     f.saving = true; renderFormBody();
     let g;
     try {
@@ -8744,8 +9302,11 @@ async function saveForm() {
     payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
       radiusMm: null, notes: f.notes, thicknessMm,
       dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
-        formatMm(tp.materialHeight) + "-text.dxf",
-      dxfContent: writeDxf(g.entities), paramsJson: JSON.stringify(tp),
+        formatMm(tp.materialHeight) + (tp.raised ? "-text-raised.dxf" : "-text.dxf"),
+      dxfContent: writeDxf(tp.raised
+        ? [...g.entities, materialOutlineEntity(tp.materialWidth, tp.materialHeight)]
+        : g.entities),
+      paramsJson: JSON.stringify(tp),
       imageName: null, imageDataUrl: null };
   } else if (f.kind === "upload") {
     if (!f.dxfContent) return fail(t("Wybierz plik DXF albo zmień rodzaj projektu."));

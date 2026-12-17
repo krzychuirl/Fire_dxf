@@ -328,6 +328,15 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .btn-3d{display:block;width:100%;margin-top:.6rem;padding:.85rem 1rem;font-size:1.05rem;font-weight:700}
 .btn-3d-hint{display:block;margin-top:.35rem;font-size:.8rem;font-weight:400;opacity:.85}
 .relief3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.shelf-param{display:grid;grid-template-columns:minmax(0,1fr) 6.2rem;gap:.35rem .75rem;align-items:center;min-width:0}
+.shelf-param>span{grid-column:1/-1;display:flex;justify-content:space-between;gap:.5rem;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.shelf-param output{font-family:ui-monospace,Menlo,monospace;font-size:.9rem;color:var(--text);text-transform:none}
+.shelf-param input[type=range]{width:100%;min-width:0;accent-color:var(--accent);min-height:2.25rem}
+.shelf-param .input{padding:.45rem .5rem;text-align:right}
+.shelf3d-canvas{display:block;width:100%;height:min(38dvh,16rem);min-height:12rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--canvas);touch-action:none;cursor:grab}
+.shelf3d-canvas:active{cursor:grabbing}
+.shelf3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.text-preview-sticky .shelf3d-canvas{height:min(32dvh,14rem)}
 .template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 @media(min-width:640px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .template-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);
@@ -337,7 +346,7 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .template-btn:hover,.template-btn:active{border-color:var(--accent);background:var(--accent-soft)}
 .time-rows{margin:.5rem 0 0;display:grid;gap:.3rem}
 .time-rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;font-size:.9rem}
-.time-rows .mono{white-space:nowrap}
+.time-rows .mono{white-space:normal;text-align:right;overflow-wrap:anywhere;min-width:0}
 .hidden{display:none!important}
 </style>
 </head>
@@ -1527,7 +1536,7 @@ function round2(n) {
 function physicalElementSize(kind, widthMm, heightMm) {
     if (!(widthMm && widthMm > 0) || !(heightMm && heightMm > 0))
         return null;
-    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text")
+    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text" || kind === "shelf")
         return { width: widthMm, height: heightMm };
     return orientationForLength(Math.max(widthMm, heightMm)) === "normalna"
         ? { width: heightMm, height: widthMm }
@@ -8627,6 +8636,73 @@ const EXTRA_EN = {
   "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu": "in Writing, off by default; when on, holes are added in the plaque corners with the given diameter and centre distance from the edge — circles in the DXF, cut in 3 passes in the .mpr before the shape cut-out",
   "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "in Writing, one click sets up a ready plaque (fire doors, house number, door sign, name plaque), then you edit the text and dimensions as usual",
   "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "a calculator only for Writing and dingbats projects: the engraving, relief, hole and cutting path lengths divided by the entered feeds, each operation separately — an estimate for pricing, without tool changes and clamping",
+  "Półka falowa": "Wave shelf",
+  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "a parametric shelf of numbered layers: length, depth, wave height and count, bend strength, board thickness and layer gap set with sliders and a 3D preview; rods through the layers, a back plate with a French cleat and hidden screws, parts laid out on boards, DXF and .mpr for each board and a parts list",
+  "warstw: {n}": "layers: {n}",
+  "głębokość {d} mm": "depth {d} mm",
+  "fala {a} mm": "wave {a} mm",
+  "Zobacz półkę falową w 3D i obróć ją palcem albo myszką": "See the wave shelf in 3D and rotate it with your finger or mouse",
+  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}": "Shelf {l} × {d} mm · layers: {n} · wave {a} mm · boards to cut: {b}",
+  "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "The preview shows the parts laid out on the boards to cut (board outline only in the preview). The DXF contains all boards, and you download the .mpr separately for each board — the main .mpr button is board 1.",
+  "Pobierz .mpr — deska {n}": "Download .mpr — board {n}",
+  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Layout on boards: {b} boards {w} × {h} mm. This program is board 1 — download the other boards with the buttons by the parts list. Rod and screw holes are cut before the contours, layer numbers are engraved at t-0.5.",
+  "Podgląd 3D półki falowej": "3D preview of the wave shelf",
+  "Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Three-dimensional preview of the layered wave shelf. Drag with your finger or mouse to rotate; arrow keys rotate too.",
+  "grubość płyty t {t} mm": "board thickness t {t} mm",
+  "odstęp warstw {n} mm": "layer gap {n} mm",
+  "płyta tylna z zawieszką": "back plate with cleat",
+  "Przeciągnij palcem albo myszką, żeby obrócić półkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Płyta tylna jest schowana za warstwami przy ścianie.": "Drag with your finger or mouse to rotate the shelf. Pinching or the mouse wheel zooms, double-click returns to the starting view. The back plate is hidden behind the layers at the wall.",
+  "Lista części półki falowej": "Wave shelf parts list",
+  "Lista części": "Parts list",
+  "Warstwy półki (ponumerowane)": "Shelf layers (numbered)",
+  "głębokości": "depth",
+  "Płyta tylna (podstawa do ściany)": "Back plate (wall base)",
+  "Listwa ścienna zawieszki francuskiej": "French cleat wall strip",
+  "otwory na śruby do ściany: {n}": "wall screw holes: {n}",
+  "Klocki zawieszki na płycie tylnej": "Cleat blocks on the back plate",
+  "Pręty gwintowane przez warstwy": "Threaded rods through the layers",
+  "długość ok. {n} mm": "length approx. {n} mm",
+  "Nakrętki i podkładki na końce prętów": "Nuts and washers for the rod ends",
+  "Tulejki dystansowe na pręty (odstęp warstw)": "Spacer sleeves on the rods (layer gap)",
+  "długość {n} mm": "length {n} mm",
+  "Śruby do ściany (dobrane do rodzaju ściany)": "Wall screws (matched to the wall type)",
+  "Deski do wycięcia": "Boards to cut",
+  "Składanie: listwę ścienną przykręć do ściany (śruby schowane za płytą tylną), klocki zawieszki przykręć i przyklej z tyłu płyty tylnej, krawędzie listwy i klocków zetnij pod kątem 45° na pile. Warstwy nawlecz w kolejności numerów na pręty z tulejkami dystansowymi, dokręć nakrętki na końcach, tył warstw przyklej do płyty tylnej i zawieś całość na listwie. Numery warstw są wygrawerowane przy tylnej krawędzi — po złożeniu ich nie widać.": "Assembly: screw the wall strip to the wall (screws hidden behind the back plate), screw and glue the cleat blocks to the back of the back plate, cut the strip and block edges at 45° on a saw. Thread the layers in number order onto the rods with the spacer sleeves, tighten the nuts at the ends, glue the layer backs to the back plate and hang the whole shelf on the strip. Layer numbers are engraved at the back edge — invisible after assembly.",
+  "Sprawdź każdy program w woodWOP przed cięciem. Półka jest dekoracyjna — nie obciążaj jej ciężkimi przedmiotami, a mocowanie i śruby dobierz do rodzaju ściany i sprawdź nośność przed zawieszeniem.": "Check every program in woodWOP before cutting. The shelf is decorative — do not load it with heavy items, and match the fixing and screws to the wall type and check the load capacity before hanging.",
+  "Przy tej wysokości fali listwa zawieszki może być częściowo widoczna za półką. Zmniejsz wysokość fali albo zaakceptuj listwę jako element dekoracyjny.": "At this wave height the cleat strip may be partly visible behind the shelf. Reduce the wave height or accept the strip as a decorative element.",
+  "Klocki zawieszki nie chowają się w całości za płytą tylną przy tej fali — sprawdź podgląd 3D.": "The cleat blocks do not hide completely behind the back plate at this wave — check the 3D preview.",
+  "Podstawa do ściany jest wyłączona — półkę trzeba będzie zamocować inaczej. Włącz płytę tylną z zawieszką, żeby generator policzył mocowanie.": "The wall base is off — the shelf will need a different fixing. Turn on the back plate with cleat so the generator calculates the fixing.",
+  "Wysokość fali jest duża względem głębokości — półka będzie mocno rzeźbiarska i mniej miejsca zostanie na przedmioty.": "The wave height is large compared with the depth — the shelf will be strongly sculptural and leave less room for items.",
+  "Półka falowa: parametr poza zakresem — sprawdź suwaki i pola wymiarów.": "Wave shelf: a parameter is out of range — check the sliders and dimension fields.",
+  "Półka falowa: za dużo warstw (maks. 220). Zwiększ grubość płyty albo odstęp warstw, albo skróć półkę.": "Wave shelf: too many layers (max. 220). Increase the board thickness or layer gap, or shorten the shelf.",
+  "Półka falowa: proste pręty nie mieszczą się w warstwach przy tej fali. Zmniejsz wysokość fali, zwiększ głębokość półki albo zwiększ siłę wygięcia (skręt).": "Wave shelf: straight rods do not fit inside the layers at this wave. Reduce the wave height, increase the shelf depth or increase the bend strength (twist).",
+  "Półka falowa: część nie mieści się na desce (płyta tylna ma długość półki). Powiększ deskę do cięcia albo skróć półkę.": "Wave shelf: a part does not fit on the board (the back plate is as long as the shelf). Make the cutting board bigger or shorten the shelf.",
+  "Półka falowa: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Wave shelf: project parameters are missing — open the edit form and save the project again.",
+  "Półka falowa: nie ma takiej deski w układzie.": "Wave shelf: there is no such board in the layout.",
+  "Długość półki (mm)": "Shelf length (mm)",
+  "Głębokość półki (mm)": "Shelf depth (mm)",
+  "Wysokość fali (mm)": "Wave height (mm)",
+  "Liczba fal": "Number of waves",
+  "Siła wygięcia — skręt fali (%)": "Bend strength — wave twist (%)",
+  "Grubość płyty / warstwy (mm)": "Board / layer thickness (mm)",
+  "Odstęp między warstwami (mm)": "Gap between layers (mm)",
+  "Średnica pręta (mm)": "Rod diameter (mm)",
+  "Szerokość deski do cięcia (mm)": "Cutting board width (mm)",
+  "Wysokość deski do cięcia (mm)": "Cutting board height (mm)",
+  "np. Półka falowa do salonu": "e.g. Wave shelf for the living room",
+  "Parametryczna półka z cienkich warstw jak na zdjęciu: każda warstwa ma inny profil fali, warstwy trzymają pręty, a całość wisi na płycie tylnej z zawieszką francuską i ukrytymi śrubami. Reguluj suwakami albo wpisuj wymiary — podgląd 3D u góry i układ na deskach przeliczają się od razu.": "A parametric shelf of thin layers like in the photo: each layer has a different wave profile, rods hold the layers, and the whole shelf hangs on a back plate with a French cleat and hidden screws. Adjust with the sliders or type dimensions — the 3D preview at the top and the board layout recalculate at once.",
+  "Podstawa do ściany": "Wall base",
+  "Podstawa do ściany — płyta tylna o obrysie fali, listwa zawieszki francuskiej i klocki, śruby ukryte za płytą": "Wall base — back plate following the wave outline, French cleat strip and blocks, screws hidden behind the plate",
+  "Numerowanie warstw": "Layer numbering",
+  "Numerowanie warstw — numer grawerowany przy tylnej krawędzi każdej warstwy (w DXF i .mpr na t-0.5)": "Layer numbering — number engraved at the back edge of each layer (in the DXF and .mpr at t-0.5)",
+  "Grubość materiału t to grubość płyty, z której wycinasz warstwy — pole grubości poniżej idzie za suwakiem grubości płyty. Przejścia .mpr liczą się same: t dzielone na 3 (2*t/3, t/3, -3).": "Material thickness t is the thickness of the board you cut the layers from — the thickness field below follows the board thickness slider. The .mpr passes calculate themselves: t split into 3 (2*t/3, t/3, -3).",
+  "Grubość płyty do wycięcia warstw i podstawy — ta sama co suwak grubości płyty powyżej. Trafia do programów .mpr każdej deski.": "The board thickness for cutting the layers and base — the same as the board thickness slider above. It goes into the .mpr program of each board.",
+  "Układ warstw i części na deskach": "Layout of layers and parts on boards",
+  "Układ części półki falowej na deskach do wycięcia": "Layout of wave shelf parts on the boards to cut",
+  "Obrysy to deski do cięcia (tylko w podglądzie). Warstwy leżą w kolejności numerów, z otworami na pręty i wygrawerowanym numerem przy tylnej krawędzi. Odstęp między częściami 10 mm — frez do Ø10 mm. DXF zawiera wszystkie deski obok siebie, a .mpr pobierzesz osobno dla każdej deski po zapisaniu projektu.": "The outlines are the boards to cut (preview only). Layers lie in number order, with rod holes and the engraved number at the back edge. Gap between parts 10 mm — cutter up to Ø10 mm. The DXF contains all boards side by side, and you download the .mpr separately for each board after saving the project.",
+  "pręty Ø{d} mm przez warstwy": "Ø{d} mm rods through the layers",
+  "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Automatic note translation is off. Turn it on to send the note text to the external MyMemory translation service and translate it into your language.",
+  "Włącz tłumaczenie uwag (MyMemory)": "Turn on note translation (MyMemory)",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -9077,6 +9153,73 @@ const EXTRA_MD = {
   "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu": "în Scriere, oprit implicit; activat, adaugă găuri în colțurile plăcuței cu diametrul dat și distanța centrului de la margine — cercuri în DXF, tăiate în 3 treceri în .mpr înainte de decuparea formei",
   "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "în Scriere, un clic setează o plăcuță gata (fire doors, numărul casei, inscripție pe ușă, plăcuță cu nume), apoi editezi textul și dimensiunile ca de obicei",
   "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "calculator doar pentru proiectele Scriere și dingbats: lungimile traseelor de gravare, relief, găuri și tăiere împărțite la avansurile introduse, fiecare operație separat — estimare pentru preț, fără schimbarea sculei și fixare",
+  "Półka falowa": "Raft ondulat",
+  "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części": "un raft parametric din straturi numerotate: lungimea, adâncimea, înălțimea și numărul de valuri, forța de îndoire, grosimea plăcii și spațiul dintre straturi le setezi cu glisoare și previzualizare 3D; tije prin straturi, placă din spate cu agățătoare franceză și șuruburi ascunse, așezarea pieselor pe scânduri, DXF și .mpr pentru fiecare scândură și lista de piese",
+  "warstw: {n}": "straturi: {n}",
+  "głębokość {d} mm": "adâncime {d} mm",
+  "fala {a} mm": "val {a} mm",
+  "Zobacz półkę falową w 3D i obróć ją palcem albo myszką": "Vezi raftul ondulat în 3D și rotește-l cu degetul sau mouse-ul",
+  "Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}": "Raft {l} × {d} mm · straturi: {n} · val {a} mm · scânduri de tăiat: {b}",
+  "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "Previzualizarea arată așezarea pieselor pe scândurile de tăiat (conturul scândurii doar în previzualizare). DXF conține toate scândurile, iar .mpr îl descarci separat pentru fiecare scândură — butonul principal .mpr este scândura 1.",
+  "Pobierz .mpr — deska {n}": "Descarcă .mpr — scândura {n}",
+  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Așezare pe scânduri: {b} scânduri {w} × {h} mm. Acest program este scândura 1 — celelalte scânduri le descarci cu butoanele de lângă lista de piese. Găurile pentru tije și șuruburi se taie înaintea contururilor, numerele straturilor se gravează la t-0.5.",
+  "Podgląd 3D półki falowej": "Previzualizare 3D a raftului ondulat",
+  "Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Previzualizare tridimensională a raftului ondulat din straturi. Trage cu degetul sau mouse-ul ca să rotești; săgețile de pe tastatură rotesc și ele.",
+  "grubość płyty t {t} mm": "grosimea plăcii t {t} mm",
+  "odstęp warstw {n} mm": "spațiul dintre straturi {n} mm",
+  "płyta tylna z zawieszką": "placă din spate cu agățătoare",
+  "Przeciągnij palcem albo myszką, żeby obrócić półkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Płyta tylna jest schowana za warstwami przy ścianie.": "Trage cu degetul sau mouse-ul ca să rotești raftul. Ciupirea sau rotița mouse-ului apropie, dublu clic revine la vederea inițială. Placa din spate este ascunsă în spatele straturilor, la perete.",
+  "Lista części półki falowej": "Lista de piese a raftului ondulat",
+  "Lista części": "Lista de piese",
+  "Warstwy półki (ponumerowane)": "Straturile raftului (numerotate)",
+  "głębokości": "adâncime",
+  "Płyta tylna (podstawa do ściany)": "Placa din spate (baza de perete)",
+  "Listwa ścienna zawieszki francuskiej": "Șipca de perete a agățătoarei franceze",
+  "otwory na śruby do ściany: {n}": "găuri pentru șuruburi de perete: {n}",
+  "Klocki zawieszki na płycie tylnej": "Blocurile agățătoarei pe placa din spate",
+  "Pręty gwintowane przez warstwy": "Tije filetate prin straturi",
+  "długość ok. {n} mm": "lungime aprox. {n} mm",
+  "Nakrętki i podkładki na końce prętów": "Piulițe și șaibe pentru capetele tijelor",
+  "Tulejki dystansowe na pręty (odstęp warstw)": "Bucșe distanțiere pe tije (spațiul dintre straturi)",
+  "długość {n} mm": "lungime {n} mm",
+  "Śruby do ściany (dobrane do rodzaju ściany)": "Șuruburi de perete (alese după tipul peretelui)",
+  "Deski do wycięcia": "Scânduri de tăiat",
+  "Składanie: listwę ścienną przykręć do ściany (śruby schowane za płytą tylną), klocki zawieszki przykręć i przyklej z tyłu płyty tylnej, krawędzie listwy i klocków zetnij pod kątem 45° na pile. Warstwy nawlecz w kolejności numerów na pręty z tulejkami dystansowymi, dokręć nakrętki na końcach, tył warstw przyklej do płyty tylnej i zawieś całość na listwie. Numery warstw są wygrawerowane przy tylnej krawędzi — po złożeniu ich nie widać.": "Asamblare: înșurubează șipca de perete pe perete (șuruburi ascunse în spatele plăcii din spate), înșurubează și lipește blocurile agățătoarei pe spatele plăcii din spate, taie marginile șipcii și blocurilor la 45° cu ferăstrăul. Înșiră straturile în ordinea numerelor pe tije cu bucșele distanțiere, strânge piulițele la capete, lipește spatele straturilor de placa din spate și agață totul pe șipcă. Numerele straturilor sunt gravate la marginea din spate — după asamblare nu se văd.",
+  "Sprawdź każdy program w woodWOP przed cięciem. Półka jest dekoracyjna — nie obciążaj jej ciężkimi przedmiotami, a mocowanie i śruby dobierz do rodzaju ściany i sprawdź nośność przed zawieszeniem.": "Verifică fiecare program în woodWOP înainte de tăiere. Raftul este decorativ — nu-l încărca cu obiecte grele, iar fixarea și șuruburile alege-le după tipul peretelui și verifică capacitatea de încărcare înainte de agățare.",
+  "Przy tej wysokości fali listwa zawieszki może być częściowo widoczna za półką. Zmniejsz wysokość fali albo zaakceptuj listwę jako element dekoracyjny.": "La această înălțime a valului șipca agățătoarei poate fi parțial vizibilă în spatele raftului. Micșorează înălțimea valului sau acceptă șipca drept element decorativ.",
+  "Klocki zawieszki nie chowają się w całości za płytą tylną przy tej fali — sprawdź podgląd 3D.": "Blocurile agățătoarei nu se ascund complet în spatele plăcii din spate la acest val — verifică previzualizarea 3D.",
+  "Podstawa do ściany jest wyłączona — półkę trzeba będzie zamocować inaczej. Włącz płytę tylną z zawieszką, żeby generator policzył mocowanie.": "Baza de perete este oprită — raftul va trebui fixat altfel. Activează placa din spate cu agățătoare ca generatorul să calculeze fixarea.",
+  "Wysokość fali jest duża względem głębokości — półka będzie mocno rzeźbiarska i mniej miejsca zostanie na przedmioty.": "Înălțimea valului este mare față de adâncime — raftul va fi puternic sculptural și va rămâne mai puțin loc pentru obiecte.",
+  "Półka falowa: parametr poza zakresem — sprawdź suwaki i pola wymiarów.": "Raft ondulat: un parametru este în afara intervalului — verifică glisoarele și câmpurile de dimensiuni.",
+  "Półka falowa: za dużo warstw (maks. 220). Zwiększ grubość płyty albo odstęp warstw, albo skróć półkę.": "Raft ondulat: prea multe straturi (max. 220). Mărește grosimea plăcii sau spațiul dintre straturi ori scurtează raftul.",
+  "Półka falowa: proste pręty nie mieszczą się w warstwach przy tej fali. Zmniejsz wysokość fali, zwiększ głębokość półki albo zwiększ siłę wygięcia (skręt).": "Raft ondulat: tijele drepte nu încap în straturi la acest val. Micșorează înălțimea valului, mărește adâncimea raftului sau mărește forța de îndoire (răsucirea).",
+  "Półka falowa: część nie mieści się na desce (płyta tylna ma długość półki). Powiększ deskę do cięcia albo skróć półkę.": "Raft ondulat: o piesă nu încape pe scândură (placa din spate are lungimea raftului). Mărește scândura de tăiat sau scurtează raftul.",
+  "Półka falowa: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Raft ondulat: lipsesc parametrii proiectului — deschide editarea și salvează proiectul din nou.",
+  "Półka falowa: nie ma takiej deski w układzie.": "Raft ondulat: nu există o astfel de scândură în așezare.",
+  "Długość półki (mm)": "Lungimea raftului (mm)",
+  "Głębokość półki (mm)": "Adâncimea raftului (mm)",
+  "Wysokość fali (mm)": "Înălțimea valului (mm)",
+  "Liczba fal": "Numărul de valuri",
+  "Siła wygięcia — skręt fali (%)": "Forța de îndoire — răsucirea valului (%)",
+  "Grubość płyty / warstwy (mm)": "Grosimea plăcii / stratului (mm)",
+  "Odstęp między warstwami (mm)": "Spațiul dintre straturi (mm)",
+  "Średnica pręta (mm)": "Diametrul tijei (mm)",
+  "Szerokość deski do cięcia (mm)": "Lățimea scândurii de tăiat (mm)",
+  "Wysokość deski do cięcia (mm)": "Înălțimea scândurii de tăiat (mm)",
+  "np. Półka falowa do salonu": "de ex. Raft ondulat pentru living",
+  "Parametryczna półka z cienkich warstw jak na zdjęciu: każda warstwa ma inny profil fali, warstwy trzymają pręty, a całość wisi na płycie tylnej z zawieszką francuską i ukrytymi śrubami. Reguluj suwakami albo wpisuj wymiary — podgląd 3D u góry i układ na deskach przeliczają się od razu.": "Un raft parametric din straturi subțiri ca în fotografie: fiecare strat are alt profil de val, tijele țin straturile, iar totul atârnă pe placa din spate cu agățătoare franceză și șuruburi ascunse. Reglează cu glisoarele sau scrie dimensiunile — previzualizarea 3D de sus și așezarea pe scânduri se recalculează imediat.",
+  "Podstawa do ściany": "Baza de perete",
+  "Podstawa do ściany — płyta tylna o obrysie fali, listwa zawieszki francuskiej i klocki, śruby ukryte za płytą": "Baza de perete — placă din spate după conturul valului, șipca agățătoarei franceze și blocuri, șuruburi ascunse în spatele plăcii",
+  "Numerowanie warstw": "Numerotarea straturilor",
+  "Numerowanie warstw — numer grawerowany przy tylnej krawędzi każdej warstwy (w DXF i .mpr na t-0.5)": "Numerotarea straturilor — număr gravat la marginea din spate a fiecărui strat (în DXF și .mpr la t-0.5)",
+  "Grubość materiału t to grubość płyty, z której wycinasz warstwy — pole grubości poniżej idzie za suwakiem grubości płyty. Przejścia .mpr liczą się same: t dzielone na 3 (2*t/3, t/3, -3).": "Grosimea materialului t este grosimea plăcii din care tai straturile — câmpul de grosime de mai jos urmează glisorul grosimii plăcii. Trecerile .mpr se calculează singure: t împărțit în 3 (2*t/3, t/3, -3).",
+  "Grubość płyty do wycięcia warstw i podstawy — ta sama co suwak grubości płyty powyżej. Trafia do programów .mpr każdej deski.": "Grosimea plăcii pentru tăierea straturilor și bazei — aceeași ca glisorul grosimii plăcii de mai sus. Intră în programul .mpr al fiecărei scânduri.",
+  "Układ warstw i części na deskach": "Așezarea straturilor și pieselor pe scânduri",
+  "Układ części półki falowej na deskach do wycięcia": "Așezarea pieselor raftului ondulat pe scândurile de tăiat",
+  "Obrysy to deski do cięcia (tylko w podglądzie). Warstwy leżą w kolejności numerów, z otworami na pręty i wygrawerowanym numerem przy tylnej krawędzi. Odstęp między częściami 10 mm — frez do Ø10 mm. DXF zawiera wszystkie deski obok siebie, a .mpr pobierzesz osobno dla każdej deski po zapisaniu projektu.": "Contururile sunt scândurile de tăiat (doar în previzualizare). Straturile stau în ordinea numerelor, cu găuri pentru tije și numărul gravat la marginea din spate. Spațiul dintre piese 10 mm — freză până la Ø10 mm. DXF conține toate scândurile una lângă alta, iar .mpr îl descarci separat pentru fiecare scândură după salvarea proiectului.",
+  "pręty Ø{d} mm przez warstwy": "tije Ø{d} mm prin straturi",
+  "Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.": "Traducerea automată a notei este oprită. Activeaz-o ca textul notei să fie trimis la serviciul extern de traducere MyMemory și tradus în limba ta.",
+  "Włącz tłumaczenie uwag (MyMemory)": "Activează traducerea notelor (MyMemory)",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -9088,6 +9231,7 @@ const KIND_LABEL = {
   image: "Obraz do przerobienia",
   arch: "Tylko łuk",
   text: "Pisanie",
+  shelf: "Półka falowa",
 };
 const RULES = [
   ["Krótkie normalnie, długie w poziomie", "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej"],
@@ -9114,6 +9258,7 @@ const RULES = [
   ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
   ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
+  ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty i odstęp warstw ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
 ];
 
 const state = {
@@ -10354,6 +10499,12 @@ function manualGenerated(p) {
   return generateManualElement(size.width, size.height, p.radiusMm);
 }
 function projectBaseEntities(p) {
+  if (p.kind === "shelf") {
+    const params = parseShelfParams(p.paramsJson);
+    const g = params ? generateShelf(params) : null;
+    if (g && !("error" in g)) return g.layoutEntities;
+    return p.dxfContent ? parseDxf(p.dxfContent) : [];
+  }
   if (p.kind === "text") {
     // Podgląd: cały układ Pisania z konturów liter jednej
     // tabliczki z DXF — obrys kształtu, kopie na desce
@@ -10413,6 +10564,15 @@ function dimsText(p) {
         if (!layout.error) parts.push(t("kopie ×{n}", { n: layout.count }));
       }
       if (tp.arcOn && !bandGeom) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
+    }
+  }
+  if (p.kind === "shelf") {
+    const sp = parseShelfParams(p.paramsJson);
+    if (sp) {
+      const g = generateShelf(sp);
+      if (!("error" in g)) parts.push(t("warstw: {n}", { n: g.count }),
+        t("głębokość {d} mm", { d: formatMm(sp.depth) }),
+        t("fala {a} mm", { a: formatMm(sp.waveHeight) }));
     }
   }
   if (p.thicknessMm) parts.push("t " + formatMm(p.thicknessMm) + " mm");
@@ -10548,6 +10708,12 @@ function repairReportHtml(repair, note) {
  *  wgrany plik po automatycznej naprawie. */
 function effectiveProject(p) {
   if (!p) return null;
+  if (p.kind === "shelf") {
+    const params = parseShelfParams(p.paramsJson);
+    const g = params ? generateShelf(params) : null;
+    if (g && !("error" in g)) return Object.assign({}, p, { dxfContent: g.dxf });
+    return p;
+  }
   if (p.kind === "generator") {
     const params = parseLeafParams(p.paramsJson);
     const generated = params ? generateLeaf(params) : null;
@@ -10585,7 +10751,7 @@ function filteredProjects() {
   return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
     Object.values(p.notesTranslations || {}).some((v) => v.toLowerCase().includes(q)) ||
-    (p.kind === "text" && (p.paramsJson || "").toLowerCase().includes(q)) ||
+    ((p.kind === "text" || p.kind === "shelf") && (p.paramsJson || "").toLowerCase().includes(q)) ||
     dimsText(p).toLowerCase().includes(q));
 }
 function thicknessValue(p) {
@@ -10594,6 +10760,15 @@ function thicknessValue(p) {
 }
 function mprPreviewFor(eff, mismatch) {
   if (!eff) return null;
+  if (eff.kind === "shelf") {
+    const params = parseShelfParams(eff.paramsJson);
+    if (!params) return { error: "Półka falowa: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
+    const g = generateShelf(params);
+    if ("error" in g) return g;
+    const tvShelf = thicknessValue(eff);
+    const tShelf = tvShelf.trim() ? parseNum(tvShelf) : NaN;
+    return shelfBoardMpr(g, 0, tShelf, parseNum(state.mprTool));
+  }
   let base;
   if (eff.dxfContent) {
     let content = eff.dxfContent;
@@ -11017,6 +11192,14 @@ function notesTranslationFailedRecently(p, target) {
   return Boolean(at) && Date.now() - at < 5 * 60 * 1000;
 }
 /** Uwaga w szczegółach projektu: tłumaczenie + oryginał pod spodem. */
+const LS_TRANSLATE_CONSENT = "cnc-dxf-firma-notes-translate-consent";
+function notesTranslateConsent() {
+  try { return window.localStorage.getItem(LS_TRANSLATE_CONSENT) === "1"; }
+  catch { return false; }
+}
+function setNotesTranslateConsent() {
+  try { window.localStorage.setItem(LS_TRANSLATE_CONSENT, "1"); } catch { /* sesja */ }
+}
 function notesHtml(p) {
   const open = '<div class="notes" id="project-notes" data-notes-id="' + esc(p.id) + '">';
   const cached = p.notesTranslations && p.notesTranslations[state.lang];
@@ -11029,6 +11212,13 @@ function notesHtml(p) {
   const source = notesSourceLang(p);
   if (source !== state.lang && notesNeedsTranslation(p.notes) &&
       !notesTranslationFailedRecently(p, state.lang)) {
+    if (!notesTranslateConsent()) {
+      return open + esc(p.notes) +
+        '<span class="notes-meta">' +
+        esc(t("Automatyczne tłumaczenie uwagi jest wyłączone. Włącz je, żeby treść uwagi była wysyłana do zewnętrznej usługi tłumaczeń MyMemory i tłumaczona na Twój język.")) +
+        '</span><button type="button" class="btn btn-ghost" data-action="notes-translate-consent" style="margin-top:.5rem">' +
+        esc(t("Włącz tłumaczenie uwag (MyMemory)")) + "</button></div>";
+    }
     return open + esc(p.notes) +
       '<span class="notes-meta">' + esc(t("Tłumaczę uwagę…")) + "</span></div>";
   }
@@ -11100,6 +11290,7 @@ async function translateNotesText(text, source, target) {
  */
 async function maybeTranslateNotes(p) {
   if (!p || !notesNeedsTranslation(p.notes)) return;
+  if (!notesTranslateConsent()) return;
   const target = state.lang;
   if (p.notesTranslations && p.notesTranslations[target]) return;
   const source = notesSourceLang(p);
@@ -11216,7 +11407,7 @@ function renderContent() {
       'aria-label="' + esc(t("Zaznacz projekt {name}", { name: p.name })) + '"></label>' +
       '<button type="button" class="open" data-action="select" data-id="' + esc(p.id) + '" aria-pressed="' + active +
       '" aria-label="' + esc(t("Pokaż projekt {name}", { name: p.name })) + '">' +
-      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name }), null, p.kind === "text", raisedPreviewOf(p)) +
+      previewSvg(entities, false, t("Podgląd: {name}", { name: p.name }), null, p.kind === "text" || p.kind === "shelf", raisedPreviewOf(p)) +
       '<span class="project-name">' + esc(p.name) + "</span>" +
       '<span class="chips"><span class="chip chip-accent mono">' + esc(dimsText(p)) + "</span>" +
       '<span class="chip">' + esc(t(KIND_LABEL[p.kind])) + "</span>" +
@@ -11287,12 +11478,18 @@ function detailHtml(p) {
     '<span class="chip">' + esc(new Date(p.createdAt).toLocaleDateString(dateLocale(state.lang))) + "</span>" +
     (p.pendingSync ? '<span class="chip chip-amber">' + esc(t("Do wysłania")) + "</span>" : "") +
     '</div><div style="margin-top:1rem">' +
-    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text", raisedPreviewOf(p)) + "</div>" +
+    previewSvg(entities, true, t("Rysunek: {name}", { name: p.name }), "detail-preview", p.kind === "text" || p.kind === "shelf", raisedPreviewOf(p)) + "</div>" +
     (p.kind === "text"
       ? '<button type="button" class="btn btn-amber btn-3d" data-action="relief-3d">' +
         esc(t("Podgląd 3D — obracaj palcem")) +
         '<span class="btn-3d-hint">' +
         esc(t("Zobacz tabliczkę w 3D i obróć ją palcem albo myszką")) +
+        "</span></button>"
+      : p.kind === "shelf"
+      ? '<button type="button" class="btn btn-amber btn-3d" data-action="shelf-3d">' +
+        esc(t("Podgląd 3D — obracaj palcem")) +
+        '<span class="btn-3d-hint">' +
+        esc(t("Zobacz półkę falową w 3D i obróć ją palcem albo myszką")) +
         "</span></button>"
       : "");
   if (p.kind === "text") {
@@ -11357,6 +11554,24 @@ function detailHtml(p) {
             esc(t("Otwory na wkręty: {n} na tabliczkę, Ø{d} mm, środek {e} mm od brzegu. W DXF to okręgi, a w .mpr wycinają się na 3 przejścia przed wycięciem kształtu, narzędziem wycinania (puste pole TNO wycinania = groove). Frez musi być mniejszy niż średnica otworu.",
               { n: screwHolePositions(tp).length, d: formatMm(tp.screwDiameter), e: formatMm(tp.screwEdge) })) + "</p>"
           : "");
+    }
+  }
+  if (p.kind === "shelf") {
+    const sp = parseShelfParams(p.paramsJson);
+    const g = sp ? generateShelf(sp) : null;
+    if (g && !("error" in g)) {
+      s += '<p class="small" style="margin:.6rem 0 0"><strong>' + esc(shelfSummaryText(g)) + "</strong></p>" +
+        '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(t("Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.")) + "</p>" +
+        shelfPartsHtml(g);
+      if (!p.deletedAt && g.boards.length > 1) {
+        s += '<div class="actions">' + g.boards.map((b, i) =>
+          '<button type="button" class="btn btn-amber" data-action="shelf-mpr" data-id="' + i + '">' +
+          esc(t("Pobierz .mpr — deska {n}", { n: i + 1 })) + "</button>").join("") + "</div>" +
+          mprWarningHtml();
+      }
+    } else if (g && "error" in g) {
+      s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
     }
   }
   if (p.deletedAt) {
@@ -11670,6 +11885,12 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       '<div class="actions"><button type="button" class="btn btn-amber" data-action="download-mpr">' +
       esc(t("Pobierz .mpr")) + "</button></div>" + mprWarningHtml();
   }
+  if (p.kind === "shelf" && preview && preview.shelf) {
+    s += '<p class="small" style="margin:.5rem 0 0">' +
+      esc(t("Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.",
+        { b: preview.shelf.boards.length, w: formatMm(preview.shelf.params.boardWidth),
+          h: formatMm(preview.shelf.params.boardHeight) })) + "</p>";
+  }
   // Kalkulator czasu tylko dla Pisania (też dingbats) — inne
   // rodzaje projektów go nie pokazują.
   if (p.kind === "text" && shapeTp)
@@ -11761,7 +11982,39 @@ async function handleAction(action, id, selected) {
     renderContent();
     return;
   }
+  if (action === "notes-translate-consent") {
+    setNotesTranslateConsent();
+    renderContent();
+    return;
+  }
   if (action === "relief-3d") { openRelief3dFromProject(p); return; }
+  if (action === "shelf-3d") { openShelf3dFromProject(p); return; }
+  if (action === "shelf-mpr") {
+    const sp = parseShelfParams(p.paramsJson);
+    const g = sp ? generateShelf(sp) : null;
+    const boardIndex = Number(id);
+    if (!g || "error" in g || !Number.isInteger(boardIndex)) {
+      state.actionError = g && "error" in g ? translateMessage(state.lang, g.error)
+        : t("Wpisz grubość materiału i numer narzędzia TNO, żeby pobrać .mpr.");
+      renderContent();
+      return;
+    }
+    const tvB = thicknessValue(p);
+    const tB = tvB.trim() ? parseNum(tvB) : NaN;
+    const previewB = shelfBoardMpr(g, boardIndex, tB, parseNum(state.mprTool));
+    if (!previewB || "error" in previewB) {
+      state.actionError = previewB && "error" in previewB
+        ? translateMessage(state.lang, previewB.error)
+        : t("Wpisz grubość materiału i numer narzędzia TNO, żeby pobrać .mpr.");
+      renderContent();
+      const boxB = $("#mpr-box");
+      if (boxB) boxB.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    askDownload(new Blob([encodeMprBytes(previewB.content)], { type: "application/octet-stream" }),
+      slugifyFileName(p.name) + "-board" + (boardIndex + 1) + ".mpr");
+    return;
+  }
   const eff = effectiveProject(p);
   const mismatch = sizeMismatch(eff);
   if (action === "edit") { openForm(p); return; }
@@ -12098,7 +12351,7 @@ function drawRelief3d(canvas, model) {
 function bindRelief3d(canvas, model) {
   const pointers = new Map();
   let lastPinch = 0;
-  const redraw = () => drawRelief3d(canvas, model);
+  const redraw = () => { if (model.draw) model.draw(canvas, model); else drawRelief3d(canvas, model); };
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -12148,7 +12401,515 @@ function bindRelief3d(canvas, model) {
   requestAnimationFrame(redraw);
 }
 
-// --- Formularz projektu (5 rodzajów, dodatkowe opcje domyślnie wyłączone) ---
+/* ===== Półka falowa (parametryczna, warstwowa) =====
+ * Półka jak na zdjęciu Krzysztofa: cienkie warstwy ustawione
+ * wzdłuż długości, każda o innym profilu fali. Profil warstwy
+ * w układzie (głębokość od ściany, wysokość): górna krawędź
+ * faluje wzdłuż półki — przy ścianie wznosi się w grzbiet,
+ * z przodu opada (skręt fali), a dolna krawędź idzie za górną
+ * o wysokość warstwy, większą tam, gdzie fala jest silniejsza,
+ * więc spód wybrzusza się jak na zdjęciu. Końce półki są płaskie
+ * (obwiednia fali gaśnie na końcach).
+ * Warstwy trzymają dwa pręty gwintowane przez otwory w każdej
+ * warstwie (pozycje prętów liczone tak, żeby prosty pręt mieścił
+ * się w każdej warstwie), a do ściany półka wisi na płycie tylnej
+ * o obrysie idącym za falą (schowanej za warstwami) i zawieszce
+ * francuskiej: listwa ścienna + klocki na płycie, śruby ukryte
+ * za płytą. Części układają się na desce/deskaach do wycięcia,
+ * warstwy są ponumerowane grawerem (DXF i .mpr t-0.5).
+ */
+const DEFAULT_SHELF = {
+  length: 1600, depth: 280, waveHeight: 90, waves: 1.25, twist: 70,
+  plateThickness: 12, gap: 6, rodDiameter: 8,
+  boardWidth: 2440, boardHeight: 1220,
+  backPlate: true, numbering: true,
+};
+const SHELF_FIELDS = [
+  ["length", "Długość półki (mm)", 600, 3000, 10],
+  ["depth", "Głębokość półki (mm)", 150, 450, 5],
+  ["waveHeight", "Wysokość fali (mm)", 0, 250, 5],
+  ["waves", "Liczba fal", 0.5, 3, 0.25],
+  ["twist", "Siła wygięcia — skręt fali (%)", 0, 100, 5],
+  ["plateThickness", "Grubość płyty / warstwy (mm)", 6, 30, 1],
+  ["gap", "Odstęp między warstwami (mm)", 0, 24, 1],
+  ["rodDiameter", "Średnica pręta (mm)", 5, 12, 1],
+  ["boardWidth", "Szerokość deski do cięcia (mm)", 600, 3100, 10],
+  ["boardHeight", "Wysokość deski do cięcia (mm)", 400, 2100, 10],
+];
+function parseShelfParams(json) {
+  if (!json) return null;
+  try {
+    const raw = JSON.parse(json);
+    if (!raw || typeof raw !== "object") return null;
+    const p = Object.assign({}, DEFAULT_SHELF);
+    for (const [key] of SHELF_FIELDS)
+      if (typeof raw[key] === "number" && Number.isFinite(raw[key])) p[key] = raw[key];
+    if (typeof raw.backPlate === "boolean") p.backPlate = raw.backPlate;
+    if (typeof raw.numbering === "boolean") p.numbering = raw.numbering;
+    return p;
+  } catch { return null; }
+}
+/** Fala wzdłuż półki: -1..1, zero na końcach, grzbiet w 55% długości. */
+function shelfWave(p, x, actualLength) {
+  const u = Math.min(1, Math.max(0, x / actualLength));
+  const envelope = Math.pow(Math.sin(Math.PI * u), 0.65);
+  const phase = Math.PI / 2 - 2 * Math.PI * p.waves * 0.55;
+  return envelope * Math.sin(2 * Math.PI * p.waves * u + phase);
+}
+function shelfBaseHeight(p) {
+  return Math.min(180, Math.max(80, p.depth * 0.45));
+}
+/** Górna krawędź warstwy: wysokość w odległości d od ściany. */
+function shelfTopY(p, s, d) {
+  return p.waveHeight * s * (1 - (p.twist / 100) * 2 * d / p.depth);
+}
+function shelfLayerHeight(p, s) {
+  return shelfBaseHeight(p) + 0.85 * p.waveHeight * Math.abs(s);
+}
+/** Profil warstwy w (głębokość, wysokość), CCW, samples punktów góry. */
+function shelfProfile(p, s, samples) {
+  const n = samples || 16;
+  const h = shelfLayerHeight(p, s);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const d = (p.depth * i) / n;
+    pts.push([d, shelfTopY(p, s, d) - h]);
+  }
+  for (let i = n; i >= 0; i--) {
+    const d = (p.depth * i) / n;
+    pts.push([d, shelfTopY(p, s, d)]);
+  }
+  return pts;
+}
+const SHELF_DIGITS = {
+  "0": [[0, 0], [0.62, 0], [0.62, 1], [0, 1], [0, 0]],
+  "1": [[0.16, 0.8], [0.4, 1], [0.4, 0]],
+  "2": [[0, 0.84], [0.16, 1], [0.46, 1], [0.62, 0.84], [0.62, 0.6], [0, 0], [0.62, 0]],
+  "3": [[0, 0.9], [0.34, 1], [0.56, 0.87], [0.4, 0.55], [0.58, 0.42], [0.54, 0.12], [0.28, 0], [0, 0.08]],
+  "4": [[0.45, 0], [0.45, 1], [0, 0.32], [0.62, 0.32]],
+  "5": [[0.58, 1], [0.06, 1], [0.04, 0.58], [0.4, 0.62], [0.6, 0.44], [0.54, 0.12], [0.27, 0], [0, 0.1]],
+  "6": [[0.55, 0.95], [0.24, 0.74], [0.05, 0.4], [0.08, 0.12], [0.32, 0], [0.55, 0.1], [0.6, 0.35], [0.42, 0.52], [0.12, 0.45]],
+  "7": [[0, 1], [0.62, 1], [0.3, 0]],
+  "8": [[0.31, 0.52], [0.1, 0.65], [0.12, 0.9], [0.31, 1], [0.5, 0.9], [0.52, 0.65], [0.31, 0.52], [0.08, 0.35], [0.1, 0.1], [0.31, 0], [0.52, 0.1], [0.54, 0.35], [0.31, 0.52]],
+  "9": [[0.08, 0.05], [0.38, 0.25], [0.58, 0.6], [0.55, 0.88], [0.32, 1], [0.1, 0.9], [0.05, 0.65], [0.22, 0.48], [0.52, 0.55]],
+};
+/** Numer warstwy jako ścieżki graweru (jedna linia na cyfrę). */
+function shelfNumberStrokes(n, x0, y0, digitH) {
+  const strokes = [];
+  const text = String(n);
+  for (let i = 0; i < text.length; i++) {
+    const glyph = SHELF_DIGITS[text[i]];
+    if (!glyph) continue;
+    const dx = x0 + i * digitH * 0.82;
+    strokes.push(glyph.map(([gx, gy]) => [dx + gx * digitH, y0 + gy * digitH]));
+  }
+  return strokes;
+}
+function generateShelf(p) {
+  for (const [key, , min, max] of SHELF_FIELDS) {
+    if (!(p[key] >= min && p[key] <= max))
+      return { error: "Półka falowa: parametr poza zakresem — sprawdź suwaki i pola wymiarów." };
+  }
+  const pitch = p.plateThickness + p.gap;
+  const count = Math.max(3, Math.round((p.length + p.gap) / pitch));
+  if (count > 220)
+    return { error: "Półka falowa: za dużo warstw (maks. 220). Zwiększ grubość płyty albo odstęp warstw, albo skróć półkę." };
+  const actualLength = count * p.plateThickness + (count - 1) * p.gap;
+  const warnings = [];
+  // Pozycje prętów: prosty pręt wzdłuż półki musi mieścić się
+  // w profilu każdej warstwy z zapasem na promień i materiał.
+  const rodR = p.rodDiameter / 2;
+  const margin = rodR + 7;
+  const candidates = [];
+  for (let i = 0; i <= 40; i++) {
+    const d = p.depth * (0.16 + 0.72 * i / 40);
+    let yLow = -Infinity, yHigh = Infinity;
+    for (let j = 0; j <= 160; j++) {
+      const s = shelfWave(p, (actualLength * j) / 160, actualLength);
+      const top = shelfTopY(p, s, d);
+      yHigh = Math.min(yHigh, top - margin);
+      yLow = Math.max(yLow, top - shelfLayerHeight(p, s) + margin);
+    }
+    if (yHigh >= yLow) candidates.push({ d, y: (yLow + yHigh) / 2, slack: yHigh - yLow });
+  }
+  const pickRod = (list) => list.slice().sort((a, b) => b.slack - a.slack)[0] || null;
+  let rodA = pickRod(candidates.filter((c) => c.d < p.depth * 0.55));
+  let rodB = pickRod(candidates.filter((c) => c.d >= p.depth * 0.55));
+  if (!rodA || !rodB || Math.abs(rodB.d - rodA.d) < p.depth * 0.22) {
+    const sorted = candidates.slice().sort((a, b) => b.slack - a.slack);
+    rodA = sorted[0] || null;
+    rodB = sorted.find((c) => rodA && Math.abs(c.d - rodA.d) >= p.depth * 0.22) || null;
+  }
+  if (!rodA || !rodB)
+    return { error: "Półka falowa: proste pręty nie mieszczą się w warstwach przy tej fali. Zmniejsz wysokość fali, zwiększ głębokość półki albo zwiększ siłę wygięcia (skręt)." };
+  const rods = [rodA, rodB].sort((a, b) => a.d - b.d)
+    .map((r) => ({ d: Math.round(r.d * 10) / 10, y: Math.round(r.y * 10) / 10 }));
+  // Warstwy.
+  const layers = [];
+  let minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < count; i++) {
+    const x = i * pitch + p.plateThickness / 2;
+    const s = shelfWave(p, x, actualLength);
+    const profile = shelfProfile(p, s, 16);
+    const ys = profile.map((pt) => pt[1]);
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    minY = Math.min(minY, lo); maxY = Math.max(maxY, hi);
+    layers.push({ n: i + 1, x, s, profile, minY: lo, maxY: hi });
+  }
+  // Płyta tylna o obrysie za falą + zawieszka francuska.
+  let back = null;
+  if (p.backPlate) {
+    const samples = 72, topPts = [], botPts = [];
+    let plateTopMin = Infinity, plateBotMax = -Infinity;
+    for (let i = 0; i <= samples; i++) {
+      const x = (actualLength * i) / samples;
+      const s = shelfWave(p, x, actualLength);
+      const top = p.waveHeight * s + 10;
+      const bot = p.waveHeight * s - shelfLayerHeight(p, s) - 10;
+      topPts.push([x, top]); botPts.push([x, bot]);
+      plateTopMin = Math.min(plateTopMin, top);
+      plateBotMax = Math.max(plateBotMax, bot);
+    }
+    const outline = botPts.concat(topPts.slice().reverse());
+    const ys = outline.map((pt) => pt[1]);
+    const cleatH = 45;
+    const bandFits = plateTopMin - plateBotMax >= cleatH;
+    const bandY = bandFits ? (plateTopMin + plateBotMax) / 2 : -shelfBaseHeight(p) / 2;
+    if (!bandFits)
+      warnings.push("Przy tej wysokości fali listwa zawieszki może być częściowo widoczna za półką. Zmniejsz wysokość fali albo zaakceptuj listwę jako element dekoracyjny.");
+    const plateAt = (x) => {
+      const s = shelfWave(p, x, actualLength);
+      return [p.waveHeight * s - shelfLayerHeight(p, s) - 10, p.waveHeight * s + 10];
+    };
+    const blockW = 200;
+    const blocks = [];
+    for (const u of [0.12, 0.5, 0.88]) {
+      const cx = Math.min(actualLength - blockW / 2 - 10, Math.max(blockW / 2 + 10, actualLength * u));
+      let covered = true;
+      for (let j = 0; j <= 10; j++) {
+        const [lo, hi] = plateAt(cx - blockW / 2 + (blockW * j) / 10);
+        if (lo > bandY - cleatH / 2 - 4 || hi < bandY + cleatH / 2 + 4) covered = false;
+      }
+      if (covered && !blocks.some((b) => Math.abs(b - cx) < blockW + 40)) blocks.push(cx);
+    }
+    if (blocks.length === 0) {
+      blocks.push(Math.min(actualLength - blockW / 2 - 10, blockW / 2 + 10),
+        Math.max(blockW / 2 + 10, actualLength - blockW / 2 - 10));
+      warnings.push("Klocki zawieszki nie chowają się w całości za płytą tylną przy tej fali — sprawdź podgląd 3D.");
+    }
+    const wallHoles = Math.max(2, Math.ceil(actualLength / 450) + 1);
+    back = {
+      outline, minY: Math.min(...ys), maxY: Math.max(...ys),
+      bandY, cleatH, blocks, blockW, wallHoles,
+      wallCleatLength: Math.max(200, actualLength - 60),
+    };
+  } else {
+    warnings.push("Podstawa do ściany jest wyłączona — półkę trzeba będzie zamocować inaczej. Włącz płytę tylną z zawieszką, żeby generator policzył mocowanie.");
+  }
+  if (p.waveHeight > p.depth * 0.7)
+    warnings.push("Wysokość fali jest duża względem głębokości — półka będzie mocno rzeźbiarska i mniej miejsca zostanie na przedmioty.");
+  // Części do wycięcia (układ lokalny: lewy dolny róg w 0,0).
+  const parts = [];
+  const rectPts = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+  if (back) {
+    const holes = [];
+    for (const cx of back.blocks)
+      for (const dx of [-60, 60])
+        holes.push({ cx: cx + dx, cy: back.bandY - back.minY, r: 2.25 });
+    parts.push({
+      kind: "back", label: "Płyta tylna", w: actualLength, h: back.maxY - back.minY,
+      pts: back.outline.map(([x, y]) => [x, y - back.minY]), holes, strokes: [],
+    });
+    const wallHolesPts = [];
+    for (let i = 0; i < back.wallHoles; i++) {
+      const hx = back.wallHoles === 1 ? back.wallCleatLength / 2
+        : 60 + ((back.wallCleatLength - 120) * i) / (back.wallHoles - 1);
+      wallHolesPts.push({ cx: hx, cy: back.cleatH / 2, r: 2.5 });
+    }
+    parts.push({
+      kind: "wallCleat", label: "Listwa ścienna zawieszki", w: back.wallCleatLength, h: back.cleatH,
+      pts: rectPts(back.wallCleatLength, back.cleatH), holes: wallHolesPts, strokes: [],
+    });
+    back.blocks.forEach((cx, i) => {
+      parts.push({
+        kind: "block", label: "Klocek zawieszki " + (i + 1), w: back.blockW, h: back.cleatH,
+        pts: rectPts(back.blockW, back.cleatH),
+        holes: [{ cx: back.blockW / 2 - 60, cy: back.cleatH / 2, r: 2.25 },
+          { cx: back.blockW / 2 + 60, cy: back.cleatH / 2, r: 2.25 }],
+        strokes: [],
+      });
+    });
+  }
+  for (const layer of layers) {
+    let strokes = [];
+    if (p.numbering) {
+      let base = -Infinity;
+      for (let d = 14; d <= 52; d += 4) {
+        const y = shelfTopY(p, layer.s, d) - shelfLayerHeight(p, layer.s);
+        base = Math.max(base, y);
+      }
+      strokes = shelfNumberStrokes(layer.n, 15, base + 8 - layer.minY, 14);
+    }
+    parts.push({
+      kind: "layer", label: "Warstwa " + layer.n, n: layer.n,
+      w: p.depth, h: layer.maxY - layer.minY,
+      pts: layer.profile.map(([d, y]) => [d, y - layer.minY]),
+      holes: rods.map((r) => ({ cx: r.d, cy: r.y - layer.minY, r: (p.rodDiameter + 0.5) / 2 })),
+      strokes,
+    });
+  }
+  // Układ na deskach: rzędy, margines 12, odstęp 10 (frez do Ø10).
+  const boardMargin = 12, partGap = 10;
+  const usableW = p.boardWidth - boardMargin * 2;
+  const usableH = p.boardHeight - boardMargin * 2;
+  for (const part of parts) {
+    if (part.w > usableW || part.h > usableH)
+      return { error: "Półka falowa: część nie mieści się na desce (płyta tylna ma długość półki). Powiększ deskę do cięcia albo skróć półkę." };
+  }
+  const boards = [];
+  let board = null, cursorX = 0, cursorY = 0, rowH = 0;
+  const newBoard = () => {
+    board = { placements: [] };
+    boards.push(board);
+    cursorX = boardMargin; cursorY = boardMargin; rowH = 0;
+  };
+  newBoard();
+  for (const part of parts) {
+    if (cursorX + part.w > boardMargin + usableW) {
+      cursorX = boardMargin; cursorY += rowH + partGap; rowH = 0;
+    }
+    if (cursorY + part.h > boardMargin + usableH) newBoard();
+    board.placements.push({ part, x: cursorX, y: cursorY });
+    cursorX += part.w + partGap;
+    rowH = Math.max(rowH, part.h);
+  }
+  const layoutEntities = [], dxfEntities = [];
+  boards.forEach((b, bi) => {
+    const ox = bi * (p.boardWidth + 140);
+    layoutEntities.push({ type: "poly", closed: true,
+      pts: [[ox, 0], [ox + p.boardWidth, 0], [ox + p.boardWidth, p.boardHeight], [ox, p.boardHeight]] });
+    for (const { part, x, y } of b.placements) {
+      const pts = part.pts.map(([px, py]) => [ox + x + px, y + py]);
+      layoutEntities.push({ type: "poly", closed: true, pts });
+      dxfEntities.push({ type: "poly", closed: true, pts });
+      for (const hole of part.holes) {
+        const circle = { type: "circle", cx: ox + x + hole.cx, cy: y + hole.cy, r: hole.r };
+        layoutEntities.push(circle);
+        dxfEntities.push(circle);
+      }
+      for (const stroke of part.strokes) {
+        const line = { type: "poly", closed: false,
+          pts: stroke.map(([px, py]) => [ox + x + px, y + py]) };
+        layoutEntities.push(line);
+        dxfEntities.push(line);
+      }
+    }
+  });
+  return {
+    params: p, count, actualLength, layers, rods, back, parts, boards,
+    layoutEntities, dxfEntities, dxf: writeDxf(dxfEntities), warnings,
+    totalHeight: maxY - minY, minY, maxY,
+  };
+}
+/** Program .mpr jednej deski układu: kontury na 3 przejścia,
+ *  otwory przed konturami, numery warstw grawerem t-0.5. */
+function shelfBoardMpr(g, boardIndex, thickness, toolNo) {
+  const b = g.boards[boardIndex];
+  if (!b) return { error: "Półka falowa: nie ma takiej deski w układzie." };
+  const entities = [], holeContours = [], pocketPaths = [];
+  const depths = mprPassDepths(thickness);
+  for (const { part, x, y } of b.placements) {
+    entities.push({ type: "poly", closed: true,
+      pts: part.pts.map(([px, py]) => [x + px, y + py]) });
+    for (const hole of part.holes)
+      holeContours.push({ cx: x + hole.cx, cy: y + hole.cy, r: hole.r, depths });
+    for (const stroke of part.strokes)
+      pocketPaths.push(stroke.map(([px, py]) => [x + px, y + py]));
+  }
+  const preview = buildMpr(entities, {
+    thickness, toolNo, holeContours, pocketPaths, pocketDepth: "t-0.5",
+    workpiece: { sizeX: g.params.boardWidth, sizeY: g.params.boardHeight, offset: [0, 0] },
+    maxSegments: 30000,
+  });
+  preview.shelf = g;
+  preview.shelfBoard = boardIndex;
+  return preview;
+}
+function shelfPartsHtml(g) {
+  const p = g.params;
+  const rows = [];
+  rows.push([t("Warstwy półki (ponumerowane)"), "×" + g.count + " · " +
+    formatMm(p.depth) + " mm " + t("głębokości") + " · t " + formatMm(p.plateThickness) + " mm"]);
+  if (g.back) {
+    rows.push([t("Płyta tylna (podstawa do ściany)"), "×1 · " +
+      formatMm(Math.round(g.actualLength)) + " × " + formatMm(Math.round(g.back.maxY - g.back.minY)) + " mm"]);
+    rows.push([t("Listwa ścienna zawieszki francuskiej"), "×1 · " +
+      formatMm(Math.round(g.back.wallCleatLength)) + " × " + formatMm(g.back.cleatH) + " mm · " +
+      t("otwory na śruby do ściany: {n}", { n: g.back.wallHoles })]);
+    rows.push([t("Klocki zawieszki na płycie tylnej"), "×" + g.back.blocks.length + " · " +
+      formatMm(g.back.blockW) + " × " + formatMm(g.back.cleatH) + " mm"]);
+  }
+  rows.push([t("Pręty gwintowane przez warstwy"), "×2 · Ø" + formatMm(p.rodDiameter) +
+    " mm · " + t("długość ok. {n} mm", { n: formatMm(Math.round(g.actualLength + 30)) }) +
+    " · " + t("otwory Ø{d} mm", { d: formatMm(p.rodDiameter + 0.5) })]);
+  rows.push([t("Nakrętki i podkładki na końce prętów"), "×4 + ×4"]);
+  if (p.gap > 0)
+    rows.push([t("Tulejki dystansowe na pręty (odstęp warstw)"),
+      "×" + (2 * (g.count - 1)) + " · " + t("długość {n} mm", { n: formatMm(p.gap) })]);
+  if (g.back)
+    rows.push([t("Śruby do ściany (dobrane do rodzaju ściany)"), "×" + g.back.wallHoles]);
+  rows.push([t("Deski do wycięcia"), "×" + g.boards.length + " · " +
+    formatMm(p.boardWidth) + " × " + formatMm(p.boardHeight) + " mm · t " +
+    formatMm(p.plateThickness) + " mm"]);
+  let s = '<section class="sub-box" style="margin-top:.75rem" aria-label="' + esc(t("Lista części półki falowej")) + '">' +
+    "<h3>" + esc(t("Lista części")) + "</h3>" +
+    '<div class="time-rows">' + rows.map(([label, value]) =>
+      "<div><span>" + esc(label) + '</span><span class="mono">' + esc(value) + "</span></div>").join("") +
+    "</div>" +
+    '<p class="tiny dim" style="margin:.6rem 0 0">' +
+    esc(t("Składanie: listwę ścienną przykręć do ściany (śruby schowane za płytą tylną), klocki zawieszki przykręć i przyklej z tyłu płyty tylnej, krawędzie listwy i klocków zetnij pod kątem 45° na pile. Warstwy nawlecz w kolejności numerów na pręty z tulejkami dystansowymi, dokręć nakrętki na końcach, tył warstw przyklej do płyty tylnej i zawieś całość na listwie. Numery warstw są wygrawerowane przy tylnej krawędzi — po złożeniu ich nie widać.")) + "</p>" +
+    '<p class="tiny" style="margin:.5rem 0 0;color:var(--amber)">' +
+    esc(t("Sprawdź każdy program w woodWOP przed cięciem. Półka jest dekoracyjna — nie obciążaj jej ciężkimi przedmiotami, a mocowanie i śruby dobierz do rodzaju ściany i sprawdź nośność przed zawieszeniem.")) + "</p>";
+  for (const w of g.warnings)
+    s += '<p class="form-warn" style="margin:.5rem 0 0">' + esc(t(w)) + "</p>";
+  return s + "</section>";
+}
+function shelfSummaryText(g) {
+  const p = g.params;
+  return t("Półka {l} × {d} mm · warstw: {n} · fala {a} mm · desek do cięcia: {b}",
+    { l: formatMm(Math.round(g.actualLength)), d: formatMm(p.depth),
+      n: g.count, a: formatMm(p.waveHeight), b: g.boards.length });
+}
+/** Podgląd 3D półki: warstwy jak na zdjęciu, płyta tylna i ściana. */
+function drawShelf3d(canvas, model) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const g = model.shelf, p = g.params;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw || !ch) return;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const L = g.actualLength, D = p.depth;
+  const yMid = (g.minY + g.maxY) / 2;
+  const { yaw, tilt, zoom } = model.view;
+  const cyaw = Math.cos(yaw * Math.PI / 180), syaw = Math.sin(yaw * Math.PI / 180);
+  const ctilt = Math.cos(tilt * Math.PI / 180), stilt = Math.sin(tilt * Math.PI / 180);
+  // Model: x wzdłuż półki, y w górę, z od ściany do widza.
+  const rotate = (x, y, z) => {
+    const x1 = x * cyaw + z * syaw;
+    const z1 = -x * syaw + z * cyaw;
+    return [x1, y * ctilt + z1 * stilt, -y * stilt + z1 * ctilt];
+  };
+  const focal = Math.max(L, D) * 3.4;
+  const projectRaw = (x, y, z) => {
+    const [rx, ry, rz] = rotate(x - L / 2, y - yMid, z - D / 2);
+    const persp = focal / Math.max(1, focal - rz);
+    return [rx * persp, ry * persp, rz];
+  };
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y, z] of [[0, g.minY, 0], [L, g.minY, 0], [0, g.maxY, D], [L, g.maxY, D],
+      [0, g.minY, D], [L, g.maxY, 0]]) {
+    const [px, py] = projectRaw(x, y, z);
+    minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+    minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+  }
+  const pad = 22;
+  const scale = Math.min((cw - pad * 2) / Math.max(1, maxX - minX),
+    (ch - pad * 2) / Math.max(1, maxY - minY)) * zoom;
+  const cx = cw / 2 - ((minX + maxX) / 2) * scale;
+  const cyy = ch / 2 + ((minY + maxY) / 2) * scale;
+  const project = (x, y, z) => {
+    const [px, py, rz] = projectRaw(x, y, z);
+    return [cx + px * scale, cyy - py * scale, rz];
+  };
+  const light = [-0.4, 0.8, 0.65];
+  const lightLen = Math.hypot(...light);
+  const shade = (base, normal) => {
+    const [nx, ny, nz] = rotate(normal[0], normal[1], normal[2]);
+    const dot = Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) / lightLen);
+    const k = 0.5 + 0.52 * dot;
+    return "rgb(" + base.map((v) => Math.round(Math.min(255, v * k))).join(",") + ")";
+  };
+  const faces = [];
+  const addFace = (pts3d, fill) => {
+    let depth = 0;
+    const projected = pts3d.map(([x, y, z]) => {
+      const pt = project(x, y, z);
+      depth += pt[2];
+      return pt;
+    });
+    faces.push({ pts: projected, fill, depth: depth / Math.max(1, projected.length) });
+  };
+  // Ściana za półką.
+  const wallZ = -(p.backPlate ? p.plateThickness + 14 : 8);
+  addFace([[-L * 0.16, g.minY - 110, wallZ], [L * 1.16, g.minY - 110, wallZ],
+    [L * 1.16, g.maxY + 150, wallZ], [-L * 0.16, g.maxY + 150, wallZ]], "#232f40");
+  // Płyta tylna.
+  if (g.back) {
+    const outline = g.back.outline;
+    addFace(outline.map(([x, y]) => [x, y, -2]), shade([168, 128, 84], [0, 0, 1]));
+  }
+  const step = Math.max(1, Math.ceil(g.count / 110));
+  for (let i = 0; i < g.layers.length; i += step) {
+    const layer = g.layers[i];
+    const x0 = layer.x - p.plateThickness / 2;
+    const x1 = x0 + p.plateThickness * step;
+    const profile = shelfProfile(p, layer.s, 10);
+    const tone = (i % 2 === 0 ? 0 : 9) + ((i * 7) % 5);
+    const base = [198 - tone, 156 - tone, 104 - Math.round(tone * 0.7)];
+    // Boki warstwy (profil) i ścianki wzdłuż profilu.
+    addFace(profile.map(([d, y]) => [x0, y, d]), shade(base, [-1, 0, 0]));
+    addFace(profile.map(([d, y]) => [x1, y, d]), shade(base, [1, 0, 0]));
+    for (let j = 0; j < profile.length; j++) {
+      const [d1, y1] = profile[j];
+      const [d2, y2] = profile[(j + 1) % profile.length];
+      const dd = d2 - d1, dy = y2 - y1;
+      const len = Math.hypot(dd, dy);
+      if (len < 0.5) continue;
+      // Profil CCW w (d, y): normalna zewnętrzna (dy, -dd) w (z, y).
+      const normal = [0, -dd / len, dy / len];
+      const [, , nz] = rotate(normal[0], normal[1], normal[2]);
+      if (nz <= 0.01) continue;
+      addFace([[x0, y1, d1], [x1, y1, d1], [x1, y2, d2], [x0, y2, d2]],
+        shade(base, normal));
+    }
+  }
+  faces.sort((a, b) => a.depth - b.depth);
+  for (const face of faces) {
+    ctx.beginPath();
+    face.pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = face.fill;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(80,56,28,.35)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+}
+function openShelf3d(g, name) {
+  state.relief3d = {
+    kind: "shelf", shelf: g, name: name || "", draw: drawShelf3d,
+    view: { yaw: -30, tilt: 24, zoom: 1 },
+    defaultView: { yaw: -30, tilt: 24, zoom: 1 },
+  };
+  renderModal();
+}
+function openShelf3dFromProject(p) {
+  const params = p && p.kind === "shelf" ? parseShelfParams(p.paramsJson) : null;
+  if (!params) return;
+  const g = generateShelf(params);
+  if ("error" in g) { state.actionError = translateMessage(state.lang, g.error); renderContent(); return; }
+  openShelf3d(g, p.name);
+}
+
+// --- Formularz projektu (rodzaje projektów, dodatkowe opcje domyślnie wyłączone) ---
 function parseTraceForm(json) {
   const fallback = { settings: Object.assign({}, DEFAULT_TRACE_SETTINGS), targetW: "500", targetH: "", preserveAspect: false };
   if (!json) return fallback;
@@ -12179,6 +12940,9 @@ function openForm(editing) {
     thickness: editing ? numStr(editing.thicknessMm) : "",
     params: editing ? (parseLeafParams(editing.paramsJson) ?? Object.assign({}, DEFAULT_PARAMS)) : Object.assign({}, DEFAULT_PARAMS),
     archOnly: initialArchOnly(editing),
+    shelf: (editing && editing.kind === "shelf" && parseShelfParams(editing.paramsJson)) ||
+      Object.assign({}, DEFAULT_SHELF),
+    shelfView: { yaw: -30, tilt: 24, zoom: 1 },
     // Domyślne słowo Pisania idzie za językiem interfejsu:
     // PL „Napis", EN/MD „Text" (próbka fontu i podgląd też).
     text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
@@ -12357,6 +13121,7 @@ function formPreviewHtml(f) {
       esc(t("Tylko zamknięte kontury z linii i łuków, wymiary dokładnie jak podane — bez przeliczania na frez.")) + "</p>";
   }
   if (f.kind === "text") return textPreviewStickyHtml(f);
+  if (f.kind === "shelf") return shelfPreviewHtml(f);
   if (f.kind === "manual") {
     const touched = f.width.trim() !== "" || f.height.trim() !== "" || f.radius.trim() !== "";
     if (!touched) return "";
@@ -12440,6 +13205,32 @@ function formPreviewHtml(f) {
     return s;
   }
   return "";
+}
+function shelfPreviewHtml(f) {
+  const g = generateShelf(f.shelf);
+  if ("error" in g) return '<p class="form-error" style="margin:0">' + esc(translateMessage(state.lang, g.error)) + "</p>";
+  return '<canvas class="shelf3d-canvas" id="f-shelf-3d" tabindex="0" role="img" aria-label="' +
+    esc(t("Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.")) +
+    '"></canvas>' +
+    '<p class="small" style="margin:.45rem 0 0"><strong>' + esc(shelfSummaryText(g)) + "</strong> · " +
+    esc(t("pręty Ø{d} mm przez warstwy", { d: formatMm(f.shelf.rodDiameter) })) +
+    (f.shelf.backPlate ? " · " + esc(t("płyta tylna z zawieszką")) : "") + "</p>";
+}
+function shelfDetailsHtml(f) {
+  const g = generateShelf(f.shelf);
+  if ("error" in g) return "";
+  return '<h3 style="margin:0 0 .5rem">' + esc(t("Układ warstw i części na deskach")) + "</h3>" +
+    previewSvg(g.layoutEntities, true, t("Układ części półki falowej na deskach do wycięcia"), null, true, null) +
+    '<p class="tiny dim" style="margin:.5rem 0 0">' +
+    esc(t("Obrysy to deski do cięcia (tylko w podglądzie). Warstwy leżą w kolejności numerów, z otworami na pręty i wygrawerowanym numerem przy tylnej krawędzi. Odstęp między częściami 10 mm — frez do Ø10 mm. DXF zawiera wszystkie deski obok siebie, a .mpr pobierzesz osobno dla każdej deski po zapisaniu projektu.")) + "</p>" +
+    shelfPartsHtml(g);
+}
+function bindShelfCanvas(f) {
+  const canvas = $("#f-shelf-3d");
+  if (!canvas || f.kind !== "shelf") return;
+  const g = generateShelf(f.shelf);
+  if ("error" in g) return;
+  bindRelief3d(canvas, { shelf: g, view: f.shelfView, draw: drawShelf3d });
 }
 function scaleOptions(f) {
   return { targetX: parseNum(f.targetX), targetY: parseNum(f.targetY),
@@ -12592,7 +13383,7 @@ function formBodyHtml(f) {
   let s = "";
   if (!f.editing) {
     const kinds = [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
-      ["text", t("Pisanie")],
+      ["text", t("Pisanie")], ["shelf", t("Półka falowa")],
       ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
     s += '<div class="kind-group" role="group" aria-label="' + esc(t("Rodzaj projektu")) + '">' +
       kinds.map(([kind, label]) => '<button type="button" data-kind="' + kind + '" aria-pressed="' + (f.kind === kind) +
@@ -12615,11 +13406,17 @@ function formBodyHtml(f) {
       esc(t("Zobacz tabliczkę w 3D i obróć ją palcem albo myszką")) +
       "</span></button></div>";
   }
+  if (f.kind === "shelf") {
+    // Podgląd 3D półki przyklejony u góry formularza — widać go
+    // przy każdej zmianie suwaka, obracasz palcem albo myszką.
+    s += '<div class="text-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div></div>";
+  }
   s += '<div class="form-grid">' +
     fieldHtml(t("Nazwa projektu"),
       '<input class="input" id="f-name" value="' + esc(f.name) + '" aria-label="' + esc(t("Nazwa projektu")) +
       '" placeholder="' + esc(f.kind === "arch" ? t("np. Sam łuk ramy 900 R450")
-        : f.kind === "text" ? t("np. Napis na deskę") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
+        : f.kind === "text" ? t("np. Napis na deskę")
+        : f.kind === "shelf" ? t("np. Półka falowa do salonu") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
   if (f.kind === "generator") {
     s += '<div class="grid4">' +
       paramFieldHtml(f, t("Wysokość (mm)"), "height") +
@@ -12899,6 +13696,32 @@ function formBodyHtml(f) {
       "</details>" +
       '<div id="f-preview-details">' + textPreviewDetailsHtml(f) + "</div>";
   }
+  if (f.kind === "shelf") {
+    const sp = f.shelf;
+    const shelfField = ([key, label, min, max, step]) => {
+      const unit = key === "twist" ? " %" : key === "waves" ? "" : " mm";
+      return '<div class="shelf-param"><span><span>' + esc(t(label)) + '</span><output id="shelf-out-' +
+        key + '">' + esc(formatMm(sp[key]) + unit) + "</output></span>" +
+        '<input type="range" data-shelf="' + key + '" min="' + min + '" max="' + max +
+        '" step="' + step + '" value="' + sp[key] + '" aria-label="' + esc(t(label)) + '">' +
+        '<input class="input" data-shelf-num="' + key + '" inputmode="decimal" value="' +
+        esc(String(sp[key])) + '" aria-label="' + esc(t(label)) + '"></div>';
+    };
+    s += '<section class="sub-box" aria-label="' + esc(t("Półka falowa")) + '">' +
+      '<p class="small dim" style="margin:0">' +
+      esc(t("Parametryczna półka z cienkich warstw jak na zdjęciu: każda warstwa ma inny profil fali, warstwy trzymają pręty, a całość wisi na płycie tylnej z zawieszką francuską i ukrytymi śrubami. Reguluj suwakami albo wpisuj wymiary — podgląd 3D u góry i układ na deskach przeliczają się od razu.")) + "</p>" +
+      '<div class="grid2" style="margin-top:.75rem">' +
+      SHELF_FIELDS.map(shelfField).join("") + "</div>" +
+      '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-shelf-back" ' +
+      (sp.backPlate ? "checked " : "") + 'aria-label="' + esc(t("Podstawa do ściany")) + '">' +
+      esc(t("Podstawa do ściany — płyta tylna o obrysie fali, listwa zawieszki francuskiej i klocki, śruby ukryte za płytą")) + "</label>" +
+      '<label class="check"><input type="checkbox" id="f-shelf-numbering" ' +
+      (sp.numbering ? "checked " : "") + 'aria-label="' + esc(t("Numerowanie warstw")) + '">' +
+      esc(t("Numerowanie warstw — numer grawerowany przy tylnej krawędzi każdej warstwy (w DXF i .mpr na t-0.5)")) + "</label>" +
+      '<p class="tiny dim" style="margin:.4rem 0 0">' +
+      esc(t("Grubość materiału t to grubość płyty, z której wycinasz warstwy — pole grubości poniżej idzie za suwakiem grubości płyty. Przejścia .mpr liczą się same: t dzielone na 3 (2*t/3, t/3, -3).")) + "</p>" +
+      '<div id="f-shelf-details" style="margin-top:.75rem">' + shelfDetailsHtml(f) + "</div></section>";
+  }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +
       fieldHtml(t("Szerokość (mm)"), numInput("f-width", f.width, t("Szerokość w milimetrach"))) +
@@ -12910,7 +13733,9 @@ function formBodyHtml(f) {
   }
   s += fieldHtml(t("Grubość materiału t (mm)"),
       numInput("f-thickness", f.thickness, t("Grubość materiału t w milimetrach"), t("np. 44")),
-      f.kind === "text" && f.text.raised
+      f.kind === "shelf"
+        ? t("Grubość płyty do wycięcia warstw i podstawy — ta sama co suwak grubości płyty powyżej. Trafia do programów .mpr każdej deski.")
+        : f.kind === "text" && f.text.raised
         ? t("Grubość materiału do pisania. Tło wokół liter kieszeniuję się na ZA t-głębokość reliefu, więc grubość musi być większa od głębokości reliefu.")
         : f.kind === "text"
         ? t("Grubość materiału do pisania. Litery frezują się jednym przejazdem ZA t-0.5, czyli 0,5 mm pod powierzchnią.")
@@ -12930,7 +13755,9 @@ function updateFormPreview() {
   const f = state.form;
   if (!f) return;
   const box = $("#f-preview");
-  if (box) { box.innerHTML = formPreviewHtml(f); bindFormPreview(f); }
+  if (box) { box.innerHTML = formPreviewHtml(f); bindFormPreview(f); bindShelfCanvas(f); }
+  const shelfDetails = $("#f-shelf-details");
+  if (shelfDetails && f.kind === "shelf") shelfDetails.innerHTML = shelfDetailsHtml(f);
   // Pisanie: wyjaśnienia pod fontami idą za przyklejonym podglądem.
   const details = $("#f-preview-details");
   if (details && f.kind === "text") details.innerHTML = textPreviewDetailsHtml(f);
@@ -13014,6 +13841,7 @@ function bindForm(f) {
       f.kind = b.dataset.kind;
       f.error = null;
       if (f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
+      if (f.kind === "shelf") f.thickness = String(f.shelf.plateThickness);
       if (f.kind === "text" && !f.textTouched &&
           ["Napis", "Text"].includes(f.text.text.trim()))
         f.text.text = t("Napis");
@@ -13026,7 +13854,47 @@ function bindForm(f) {
   const notes = $("#f-notes");
   if (notes) notes.oninput = () => { f.notes = notes.value; };
   const thickness = $("#f-thickness");
-  if (thickness) thickness.oninput = () => { f.thickness = thickness.value; };
+  if (thickness) thickness.oninput = () => {
+    f.thickness = thickness.value;
+    if (f.kind === "shelf") {
+      const n = parseNum(thickness.value);
+      if (Number.isFinite(n) && n > 0) {
+        f.shelf.plateThickness = n;
+        const range = document.querySelector('[data-shelf="plateThickness"]');
+        const num = document.querySelector('[data-shelf-num="plateThickness"]');
+        const out = $("#shelf-out-plateThickness");
+        if (range) range.value = String(n);
+        if (num) num.value = String(n);
+        if (out) out.textContent = formatMm(n) + " mm";
+        updateFormPreview();
+      }
+    }
+  };
+  document.querySelectorAll("[data-shelf], [data-shelf-num]").forEach((input) => {
+    input.oninput = () => {
+      const key = input.dataset.shelf || input.dataset.shelfNum;
+      const n = parseNum(input.value);
+      if (!Number.isFinite(n)) return;
+      f.shelf[key] = n;
+      const unit = key === "twist" ? " %" : key === "waves" ? "" : " mm";
+      const range = document.querySelector('[data-shelf="' + key + '"]');
+      const num = document.querySelector('[data-shelf-num="' + key + '"]');
+      const out = $("#shelf-out-" + key);
+      if (range && range !== input) range.value = String(n);
+      if (num && num !== input) num.value = String(n);
+      if (out) out.textContent = formatMm(n) + unit;
+      if (key === "plateThickness") {
+        f.thickness = String(n);
+        const th = $("#f-thickness");
+        if (th) th.value = String(n);
+      }
+      updateFormPreview();
+    };
+  });
+  const shelfBack = $("#f-shelf-back"), shelfNumbering = $("#f-shelf-numbering");
+  if (shelfBack) shelfBack.onchange = () => { f.shelf.backPlate = shelfBack.checked; updateFormPreview(); };
+  if (shelfNumbering) shelfNumbering.onchange = () => { f.shelf.numbering = shelfNumbering.checked; updateFormPreview(); };
+  bindShelfCanvas(f);
   const radius = $("#f-radius");
   if (radius) radius.oninput = () => { f.radius = radius.value; if (f.kind === "manual") updateFormPreview(); };
   const width = $("#f-width"), height = $("#f-height");
@@ -13603,6 +14471,18 @@ async function saveForm() {
       dxfContent: writeDxf(textLayoutEntities(tp, g.entities, "dxf")),
       paramsJson: JSON.stringify(tp),
       imageName: null, imageDataUrl: null };
+  } else if (f.kind === "shelf") {
+    const g = generateShelf(f.shelf);
+    if ("error" in g) return fail(translateMessage(state.lang, g.error));
+    const sp = Object.assign({}, f.shelf);
+    payload = { name, kind: "shelf",
+      widthMm: Math.round(g.actualLength * 10) / 10,
+      heightMm: Math.round(g.totalHeight * 10) / 10,
+      radiusMm: null, notes: f.notes, thicknessMm: sp.plateThickness,
+      dxfName: slugifyFileName(name) + "-" + formatMm(Math.round(g.actualLength)) + "x" +
+        formatMm(sp.depth) + "-wave-shelf-" + g.count + "layers-" + g.boards.length + "boards.dxf",
+      dxfContent: g.dxf, paramsJson: JSON.stringify(sp),
+      imageName: null, imageDataUrl: null };
   } else if (f.kind === "upload") {
     if (!f.dxfContent) return fail(t("Wybierz plik DXF albo zmień rodzaj projektu."));
     const repair = repairDxf(f.dxfContent);
@@ -13713,6 +14593,46 @@ function renderModal() {
       downloadBlob(pending.blob, cleaned + extension);
       state.pendingDownload = null;
       renderModal();
+    };
+    return;
+  }
+  if (state.relief3d && state.relief3d.kind === "shelf") {
+    const model = state.relief3d;
+    const g = model.shelf, sp = g.params;
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+      esc(t("Podgląd 3D półki falowej")) + '" id="relief3d-back">' +
+      '<div class="modal"><div class="modal-head"><h2>' + esc(t("Podgląd 3D półki falowej")) +
+      (model.name ? ' <span class="dim" style="font-size:1rem">' + esc(model.name) + "</span>" : "") +
+      '</h2><button type="button" class="btn btn-ghost" id="relief3d-close" style="border-radius:999px">' +
+      esc(t("✕ Zamknij")) + "</button></div>" +
+      '<p class="small" style="margin:0 0 .6rem"><strong>' +
+      esc(t("Podgląd 3D — obracaj palcem")) + "</strong> " +
+      '<span class="dim">' + esc(t("Zobacz półkę falową w 3D i obróć ją palcem albo myszką")) + "</span></p>" +
+      '<canvas class="relief3d-canvas" id="relief3d-canvas" tabindex="0" role="img" aria-label="' +
+      esc(t("Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.")) +
+      '"></canvas>' +
+      '<div class="chips" style="margin-top:.75rem">' +
+      '<span class="chip chip-accent mono">' + esc(shelfSummaryText(g)) + "</span>" +
+      '<span class="chip mono">' + esc(t("grubość płyty t {t} mm", { t: formatMm(sp.plateThickness) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("odstęp warstw {n} mm", { n: formatMm(sp.gap) })) + "</span>" +
+      (sp.backPlate ? '<span class="chip mono">' + esc(t("płyta tylna z zawieszką")) + "</span>" : "") +
+      "</div>" +
+      '<p class="small dim" style="margin:.6rem 0 0">' +
+      esc(t("Przeciągnij palcem albo myszką, żeby obrócić półkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Płyta tylna jest schowana za warstwami przy ścianie.")) + "</p>" +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+      '<button type="button" class="btn btn-ghost" id="relief3d-reset" style="flex:1">' +
+      esc(t("Widok początkowy")) + "</button>" +
+      '<button type="button" class="btn btn-primary" id="relief3d-ok" style="flex:1">' +
+      esc(t("Zamknij")) + "</button></div></div></div>";
+    const closeShelf3d = () => { state.relief3d = null; renderModal(); };
+    $("#relief3d-close").onclick = closeShelf3d;
+    $("#relief3d-ok").onclick = closeShelf3d;
+    $("#relief3d-back").onclick = (e) => { if (e.target.id === "relief3d-back") closeShelf3d(); };
+    const shelfCanvas = $("#relief3d-canvas");
+    bindRelief3d(shelfCanvas, model);
+    $("#relief3d-reset").onclick = () => {
+      model.view = Object.assign({}, model.defaultView);
+      drawShelf3d(shelfCanvas, model);
     };
     return;
   }

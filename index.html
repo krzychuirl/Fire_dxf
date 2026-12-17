@@ -325,6 +325,16 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
   border:1px solid var(--border);background:var(--canvas);touch-action:none;cursor:grab}
 .relief3d-canvas:active{cursor:grabbing}
 .relief3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
+@media(min-width:640px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.template-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);
+  color:var(--text);padding:.65rem .6rem;text-align:left;min-width:0;cursor:pointer}
+.template-btn strong{display:block;font-size:.92rem;overflow-wrap:break-word}
+.template-btn span{display:block;margin-top:.2rem;font-size:.75rem;color:var(--dim);line-height:1.35}
+.template-btn:hover,.template-btn:active{border-color:var(--accent);background:var(--accent-soft)}
+.time-rows{margin:.5rem 0 0;display:grid;gap:.3rem}
+.time-rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;font-size:.9rem}
+.time-rows .mono{white-space:nowrap}
 .hidden{display:none!important}
 </style>
 </head>
@@ -1797,7 +1807,24 @@ function manualDxfFileName(name, width, height, radius) {
  * krawędzi. Gabaryt materiału (szerokość x wysokość) jest wtedy
  * równy wymiarom łuku.
  * Materiał leży normalnie: X = szerokość, Y = wysokość, tekst
- * czyta się normalnie (bez obracania długich rzeczy). */
+ * czyta się normalnie (bez obracania długich rzeczy).
+ * Kopie na desce, otwory na wkręty, szablony tabliczek i czas
+ * frezowania (2026-12-17): kopie i otwory są domyślnie
+ * WYŁĄCZONE. Kopie układają tę samą tabliczkę siatką na desce
+ * o podanym rozmiarze (margines od brzegu deski, odstępy między
+ * kopiami, liczba kopii albo ile wejdzie) — podgląd, DXF i .mpr
+ * pokazują całą deskę, a gabaryt programu .mpr to deska. Otwory
+ * na wkręty idą w rogi tabliczki (pas łukowy: końce pasa),
+ * w DXF jako okręgi, a w .mpr wycinają się na 3 przejścia
+ * przed wycięciem kształtu, narzędziem wycinania (puste pole
+ * TNO kształtu = groove), kierunek CW z kompensacją WRKR,
+ * więc frez idzie wewnątrz otworu. Szablony ustawiają gotową
+ * tabliczkę jednym kliknięciem (tekst potem do edycji).
+ * Kalkulator czasu jest TYLKO dla Pisania (też symboli
+ * i dingbats, bo frezują się jak litery): długość ścieżek
+ * graweru/reliefu/otworów/wycinania dzielona przez wpisane
+ * posuwy plus 2 s na wjazd freza — wyraźny szacunek do wyceny,
+ * bez wymiany narzędzia i mocowania. */
 const TEXT_FONTS = [
     { name: "Roboto", file: "roboto/Roboto[wdth,wght].ttf" },
     { name: "Open Sans", file: "opensans/OpenSans[wdth,wght].ttf" },
@@ -1881,6 +1908,27 @@ const DEFAULT_TEXT_PARAMS = {
     archWidth: 900,
     archHeight: 450,
     archBand: 150,
+    // Otwory na wkręty w rogach tabliczki (domyślnie wyłączone):
+    // średnica otworu i odległość jego środka od brzegu.
+    screwHolesOn: false,
+    screwDiameter: 5,
+    screwEdge: 15,
+    // Kilka kopii na jednej desce (domyślnie wyłączone): rozmiar
+    // deski, margines od brzegu deski, odstępy między kopiami
+    // i liczba kopii (0 = ile wejdzie na deskę).
+    copiesOn: false,
+    boardWidth: 1220,
+    boardHeight: 610,
+    boardMargin: 10,
+    copyGapX: 20,
+    copyGapY: 20,
+    copyCount: 0,
+    // Posuwy do kalkulatora czasu frezowania (mm/min), osobno
+    // grawer liter, kieszeniowanie reliefu i wycinanie
+    // (kształt oraz otwory na wkręty).
+    feedEngrave: 2000,
+    feedRelief: 3500,
+    feedCut: 2500,
 };
 function textFontByName(name) {
     return TEXT_FONTS.find((f) => f.name === name) ?? TEXT_FONTS[3];
@@ -1961,6 +2009,19 @@ function parseTextParams(json) {
             archWidth,
             archHeight,
             archBand: num(raw.archBand, DEFAULT_TEXT_PARAMS.archBand),
+            screwHolesOn: raw.screwHolesOn === true,
+            screwDiameter: num(raw.screwDiameter, DEFAULT_TEXT_PARAMS.screwDiameter),
+            screwEdge: num(raw.screwEdge, DEFAULT_TEXT_PARAMS.screwEdge),
+            copiesOn: raw.copiesOn === true,
+            boardWidth: num(raw.boardWidth, DEFAULT_TEXT_PARAMS.boardWidth),
+            boardHeight: num(raw.boardHeight, DEFAULT_TEXT_PARAMS.boardHeight),
+            boardMargin: num(raw.boardMargin, DEFAULT_TEXT_PARAMS.boardMargin),
+            copyGapX: num(raw.copyGapX, DEFAULT_TEXT_PARAMS.copyGapX),
+            copyGapY: num(raw.copyGapY, DEFAULT_TEXT_PARAMS.copyGapY),
+            copyCount: num(raw.copyCount, DEFAULT_TEXT_PARAMS.copyCount),
+            feedEngrave: num(raw.feedEngrave, DEFAULT_TEXT_PARAMS.feedEngrave),
+            feedRelief: num(raw.feedRelief, DEFAULT_TEXT_PARAMS.feedRelief),
+            feedCut: num(raw.feedCut, DEFAULT_TEXT_PARAMS.feedCut),
         };
     }
     catch {
@@ -1986,6 +2047,278 @@ function textFrameWidth(p) {
     if (p && typeof p.margin === "number" && Number.isFinite(p.margin))
         return p.margin;
     return DEFAULT_TEXT_PARAMS.frameWidth;
+}
+/**
+ * Układ kopii tabliczki na desce. Bez kopii: jedna tabliczka
+ * w punkcie 0,0, a gabaryt programu to materiał. Z kopiami:
+ * siatka kolumn x wierszy na desce o podanym rozmiarze,
+ * z marginesem od brzegu deski i odstępami między kopiami;
+ * liczba kopii 0 = ile wejdzie. Pozycje [x, y] lewego dolnego
+ * rogu każdej kopii, od dolnego wiersza. Zwraca {error}, gdy
+ * deska albo ustawienia nie mają sensu.
+ */
+const TEXT_MAX_COPIES = 100;
+function textLayout(p) {
+    const w = p.materialWidth, h = p.materialHeight;
+    if (!p.copiesOn)
+        return { count: 1, cols: 1, rows: 1, maxCount: 1,
+            positions: [[0, 0]], boardWidth: w, boardHeight: h,
+            workpieceWidth: w, workpieceHeight: h };
+    if (!(p.boardWidth > 0) || !(p.boardHeight > 0))
+        return { error: "Pisanie: podaj szerokość i wysokość deski większą od zera." };
+    if (!(p.boardMargin >= 0))
+        return { error: "Pisanie: margines od brzegu deski nie może być ujemny." };
+    if (!(p.copyGapX >= 0) || !(p.copyGapY >= 0))
+        return { error: "Pisanie: odstępy między kopiami nie mogą być ujemne." };
+    if (!Number.isInteger(p.copyCount) || p.copyCount < 0)
+        return { error: "Pisanie: liczba kopii musi być całkowita — 0 znaczy ile wejdzie na deskę." };
+    const cols = Math.floor((p.boardWidth - 2 * p.boardMargin + p.copyGapX) / (w + p.copyGapX));
+    const rows = Math.floor((p.boardHeight - 2 * p.boardMargin + p.copyGapY) / (h + p.copyGapY));
+    if (!(cols >= 1) || !(rows >= 1))
+        return { error: "Pisanie: tabliczka nie mieści się na tej desce z tym marginesem. Powiększ deskę albo zmniejsz margines lub tabliczkę." };
+    const maxCount = cols * rows;
+    if (p.copyCount > maxCount)
+        return { error: "Pisanie: na tej desce mieści się tylko " + maxCount +
+            " kopii (" + cols + " × " + rows + "). Zmniejsz liczbę kopii, powiększ deskę albo zmniejsz odstępy." };
+    const count = p.copyCount > 0 ? p.copyCount : maxCount;
+    if (count > TEXT_MAX_COPIES)
+        return { error: "Pisanie: za dużo kopii na jednej desce (maks. " + TEXT_MAX_COPIES +
+            "). Wpisz mniejszą liczbę kopii albo mniejszą deskę." };
+    const positions = [];
+    for (let i = 0; i < count; i++) {
+        const col = i % cols, row = Math.floor(i / cols);
+        positions.push([
+            Math.round((p.boardMargin + col * (w + p.copyGapX)) * 1000) / 1000,
+            Math.round((p.boardMargin + row * (h + p.copyGapY)) * 1000) / 1000,
+        ]);
+    }
+    return { count, cols, rows, maxCount, positions,
+        boardWidth: p.boardWidth, boardHeight: p.boardHeight,
+        workpieceWidth: p.boardWidth, workpieceHeight: p.boardHeight };
+}
+/**
+ * Środki otworów na wkręty jednej tabliczki (układ materiału),
+ * albo [] przy wyłączonych otworach, albo {error}. Otwory idą
+ * w rogi gabarytu, środek o screwEdge od brzegu; przy owalu,
+ * kole i łuku róg gabarytu wypada poza kształtem, więc otwór
+ * przesuwa się po przekątnej do środka, aż cały zmieści się
+ * w kształcie z co najmniej 2 mm ścianki. Pas łukowy dostaje
+ * dwa otwory na końcach pasa. Średnica jest średnicą gotowego
+ * otworu — frez do wycinania musi być od niej mniejszy.
+ */
+function screwHolePositions(p) {
+    if (!p.screwHolesOn)
+        return [];
+    const d = p.screwDiameter, edge = p.screwEdge, r = d / 2;
+    if (!(d > 0))
+        return { error: "Pisanie: podaj średnicę otworu na wkręt większą od zera." };
+    if (!(edge > r))
+        return { error: "Pisanie: odległość środka otworu od brzegu musi być większa niż promień otworu, inaczej otwór wyjdzie poza tabliczkę." };
+    const w = p.materialWidth, h = p.materialHeight;
+    if (textShapeOf(p) === "archband") {
+        const g = archBandGeom(p);
+        if (!g)
+            return { error: "Pisanie: otwory na wkręty nie mieszczą się na tym pasie łuku. Zmień wymiary pasa albo wyłącz otwory." };
+        const endX = g.cx - (g.w / 2 + g.innerDx) / 2;
+        const holes = [[endX, edge], [w - endX, edge]];
+        const ok = holes.every(([x, y]) => {
+            const dist = Math.hypot(x - g.cx, y - g.cy);
+            return dist >= g.Ri + r + 1 && dist <= g.R - r - 1 && y >= r + 1;
+        });
+        if (!ok)
+            return { error: "Pisanie: otwory na wkręty nie mieszczą się na końcach pasa łuku. Zmniejsz średnicę albo odległość od brzegu, albo powiększ pas." };
+        return holes.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]);
+    }
+    if (2 * edge >= w || 2 * edge >= h)
+        return { error: "Pisanie: otwory na wkręty nie mieszczą się na tabliczce — zmniejsz odległość od brzegu albo powiększ materiał." };
+    const corners = [[edge, edge], [w - edge, edge], [w - edge, h - edge], [edge, h - edge]];
+    const inset = insetShapePoints(p, r + 2);
+    if (!inset)
+        return { error: "Pisanie: materiał jest za mały na otwory na wkręty o tej średnicy. Zmniejsz średnicę albo powiększ materiał." };
+    const center = [w / 2, h / 2];
+    if (!pointInConvexPolygon(center, inset, 0))
+        return { error: "Pisanie: materiał jest za mały na otwory na wkręty o tej średnicy. Zmniejsz średnicę albo powiększ materiał." };
+    return corners.map(([x, y]) => {
+        if (pointInConvexPolygon([x, y], inset, 0.01))
+            return [x, y];
+        // Róg poza kształtem (owal, koło, łuk): idziemy po
+        // przekątnej do środka, aż otwór zmieści się w kształcie.
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 40; i++) {
+            const mid = (lo + hi) / 2;
+            const pt = [x + (center[0] - x) * mid, y + (center[1] - y) * mid];
+            if (pointInConvexPolygon(pt, inset, 0))
+                hi = mid;
+            else
+                lo = mid;
+        }
+        const pt = [x + (center[0] - x) * hi, y + (center[1] - y) * hi];
+        return [Math.round(pt[0] * 1000) / 1000, Math.round(pt[1] * 1000) / 1000];
+    });
+}
+/** Encja przesunięta o [dx, dy] (kopia tabliczki na desce). */
+function translateEntity(e, dx, dy) {
+    if (!dx && !dy)
+        return e;
+    if (e.type === "poly")
+        return { type: "poly", closed: e.closed,
+            pts: e.pts.map(([x, y]) => [Math.round((x + dx) * 1000) / 1000, Math.round((y + dy) * 1000) / 1000]) };
+    if (e.type === "circle")
+        return { type: "circle", cx: e.cx + dx, cy: e.cy + dy, r: e.r };
+    if (e.type === "arc")
+        return { ...e, cx: e.cx + dx, cy: e.cy + dy };
+    if (e.type === "line")
+        return { type: "line", x1: e.x1 + dx, y1: e.y1 + dy, x2: e.x2 + dx, y2: e.y2 + dy };
+    return e;
+}
+/** Obrys deski z kopiami jako encja (podgląd i DXF). */
+function boardOutlineEntity(p) {
+    return { type: "poly", closed: true,
+        pts: [[0, 0], [p.boardWidth, 0], [p.boardWidth, p.boardHeight], [0, p.boardHeight]] };
+}
+/**
+ * Cały rysunek Pisania z konturów liter jednej tabliczki:
+ * kopie na desce, otwory na wkręty i obrysy kształtu.
+ * mode "preview": deska, obrys każdej kopii, litery, otwory.
+ * mode "dxf": litery i otwory każdej kopii, obrys kształtu
+ * tylko gdy wypukłe litery / wycięcie / kształt inny niż
+ * prostokąt (jak dotąd), a przy kopiach też obrys deski,
+ * żeby w DXF było widać układ na desce.
+ */
+function textLayoutEntities(p, letters, mode) {
+    const layout = textLayout(p);
+    const positions = layout.positions || [[0, 0]];
+    const holes = screwHolePositions(p);
+    const holeList = Array.isArray(holes) ? holes : [];
+    const entities = [];
+    const includeOutline = mode === "preview" ||
+        p.raised || p.cutShape || textShapeOf(p) !== "rect";
+    if (mode === "preview" && p.copiesOn && layout.positions)
+        entities.push(boardOutlineEntity(p));
+    if (mode === "preview" && includeOutline)
+        for (const [dx, dy] of positions)
+            entities.push(translateEntity(shapeOutlineEntity(p), dx, dy));
+    for (const [dx, dy] of positions)
+        for (const e of letters)
+            entities.push(translateEntity(e, dx, dy));
+    for (const [dx, dy] of positions)
+        for (const [hx, hy] of holeList)
+            entities.push({ type: "circle", cx: hx + dx, cy: hy + dy, r: p.screwDiameter / 2 });
+    if (mode !== "preview" && includeOutline)
+        for (const [dx, dy] of positions)
+            entities.push(translateEntity(shapeOutlineEntity(p), dx, dy));
+    if (mode !== "preview" && p.copiesOn && layout.positions)
+        entities.push(boardOutlineEntity(p));
+    return entities;
+}
+/** Długość zamkniętych konturów liter jednej tabliczki (mm). */
+function contourLengthMm(entities) {
+    let total = 0;
+    for (const e of entities) {
+        if (e.type === "circle") {
+            total += 2 * Math.PI * e.r;
+            continue;
+        }
+        if (e.type !== "poly" || !e.pts || e.pts.length < 2)
+            continue;
+        const n = e.closed ? e.pts.length : e.pts.length - 1;
+        for (let i = 0; i < n; i++) {
+            const a = e.pts[i], b = e.pts[(i + 1) % e.pts.length];
+            total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+        }
+    }
+    return total;
+}
+/**
+ * Szacunek czasu frezowania TYLKO dla Pisania (symbole
+ * i dingbats frezują się jak litery, więc są w długości
+ * konturów liter). Osobno: grawer liter albo kieszeniowanie
+ * reliefu, otwory na wkręty (3 przejścia) i wycięcie kształtu
+ * (3 przejścia), każde z własnym posuwem z projektu, plus
+ * 2 s na każdy wjazd freza (wjazd, wyjazd i dojazd). Bez
+ * wymiany narzędzia, mocowania i przyspieszeń — szacunek
+ * do wyceny. Zwraca null, gdy posuwy albo układ są złe.
+ */
+function textTimeEstimate(p, letters, pocket) {
+    const layout = textLayout(p);
+    if (layout.error)
+        return null;
+    const holes = screwHolePositions(p);
+    if (!Array.isArray(holes))
+        return null;
+    const copies = layout.count;
+    const rows = [];
+    const addRow = (kind, lengthMm, feed, plunges) => {
+        if (!(lengthMm > 0))
+            return true;
+        if (!(feed > 0))
+            return false;
+        rows.push({ kind, lengthMm, feed, plunges,
+            minutes: lengthMm / feed + (plunges * 2) / 60 });
+        return true;
+    };
+    if (p.raised) {
+        if (!pocket || !addRow("relief", pocket.lengthMm * copies,
+            p.feedRelief, pocket.pathCount * copies))
+            return null;
+    } else if (!addRow("engrave", contourLengthMm(letters) * copies,
+        p.feedEngrave, letters.length * copies)) {
+        return null;
+    }
+    if (holes.length &&
+        !addRow("holes", Math.PI * p.screwDiameter * 3 * holes.length * copies,
+            p.feedCut, 3 * holes.length * copies))
+        return null;
+    if (p.cutShape &&
+        !addRow("cut", contourLengthMm([shapeOutlineEntity(p)]) * 3 * copies,
+            p.feedCut, 3 * copies))
+        return null;
+    return { rows, copies,
+        totalMinutes: rows.reduce((sum, row) => sum + row.minutes, 0) };
+}
+/**
+ * Szablony gotowych tabliczek Pisania: jeden klik ustawia
+ * tekst, kształt, wymiary, font i opcje, potem tekst edytujesz
+ * jak zwykle. Posuwy kalkulatora czasu i ustawienia deski
+ * zostają z bieżącego projektu (to ustawienia maszyny/firmy,
+ * nie tabliczki), kopie szablon wyłącza.
+ */
+function textTemplates() {
+    return [
+        { id: "fire-doors", name: "Fire doors", hint: "450 × 120 mm, zaokrąglone rogi, otwory na wkręty",
+            thickness: 18,
+            params: { text: "FIRE DOORS", shape: "rounded", cornerRadius: 15,
+                materialWidth: 450, materialHeight: 120, font: "Montserrat",
+                letterSize: 42, letterSpacing: 2, lineSpacing: 60, margin: 15,
+                frameWidth: 15, align: "center", valign: "middle",
+                raised: false, cutShape: true, arcOn: false,
+                screwHolesOn: true, screwDiameter: 5, screwEdge: 15 } },
+        { id: "house-number", name: "Numer domu", hint: "owal 300 × 200 mm, duża cyfra, otwory na wkręty",
+            thickness: 18,
+            params: { text: "12", shape: "oval",
+                materialWidth: 300, materialHeight: 200, font: "Montserrat",
+                letterSize: 100, letterSpacing: 2, lineSpacing: 130, margin: 20,
+                frameWidth: 20, align: "center", valign: "middle",
+                raised: false, cutShape: true, arcOn: false,
+                screwHolesOn: true, screwDiameter: 5, screwEdge: 20 } },
+        { id: "door-sign", name: "Napis na drzwi", hint: "250 × 150 mm, zaokrąglone rogi, otwory na wkręty",
+            thickness: 18,
+            params: { text: "WC", shape: "rounded", cornerRadius: 20,
+                materialWidth: 250, materialHeight: 150, font: "Montserrat",
+                letterSize: 70, letterSpacing: 2, lineSpacing: 95, margin: 15,
+                frameWidth: 15, align: "center", valign: "middle",
+                raised: false, cutShape: true, arcOn: false,
+                screwHolesOn: true, screwDiameter: 5, screwEdge: 15 } },
+        { id: "name-plaque", name: "Tabliczka z nazwiskiem", hint: "600 × 250 mm, wypukłe litery, ramka 20 mm",
+            thickness: 18,
+            params: { text: "Rodzina\nKowalskich", shape: "rounded", cornerRadius: 25,
+                materialWidth: 600, materialHeight: 250, font: "Playfair Display",
+                letterSize: 60, letterSpacing: 1, lineSpacing: 84, margin: 20,
+                frameWidth: 20, align: "center", valign: "middle",
+                raised: true, reliefDepth: 3, toolDiameter: 6, stepover: 3,
+                cutShape: true, arcOn: false,
+                screwHolesOn: false, screwDiameter: 5, screwEdge: 15 } },
+    ];
 }
 /**
  * Geometria pasa łukowego Pisania z wymiarów: szerokość łuku,
@@ -3046,6 +3379,15 @@ function generateTextEntities(font, p, symbolFonts, dingbatFonts) {
         if (!(p.stepover > 0) || p.stepover > p.toolDiameter)
             return { error: "Pisanie: krok kieszeniowania (stepover) musi być większy od zera i nie większy niż średnica freza." };
     }
+    // Kopie na desce i otwory na wkręty (domyślnie wyłączone):
+    // układ i pozycje otworów liczą się z parametrów, błąd
+    // pokazuje się w podglądzie jak inne błędy Pisania.
+    const layout = textLayout(p);
+    if (layout.error)
+        return layout;
+    const holes = screwHolePositions(p);
+    if (!Array.isArray(holes))
+        return holes;
     const lines = String(p.text ?? "").replace(/\r\n?/g, "\n").split("\n");
     if (!lines.some((line) => line.trim() !== ""))
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
@@ -3220,6 +3562,8 @@ function generateTextEntities(font, p, symbolFonts, dingbatFonts) {
         return { error: "Pisanie: wpisz tekst do wygrawerowania." };
     if (pointCount > 12000)
         return { error: "Pisanie: napis ma za dużo szczegółów na program .mpr. Skróć tekst albo zmniejsz litery." };
+    if (layout.count * pointCount > 60000)
+        return { error: "Pisanie: tyle kopii tego napisu dałoby za duży program .mpr. Zmniejsz liczbę kopii albo skróć napis." };
     const bbox = entitiesBBox(rawEntities);
     const textWidth = bbox.maxX - bbox.minX;
     const textHeight = bbox.maxY - bbox.minY;
@@ -3266,23 +3610,72 @@ function generateTextEntities(font, p, symbolFonts, dingbatFonts) {
              [bbox.maxX + dx, bbox.maxY + dy], [bbox.minX + dx, bbox.maxY + dy]]
                 .every((pt) => pointInConvexPolygon(pt, insetShape, 0.01));
     }
-    const result = { entities, textWidth, textHeight, fits, pointCount, contourCount: entities.length };
+    // Otwór na wkręt nie może nachodzić na napis: środek otworu
+    // co najmniej promień otworu + 1 mm od każdego konturu liter
+    // (też środków liter) i poza wnętrzem liter.
+    if (holes.length) {
+        const holeR = p.screwDiameter / 2;
+        for (const [hx, hy] of holes) {
+            // Wnętrze litery to nieparzysta liczba konturów wokół
+            // punktu (środek litery O jest w otworze, nie w materiale).
+            let depth = 0;
+            for (const e of entities)
+                if (pointInPolygon([hx, hy], e.pts))
+                    depth++;
+            for (const e of entities) {
+                let bad = depth % 2 === 1;
+                for (let i = 0; !bad && i < e.pts.length; i++) {
+                    const a = e.pts[i], b = e.pts[(i + 1) % e.pts.length];
+                    if (pointSegmentDistance([hx, hy], a, b) < holeR + 1)
+                        bad = true;
+                }
+                if (bad)
+                    return { error: "Pisanie: otwór na wkręt nachodzi na napis. Zmniejsz litery, zwiększ materiał albo zmień odległość otworu od brzegu." };
+            }
+        }
+    }
+    const result = { entities, textWidth, textHeight, fits, pointCount,
+        contourCount: entities.length, layout, holes };
     if (p.raised) {
         const pocket = raisedPocketPaths(entities, p);
         if ("error" in pocket)
             return pocket;
+        if (layout.count * pocket.segmentCount > 60000)
+            return { error: "Pisanie: tyle kopii wypukłych liter dałoby za duży program .mpr. Zmniejsz liczbę kopii albo zwiększ krok kieszeniowania." };
         result.pocket = pocket;
     }
+    result.timeEstimate = textTimeEstimate(p, entities, result.pocket || null);
     return result;
 }
-/** Czy encja to obrys kształtu materiału zapisany w DXF projektu. */
+/**
+ * Czy encja z DXF projektu Pisania to element pomocniczy, a nie
+ * litera: obrys kształtu tabliczki (też każdej kopii na desce),
+ * obrys deski albo okrąg otworu na wkręt. Pozycje liczą się
+ * z parametrów projektu, więc DXF z kopiami i otworami da się
+ * rozdzielić z powrotem na litery, otwory i kształty.
+ */
 function isMaterialOutline(e, p) {
-    if (!e || e.type !== "poly" || !e.closed)
+    if (!e || !p)
+        return false;
+    const layout = textLayout(p);
+    const positions = layout.positions || [[0, 0]];
+    if (e.type === "circle") {
+        const holes = screwHolePositions(p);
+        if (!Array.isArray(holes))
+            return false;
+        return Math.abs(e.r - p.screwDiameter / 2) < 0.01 &&
+            positions.some(([dx, dy]) => holes.some(([hx, hy]) =>
+                Math.abs(e.cx - (hx + dx)) < 0.01 && Math.abs(e.cy - (hy + dy)) < 0.01));
+    }
+    if (e.type !== "poly" || !e.closed)
         return false;
     const outline = shapeOutlinePoints(p);
-    if (e.pts.length === outline.length &&
-        e.pts.every((pt, i) => Math.abs(pt[0] - outline[i][0]) < 0.01 &&
-            Math.abs(pt[1] - outline[i][1]) < 0.01))
+    const matches = (pts, dx, dy) => e.pts.length === pts.length &&
+        e.pts.every((pt, i) => Math.abs(pt[0] - (pts[i][0] + dx)) < 0.01 &&
+            Math.abs(pt[1] - (pts[i][1] + dy)) < 0.01);
+    if (positions.some(([dx, dy]) => matches(outline, dx, dy)))
+        return true;
+    if (p.copiesOn && layout.positions && matches(boardOutlineEntity(p).pts, 0, 0))
         return true;
     // Starsze projekty wypukłych liter: prostokątny obrys materiału.
     if (e.pts.length !== 4)
@@ -3291,9 +3684,28 @@ function isMaterialOutline(e, p) {
     return Boolean(bb) && Math.abs(bb.minX) < 0.01 && Math.abs(bb.minY) < 0.01 &&
         Math.abs(bb.maxX - p.materialWidth) < 0.01 && Math.abs(bb.maxY - p.materialHeight) < 0.01;
 }
-/** Same kontury liter (bez obrysu kształtu materiału z DXF). */
+/**
+ * Kontury liter JEDNEJ tabliczki z DXF projektu (bez obrysów,
+ * deski i otworów), w układzie materiału 0,0. Przy kopiach na
+ * desce bierzemy litery pierwszej kopii i przesuwamy je z
+ * powrotem do 0,0 — reszta kopii liczy się z układu.
+ */
 function letterEntitiesOnly(entities, p) {
-    return entities.filter((e) => !isMaterialOutline(e, p));
+    const letters = entities.filter((e) => !isMaterialOutline(e, p));
+    if (!p || !p.copiesOn)
+        return letters;
+    const layout = textLayout(p);
+    if (!layout.positions || !layout.positions.length)
+        return letters;
+    const [ox, oy] = layout.positions[0];
+    return letters.filter((e) => {
+        const bb = entitiesBBox([e]);
+        if (!bb)
+            return false;
+        const cx = (bb.minX + bb.maxX) / 2, cy = (bb.minY + bb.maxY) / 2;
+        return cx >= ox - 0.01 && cx <= ox + p.materialWidth + 0.01 &&
+            cy >= oy - 0.01 && cy <= oy + p.materialHeight + 0.01;
+    }).map((e) => translateEntity(e, -ox, -oy));
 }
 /**
  * Ścieżki kieszeniowania tła wokół liter (wypukłe litery).
@@ -5476,12 +5888,17 @@ function pointInPolygon(pt, poly) {
  */
 function prepareLoops(loops) {
     const polys = loops.map(loopPolygon);
+    const bboxes = polys.map((poly) => entitiesBBox([{ type: "poly", pts: poly, closed: true }]));
     const prepared = loops.map((loop, i) => {
         const poly = polys[i] ?? [];
         const probe = poly[0] ?? [0, 0];
         let depth = 0;
         for (let j = 0; j < loops.length; j++) {
             if (j === i)
+                continue;
+            const bb = bboxes[j];
+            if (bb && (probe[0] < bb.minX || probe[0] > bb.maxX ||
+                probe[1] < bb.minY || probe[1] > bb.maxY))
                 continue;
             if (pointInPolygon(probe, polys[j] ?? []))
                 depth++;
@@ -5723,27 +6140,43 @@ function buildMpr(entities, options) {
     const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
     const pocketBlocks = pocketPaths.map((pts, i) =>
         pocketPathBlock(prepared.length + i + 1, pts, offset));
-    // Pisanie: kontur kształtu materiału (też prostokąt/kwadrat)
-    // tnie się na końcu programu, po literach i kieszeniowaniu,
-    // na 3 przejścia jak inne kontury do wycięcia — tylko gdy
-    // przełącznik „Wytnij kształt" jest włączony.
-    const shapeContour = options.shapeContour && options.shapeContour.pts.length >= 3
-        ? options.shapeContour : null;
-    // Pisanie: wycinanie kształtu może iść innym narzędziem niż
-    // groove (litery/kieszeniowanie). Brak osobnego numeru =
-    // to samo narzędzie co groove, jak dotąd.
+    // Pisanie: kontury kształtu materiału (też prostokąt/kwadrat,
+    // przy kopiach obrys każdej kopii) tną się na końcu programu,
+    // po literach i kieszeniowaniu, na 3 przejścia jak inne
+    // kontury do wycięcia — tylko gdy przełącznik „Wytnij
+    // kształt" jest włączony. Otwory na wkręty tną się przed
+    // kształtem (tabliczka jeszcze trzyma się deski), też na
+    // 3 przejścia.
+    const cutContours = (options.cutContours ||
+        (options.shapeContour ? [options.shapeContour] : []))
+        .filter((c) => c && c.pts && c.pts.length >= 3);
+    const holeContours = (options.holeContours || [])
+        .filter((c) => c && c.r > 0);
+    // Pisanie: wycinanie kształtu i otworów może iść innym
+    // narzędziem niż groove (litery/kieszeniowanie). Brak
+    // osobnego numeru = to samo narzędzie co groove, jak dotąd.
     const shapeToolNo = options.shapeToolNo ?? toolNo;
-    if (shapeContour && (!Number.isInteger(shapeToolNo) || shapeToolNo <= 0))
+    if ((cutContours.length || holeContours.length) &&
+        (!Number.isInteger(shapeToolNo) || shapeToolNo <= 0))
         return { error: "Wpisz numer narzędzia TNO do wycinania kształtu (każda maszyna ma inny)." };
-    let shapeBlock = null;
-    if (shapeContour) {
-        const pts = shapeContour.pts;
-        const segs = pts.map((pt, i) => ({
-            kind: "line", from: pt, to: pts[(i + 1) % pts.length],
+    const baseIndex = prepared.length + pocketPaths.length;
+    const holeBlocks = holeContours.map((hole, i) => {
+        // Pełny okrąg CW: przy kompensacji WRKR frez idzie
+        // wewnątrz otworu, więc gotowy otwór ma podaną średnicę
+        // (kontur zewnętrzny CCW z WRKR trzyma frez na zewnątrz).
+        const bottom = [hole.cx, hole.cy - hole.r];
+        const segs = [{ kind: "arc", from: bottom, to: bottom,
+            cx: hole.cx, cy: hole.cy, r: hole.r, ccw: false, sweepDeg: 360 }];
+        return contourBlock(baseIndex + i + 1, segs, offset);
+    });
+    const cutBlocks = cutContours.map((contour, i) => {
+        const pts = contour.pts;
+        const segs = pts.map((pt, j) => ({
+            kind: "line", from: pt, to: pts[(j + 1) % pts.length],
             cx: 0, cy: 0, r: 0, ccw: true, sweepDeg: 0,
         })).filter((seg) => dist(seg.from, seg.to) >= 1e-6);
-        shapeBlock = contourBlock(prepared.length + pocketPaths.length + 1, segs, offset);
-    }
+        return contourBlock(baseIndex + holeBlocks.length + i + 1, segs, offset);
+    });
     const header = [
         "[H",
         'VERSION="4.0 Alpha"',
@@ -5822,29 +6255,38 @@ function buildMpr(entities, options) {
         macros.push(macroBlock(prepared.length + i + 1, block.elementCount,
             toolNo, options.pocketDepth, "NOWRK"));
     });
-    if (shapeBlock) {
-        for (const depth of shapeContour.depths) {
-            macros.push(macroBlock(prepared.length + pocketPaths.length + 1,
-                shapeBlock.elementCount, shapeToolNo, depth.expression));
+    holeBlocks.forEach((block, i) => {
+        for (const depth of holeContours[i].depths) {
+            macros.push(macroBlock(baseIndex + i + 1,
+                block.elementCount, shapeToolNo, depth.expression));
         }
-    }
+    });
+    cutBlocks.forEach((block, i) => {
+        for (const depth of cutContours[i].depths) {
+            macros.push(macroBlock(baseIndex + holeBlocks.length + i + 1,
+                block.elementCount, shapeToolNo, depth.expression));
+        }
+    });
     const content = [header, variables, ...contourBlocks,
         ...pocketBlocks.map((b) => b.text),
-        ...(shapeBlock ? [shapeBlock.text] : []), workpiece, ...macros].join("\r\n\r\n") +
+        ...holeBlocks.map((b) => b.text),
+        ...cutBlocks.map((b) => b.text), workpiece, ...macros].join("\r\n\r\n") +
         "\r\n!\r\n";
     return {
         content,
         sizeX,
         sizeY,
-        contourCount: prepared.length + (shapeBlock ? 1 : 0),
+        contourCount: prepared.length + holeBlocks.length + cutBlocks.length,
         pocketPathCount: pocketPaths.length,
+        holeCount: holeBlocks.length,
+        cutCount: cutBlocks.length,
         skippedSegments: skipped,
         startPoints,
         pocketStartPoints: pocketBlocks.map((b) => b.start),
-        shapeStartPoint: shapeBlock ? shapeBlock.start : null,
+        shapeStartPoint: cutBlocks.length ? cutBlocks[0].start : null,
         depths,
         toolNo,
-        shapeToolNo: shapeBlock ? shapeToolNo : null,
+        shapeToolNo: (cutBlocks.length || holeBlocks.length) ? shapeToolNo : null,
     };
 }
 /** Nazwa pliku .mpr: slug nazwy projektu (ASCII, bez polskich znaków). */
@@ -7750,6 +8192,14 @@ function translateMessage(lang, message) {
     const exact = t(message);
     if (exact !== message)
         return exact;
+    // Komunikaty z liczbami w środku (kopie na desce) tłumaczy
+    // interfejsowa funkcja t() wzorcami — język ten sam.
+    if (typeof state !== "undefined" && state && state.lang === lang &&
+        typeof window !== "undefined" && typeof window.t === "function") {
+        const dynamic = window.t(message);
+        if (dynamic !== message)
+            return dynamic;
+    }
     const unsupportedPrefix = "Skalowanie nie obsługuje jeszcze elementów: ";
     if (message.startsWith(unsupportedPrefix)) {
         const rest = message.slice(unsupportedPrefix.length);
@@ -8148,6 +8598,90 @@ const EXTRA_EN = {
   "relief {d} mm": "relief {d} mm",
   "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.": "Drag with a finger or mouse to rotate the plaque. Pinching or the mouse wheel zooms, double-click returns to the starting view. The letters and frame are at material height, the background lower by the relief depth.",
   "Widok początkowy": "Starting view",
+  "Szablony tabliczek": "Plaque templates",
+  "— jeden klik ustawia gotową tabliczkę, potem edytujesz tekst i wymiary": "— one click sets up a ready plaque, then you edit the text and dimensions",
+  "Szablon: {name}": "Template: {name}",
+  "Fire doors": "Fire doors",
+  "450 × 120 mm, zaokrąglone rogi, otwory na wkręty": "450 × 120 mm, rounded corners, screw holes",
+  "Numer domu": "House number",
+  "owal 300 × 200 mm, duża cyfra, otwory na wkręty": "oval 300 × 200 mm, large number, screw holes",
+  "Napis na drzwi": "Door sign",
+  "250 × 150 mm, zaokrąglone rogi, otwory na wkręty": "250 × 150 mm, rounded corners, screw holes",
+  "Tabliczka z nazwiskiem": "Name plaque",
+  "600 × 250 mm, wypukłe litery, ramka 20 mm": "600 × 250 mm, raised letters, 20 mm frame",
+  "Otwory na wkręty": "Screw holes",
+  "Otwory na wkręty — w rogach tabliczki, wycinane na 3 przejścia przed wycięciem kształtu": "Screw holes — in the plaque corners, cut in 3 passes before the shape cut-out",
+  "Średnica otworu (mm)": "Hole diameter (mm)",
+  "gotowy otwór; frez musi być mniejszy": "finished hole; the cutter must be smaller",
+  "Odległość od brzegu (mm)": "Distance from the edge (mm)",
+  "środek otworu od brzegu tabliczki": "hole centre from the plaque edge",
+  "Przy owalu, kole i łuku otwory przesuwają się po przekątnej do środka, żeby zmieścić się w kształcie. Pas łukowy dostaje otwory na końcach pasa. Otwór nie może nachodzić na napis.": "On an oval, circle or arch the holes move diagonally towards the centre so they fit inside the shape. An arch band gets holes at the ends of the band. A hole must not overlap the text.",
+  "Kilka kopii na jednej desce": "Several copies on one board",
+  "Kilka kopii na jednej desce — ta sama tabliczka układana siatką, seria za jednym razem": "Several copies on one board — the same plaque laid out in a grid, a whole series in one run",
+  "Szerokość deski (mm)": "Board width (mm)",
+  "Wysokość deski (mm)": "Board height (mm)",
+  "Margines od brzegu deski (mm)": "Margin from the board edge (mm)",
+  "Odstęp między kopiami X (mm)": "Gap between copies X (mm)",
+  "większy od średnicy freza wycinającego": "larger than the cutting cutter diameter",
+  "Odstęp między kopiami Y (mm)": "Gap between copies Y (mm)",
+  "Liczba kopii": "Number of copies",
+  "0 = ile wejdzie na deskę": "0 = as many as fit on the board",
+  "Podgląd u góry pokazuje układ na desce i ile kopii wchodzi. DXF i .mpr zawierają całą deskę — gabaryt programu .mpr to deska, więc na CNC kładziesz deskę o tym rozmiarze.": "The preview at the top shows the layout on the board and how many copies fit. The DXF and .mpr contain the whole board — the .mpr program size is the board, so put a board of that size on the CNC.",
+  "Czas frezowania (szacunek)": "Milling time (estimate)",
+  "Tylko dla Pisania i dingbats. Szacunek z długości ścieżek i posuwów poniżej — osobno grawer, relief i wycinanie. Do wyceny, nie jako czas z woodWOP.": "Only for Writing and dingbats. An estimate from the path lengths and the feeds below — engraving, relief and cutting separately. For pricing, not as the woodWOP time.",
+  "Posuw graweru (mm/min)": "Engraving feed (mm/min)",
+  "litery i symbole, jeden przejazd": "letters and symbols, one pass",
+  "Posuw reliefu (mm/min)": "Relief feed (mm/min)",
+  "kieszeniowanie tła wypukłych liter": "pocketing the background of raised letters",
+  "Posuw wycinania (mm/min)": "Cutting feed (mm/min)",
+  "kształt i otwory, 3 przejścia": "shape and holes, 3 passes",
+  "ok. 0 min": "approx. 0 min",
+  "ok. {s} s": "approx. {s} s",
+  "ok. {m} min": "approx. {m} min",
+  "ok. {h} godz. {m} min": "approx. {h} h {m} min",
+  "Podaj posuwy większe od zera w edycji projektu, żeby policzyć szacunek czasu.": "Enter feeds greater than zero in the project edit form to calculate the time estimate.",
+  "Grawer liter i symboli": "Engraving letters and symbols",
+  "Relief — kieszeniowanie tła": "Relief — pocketing the background",
+  "Wycięcie kształtu": "Shape cut-out",
+  "ścieżka {m} m, posuw {f} mm/min": "path {m} m, feed {f} mm/min",
+  "Razem": "Total",
+  "kopie ×{n}": "copies ×{n}",
+  "Szacunek z długości ścieżek i wpisanych posuwów, z doliczonymi 2 s na każdy wjazd freza. Bez wymiany narzędzia, mocowania materiału i przyspieszeń maszyny — do wyceny, nie jako czas z woodWOP. Posuwy zmienisz w edycji projektu.": "An estimate from the path lengths and the entered feeds, with 2 s added for each cutter plunge. Without tool changes, material clamping and machine acceleration — for pricing, not as the woodWOP time. Change the feeds in the project edit form.",
+  "otwory Ø{d} mm": "holes Ø{d} mm",
+  "kopie: {n} ({cols} × {rows}) na desce {w} × {h} mm": "copies: {n} ({cols} × {rows}) on a {w} × {h} mm board",
+  "otwory na wkręty: {n} × Ø{d} mm": "screw holes: {n} × Ø{d} mm",
+  "czas frezowania (szacunek):": "milling time (estimate):",
+  "Kopie na desce: {n} kopii ({cols} × {rows}, na desce mieści się {max}) na desce {w} × {h} mm. Podgląd, DXF i .mpr pokazują całą deskę, a gabaryt programu .mpr to deska. Odstęp między kopiami powinien być większy od średnicy freza wycinającego, żeby kopie dało się rozdzielić.": "Copies on a board: {n} copies ({cols} × {rows}, {max} fit on the board) on a {w} × {h} mm board. The preview, DXF and .mpr show the whole board, and the .mpr program size is the board. The gap between copies should be larger than the cutting cutter diameter so the copies can be separated.",
+  "„Wytnij kształt” jest wyłączone — kopie będą tylko wygrawerowane na desce, bez rozdzielania. Włącz je, żeby wyciąć każdą kopię.": "“Cut shape” is off — the copies will only be engraved on the board, without being separated. Switch it on to cut out each copy.",
+  "Otwory na wkręty: {n} na tabliczkę, Ø{d} mm, środek {e} mm od brzegu. W DXF to okręgi, a w .mpr wycinają się na 3 przejścia przed wycięciem kształtu, narzędziem wycinania (puste pole TNO wycinania = groove). Frez musi być mniejszy niż średnica otworu.": "Screw holes: {n} per plaque, Ø{d} mm, centre {e} mm from the edge. In the DXF they are circles, and in the .mpr they are cut in 3 passes before the shape cut-out, with the cutting tool (empty cutting TNO field = groove). The cutter must be smaller than the hole diameter.",
+  "otwory na wkręty Ø{d} mm, środek {e} mm od brzegu": "screw holes Ø{d} mm, centre {e} mm from the edge",
+  "kopie ×{n} na desce {w} × {h} mm": "copies ×{n} on a {w} × {h} mm board",
+  "Numer narzędzia TNO — wycinanie kształtu i otworów": "Tool number TNO — shape and hole cutting",
+  "Numer narzędzia TNO — otwory na wkręty": "Tool number TNO — screw holes",
+  "osobne narzędzie tylko do wycinania; puste = jak groove": "separate tool for cutting only; empty = same as groove",
+  "Otwory na wkręty ZA:": "Screw holes ZA:",
+  "(otworów: {n}, Ø{d} mm, 3 przejścia przed wycięciem kształtu; frez musi być mniejszy niż średnica otworu)": "(holes: {n}, Ø{d} mm, 3 passes before the shape cut-out; the cutter must be smaller than the hole diameter)",
+  "Kopie na desce: {n} ({cols} × {rows}) na desce {w} × {h} mm — gabaryt programu to deska.": "Copies on a board: {n} ({cols} × {rows}) on a {w} × {h} mm board — the program size is the board.",
+  "Deska": "Board",
+  "Pisanie: posuwy kalkulatora czasu muszą być większe od zera (mm/min).": "Writing: the time calculator feeds must be greater than zero (mm/min).",
+  "Pisanie: podaj szerokość i wysokość deski większą od zera.": "Writing: enter a board width and height greater than zero.",
+  "Pisanie: margines od brzegu deski nie może być ujemny.": "Writing: the margin from the board edge cannot be negative.",
+  "Pisanie: odstępy między kopiami nie mogą być ujemne.": "Writing: the gaps between copies cannot be negative.",
+  "Pisanie: liczba kopii musi być całkowita — 0 znaczy ile wejdzie na deskę.": "Writing: the number of copies must be a whole number — 0 means as many as fit on the board.",
+  "Pisanie: tabliczka nie mieści się na tej desce z tym marginesem. Powiększ deskę albo zmniejsz margines lub tabliczkę.": "Writing: the plaque does not fit on this board with this margin. Make the board bigger or reduce the margin or the plaque.",
+  "Pisanie: podaj średnicę otworu na wkręt większą od zera.": "Writing: enter a screw hole diameter greater than zero.",
+  "Pisanie: odległość środka otworu od brzegu musi być większa niż promień otworu, inaczej otwór wyjdzie poza tabliczkę.": "Writing: the hole centre distance from the edge must be greater than the hole radius, otherwise the hole will go outside the plaque.",
+  "Pisanie: otwory na wkręty nie mieszczą się na tym pasie łuku. Zmień wymiary pasa albo wyłącz otwory.": "Writing: screw holes do not fit on this arch band. Change the band dimensions or switch the holes off.",
+  "Pisanie: otwory na wkręty nie mieszczą się na końcach pasa łuku. Zmniejsz średnicę albo odległość od brzegu, albo powiększ pas.": "Writing: screw holes do not fit at the ends of the arch band. Reduce the diameter or the edge distance, or make the band bigger.",
+  "Pisanie: otwory na wkręty nie mieszczą się na tabliczce — zmniejsz odległość od brzegu albo powiększ materiał.": "Writing: screw holes do not fit on the plaque — reduce the edge distance or make the material bigger.",
+  "Pisanie: materiał jest za mały na otwory na wkręty o tej średnicy. Zmniejsz średnicę albo powiększ materiał.": "Writing: the material is too small for screw holes of this diameter. Reduce the diameter or make the material bigger.",
+  "Pisanie: tyle kopii tego napisu dałoby za duży program .mpr. Zmniejsz liczbę kopii albo skróć napis.": "Writing: that many copies of this text would make the .mpr program too large. Reduce the number of copies or shorten the text.",
+  "Pisanie: otwór na wkręt nachodzi na napis. Zmniejsz litery, zwiększ materiał albo zmień odległość otworu od brzegu.": "Writing: a screw hole overlaps the text. Make the letters smaller, the material bigger, or change the hole edge distance.",
+  "Pisanie: tyle kopii wypukłych liter dałoby za duży program .mpr. Zmniejsz liczbę kopii albo zwiększ krok kieszeniowania.": "Writing: that many copies of raised letters would make the .mpr program too large. Reduce the number of copies or increase the pocketing stepover.",
+  "w Pisaniu domyślnie wyłączone; włączone układają tę samą tabliczkę siatką na desce o podanym rozmiarze, z marginesem i odstępami, a podgląd pokazuje ile kopii wchodzi — DXF i .mpr zawierają całą deskę i serię wycinasz za jednym razem": "in Writing, off by default; when on, the same plaque is laid out in a grid on a board of the given size, with a margin and gaps, and the preview shows how many copies fit — the DXF and .mpr contain the whole board and you cut the series in one run",
+  "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu": "in Writing, off by default; when on, holes are added in the plaque corners with the given diameter and centre distance from the edge — circles in the DXF, cut in 3 passes in the .mpr before the shape cut-out",
+  "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "in Writing, one click sets up a ready plaque (fire doors, house number, door sign, name plaque), then you edit the text and dimensions as usual",
+  "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "a calculator only for Writing and dingbats projects: the engraving, relief, hole and cutting path lengths divided by the entered feeds, each operation separately — an estimate for pricing, without tool changes and clamping",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -8526,6 +9060,90 @@ const EXTRA_MD = {
   "relief {d} mm": "relief {d} mm",
   "Przeciągnij palcem albo myszką, żeby obrócić tabliczkę. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Litery i ramka są na wysokości materiału, tło niżej o głębokość reliefu.": "Trage cu degetul sau mouse-ul ca să rotești plăcuța. Ciupirea sau rotița mouse-ului mărește, dublu clic revine la vederea inițială. Literele și rama sunt la înălțimea materialului, fundalul mai jos cu adâncimea reliefului.",
   "Widok początkowy": "Vedere inițială",
+  "Szablony tabliczek": "Șabloane de plăcuțe",
+  "— jeden klik ustawia gotową tabliczkę, potem edytujesz tekst i wymiary": "— un clic setează o plăcuță gata, apoi editezi textul și dimensiunile",
+  "Szablon: {name}": "Șablon: {name}",
+  "Fire doors": "Fire doors",
+  "450 × 120 mm, zaokrąglone rogi, otwory na wkręty": "450 × 120 mm, colțuri rotunjite, găuri pentru șuruburi",
+  "Numer domu": "Numărul casei",
+  "owal 300 × 200 mm, duża cyfra, otwory na wkręty": "oval 300 × 200 mm, cifră mare, găuri pentru șuruburi",
+  "Napis na drzwi": "Inscripție pe ușă",
+  "250 × 150 mm, zaokrąglone rogi, otwory na wkręty": "250 × 150 mm, colțuri rotunjite, găuri pentru șuruburi",
+  "Tabliczka z nazwiskiem": "Plăcuță cu nume",
+  "600 × 250 mm, wypukłe litery, ramka 20 mm": "600 × 250 mm, litere reliefate, ramă 20 mm",
+  "Otwory na wkręty": "Găuri pentru șuruburi",
+  "Otwory na wkręty — w rogach tabliczki, wycinane na 3 przejścia przed wycięciem kształtu": "Găuri pentru șuruburi — în colțurile plăcuței, tăiate în 3 treceri înainte de decuparea formei",
+  "Średnica otworu (mm)": "Diametrul găurii (mm)",
+  "gotowy otwór; frez musi być mniejszy": "gaura gata; freza trebuie să fie mai mică",
+  "Odległość od brzegu (mm)": "Distanța de la margine (mm)",
+  "środek otworu od brzegu tabliczki": "centrul găurii de la marginea plăcuței",
+  "Przy owalu, kole i łuku otwory przesuwają się po przekątnej do środka, żeby zmieścić się w kształcie. Pas łukowy dostaje otwory na końcach pasa. Otwór nie może nachodzić na napis.": "La oval, cerc și arc găurile se mută pe diagonală spre centru, ca să încapă în formă. Banda arcuită primește găuri la capetele benzii. O gaură nu poate suprapune textul.",
+  "Kilka kopii na jednej desce": "Mai multe copii pe o scândură",
+  "Kilka kopii na jednej desce — ta sama tabliczka układana siatką, seria za jednym razem": "Mai multe copii pe o scândură — aceeași plăcuță așezată în grilă, seria dintr-o dată",
+  "Szerokość deski (mm)": "Lățimea scândurii (mm)",
+  "Wysokość deski (mm)": "Înălțimea scândurii (mm)",
+  "Margines od brzegu deski (mm)": "Marginea de la marginea scândurii (mm)",
+  "Odstęp między kopiami X (mm)": "Spațiul dintre copii X (mm)",
+  "większy od średnicy freza wycinającego": "mai mare decât diametrul frezei de tăiere",
+  "Odstęp między kopiami Y (mm)": "Spațiul dintre copii Y (mm)",
+  "Liczba kopii": "Numărul de copii",
+  "0 = ile wejdzie na deskę": "0 = câte încap pe scândură",
+  "Podgląd u góry pokazuje układ na desce i ile kopii wchodzi. DXF i .mpr zawierają całą deskę — gabaryt programu .mpr to deska, więc na CNC kładziesz deskę o tym rozmiarze.": "Previzualizarea de sus arată așezarea pe scândură și câte copii încap. DXF și .mpr conțin toată scândura — mărimea programului .mpr este scândura, deci pui pe CNC o scândură de această mărime.",
+  "Czas frezowania (szacunek)": "Timp de frezare (estimare)",
+  "Tylko dla Pisania i dingbats. Szacunek z długości ścieżek i posuwów poniżej — osobno grawer, relief i wycinanie. Do wyceny, nie jako czas z woodWOP.": "Doar pentru Scriere și dingbats. Estimare din lungimile traseelor și avansurile de mai jos — gravare, relief și tăiere separat. Pentru preț, nu ca timp din woodWOP.",
+  "Posuw graweru (mm/min)": "Avans gravare (mm/min)",
+  "litery i symbole, jeden przejazd": "litere și simboluri, o trecere",
+  "Posuw reliefu (mm/min)": "Avans relief (mm/min)",
+  "kieszeniowanie tła wypukłych liter": "buzunărirea fundalului literelor reliefate",
+  "Posuw wycinania (mm/min)": "Avans tăiere (mm/min)",
+  "kształt i otwory, 3 przejścia": "forma și găurile, 3 treceri",
+  "ok. 0 min": "aprox. 0 min",
+  "ok. {s} s": "aprox. {s} s",
+  "ok. {m} min": "aprox. {m} min",
+  "ok. {h} godz. {m} min": "aprox. {h} ore {m} min",
+  "Podaj posuwy większe od zera w edycji projektu, żeby policzyć szacunek czasu.": "Introdu avansuri mai mari decât zero în editarea proiectului, ca să se calculeze estimarea timpului.",
+  "Grawer liter i symboli": "Gravarea literelor și simbolurilor",
+  "Relief — kieszeniowanie tła": "Relief — buzunărirea fundalului",
+  "Wycięcie kształtu": "Decuparea formei",
+  "ścieżka {m} m, posuw {f} mm/min": "traseu {m} m, avans {f} mm/min",
+  "Razem": "Total",
+  "kopie ×{n}": "copii ×{n}",
+  "Szacunek z długości ścieżek i wpisanych posuwów, z doliczonymi 2 s na każdy wjazd freza. Bez wymiany narzędzia, mocowania materiału i przyspieszeń maszyny — do wyceny, nie jako czas z woodWOP. Posuwy zmienisz w edycji projektu.": "Estimare din lungimile traseelor și avansurile introduse, cu 2 s adăugate pentru fiecare intrare a frezei. Fără schimbarea sculei, fixarea materialului și accelerațiile mașinii — pentru preț, nu ca timp din woodWOP. Avansurile le schimbi în editarea proiectului.",
+  "otwory Ø{d} mm": "găuri Ø{d} mm",
+  "kopie: {n} ({cols} × {rows}) na desce {w} × {h} mm": "copii: {n} ({cols} × {rows}) pe scândură {w} × {h} mm",
+  "otwory na wkręty: {n} × Ø{d} mm": "găuri pentru șuruburi: {n} × Ø{d} mm",
+  "czas frezowania (szacunek):": "timp de frezare (estimare):",
+  "Kopie na desce: {n} kopii ({cols} × {rows}, na desce mieści się {max}) na desce {w} × {h} mm. Podgląd, DXF i .mpr pokazują całą deskę, a gabaryt programu .mpr to deska. Odstęp między kopiami powinien być większy od średnicy freza wycinającego, żeby kopie dało się rozdzielić.": "Copii pe scândură: {n} copii ({cols} × {rows}, pe scândură încap {max}) pe scândură {w} × {h} mm. Previzualizarea, DXF și .mpr arată toată scândura, iar mărimea programului .mpr este scândura. Spațiul dintre copii ar trebui să fie mai mare decât diametrul frezei de tăiere, ca să poți separa copiile.",
+  "„Wytnij kształt” jest wyłączone — kopie będą tylko wygrawerowane na desce, bez rozdzielania. Włącz je, żeby wyciąć każdą kopię.": "„Decupează forma” este oprit — copiile vor fi doar gravate pe scândură, fără separare. Activează-l ca să decupezi fiecare copie.",
+  "Otwory na wkręty: {n} na tabliczkę, Ø{d} mm, środek {e} mm od brzegu. W DXF to okręgi, a w .mpr wycinają się na 3 przejścia przed wycięciem kształtu, narzędziem wycinania (puste pole TNO wycinania = groove). Frez musi być mniejszy niż średnica otworu.": "Găuri pentru șuruburi: {n} pe plăcuță, Ø{d} mm, centrul la {e} mm de margine. În DXF sunt cercuri, iar în .mpr se taie în 3 treceri înainte de decuparea formei, cu scula de tăiere (câmpul TNO tăiere gol = groove). Freza trebuie să fie mai mică decât diametrul găurii.",
+  "otwory na wkręty Ø{d} mm, środek {e} mm od brzegu": "găuri pentru șuruburi Ø{d} mm, centrul la {e} mm de margine",
+  "kopie ×{n} na desce {w} × {h} mm": "copii ×{n} pe scândură {w} × {h} mm",
+  "Numer narzędzia TNO — wycinanie kształtu i otworów": "Numărul sculei TNO — tăierea formei și a găurilor",
+  "Numer narzędzia TNO — otwory na wkręty": "Numărul sculei TNO — găuri pentru șuruburi",
+  "osobne narzędzie tylko do wycinania; puste = jak groove": "sculă separată doar pentru tăiere; gol = ca groove",
+  "Otwory na wkręty ZA:": "Găuri pentru șuruburi ZA:",
+  "(otworów: {n}, Ø{d} mm, 3 przejścia przed wycięciem kształtu; frez musi być mniejszy niż średnica otworu)": "(găuri: {n}, Ø{d} mm, 3 treceri înainte de decuparea formei; freza trebuie să fie mai mică decât diametrul găurii)",
+  "Kopie na desce: {n} ({cols} × {rows}) na desce {w} × {h} mm — gabaryt programu to deska.": "Copii pe scândură: {n} ({cols} × {rows}) pe scândură {w} × {h} mm — mărimea programului este scândura.",
+  "Deska": "Scândură",
+  "Pisanie: posuwy kalkulatora czasu muszą być większe od zera (mm/min).": "Scriere: avansurile calculatorului de timp trebuie să fie mai mari decât zero (mm/min).",
+  "Pisanie: podaj szerokość i wysokość deski większą od zera.": "Scriere: introdu o lățime și o înălțime a scândurii mai mari decât zero.",
+  "Pisanie: margines od brzegu deski nie może być ujemny.": "Scriere: marginea de la marginea scândurii nu poate fi negativă.",
+  "Pisanie: odstępy między kopiami nie mogą być ujemne.": "Scriere: spațiile dintre copii nu pot fi negative.",
+  "Pisanie: liczba kopii musi być całkowita — 0 znaczy ile wejdzie na deskę.": "Scriere: numărul de copii trebuie să fie întreg — 0 înseamnă câte încap pe scândură.",
+  "Pisanie: tabliczka nie mieści się na tej desce z tym marginesem. Powiększ deskę albo zmniejsz margines lub tabliczkę.": "Scriere: plăcuța nu încape pe această scândură cu această margine. Mărește scândura sau micșorează marginea ori plăcuța.",
+  "Pisanie: podaj średnicę otworu na wkręt większą od zera.": "Scriere: introdu un diametru al găurii pentru șurub mai mare decât zero.",
+  "Pisanie: odległość środka otworu od brzegu musi być większa niż promień otworu, inaczej otwór wyjdzie poza tabliczkę.": "Scriere: distanța centrului găurii de la margine trebuie să fie mai mare decât raza găurii, altfel gaura iese în afara plăcuței.",
+  "Pisanie: otwory na wkręty nie mieszczą się na tym pasie łuku. Zmień wymiary pasa albo wyłącz otwory.": "Scriere: găurile pentru șuruburi nu încap pe această bandă arcuită. Schimbă dimensiunile benzii sau dezactivează găurile.",
+  "Pisanie: otwory na wkręty nie mieszczą się na końcach pasa łuku. Zmniejsz średnicę albo odległość od brzegu, albo powiększ pas.": "Scriere: găurile pentru șuruburi nu încap la capetele benzii arcuite. Micșorează diametrul sau distanța de la margine ori mărește banda.",
+  "Pisanie: otwory na wkręty nie mieszczą się na tabliczce — zmniejsz odległość od brzegu albo powiększ materiał.": "Scriere: găurile pentru șuruburi nu încap pe plăcuță — micșorează distanța de la margine sau mărește materialul.",
+  "Pisanie: materiał jest za mały na otwory na wkręty o tej średnicy. Zmniejsz średnicę albo powiększ materiał.": "Scriere: materialul este prea mic pentru găuri pentru șuruburi cu acest diametru. Micșorează diametrul sau mărește materialul.",
+  "Pisanie: tyle kopii tego napisu dałoby za duży program .mpr. Zmniejsz liczbę kopii albo skróć napis.": "Scriere: atâtea copii ale acestui text ar da un program .mpr prea mare. Micșorează numărul de copii sau scurtează textul.",
+  "Pisanie: otwór na wkręt nachodzi na napis. Zmniejsz litery, zwiększ materiał albo zmień odległość otworu od brzegu.": "Scriere: o gaură pentru șurub suprapune textul. Micșorează literele, mărește materialul sau schimbă distanța găurii de la margine.",
+  "Pisanie: tyle kopii wypukłych liter dałoby za duży program .mpr. Zmniejsz liczbę kopii albo zwiększ krok kieszeniowania.": "Scriere: atâtea copii de litere reliefate ar da un program .mpr prea mare. Micșorează numărul de copii sau mărește pasul de buzunar.",
+  "w Pisaniu domyślnie wyłączone; włączone układają tę samą tabliczkę siatką na desce o podanym rozmiarze, z marginesem i odstępami, a podgląd pokazuje ile kopii wchodzi — DXF i .mpr zawierają całą deskę i serię wycinasz za jednym razem": "în Scriere, oprit implicit; activat, aceeași plăcuță se așază în grilă pe o scândură de mărimea dată, cu margine și spații, iar previzualizarea arată câte copii încap — DXF și .mpr conțin toată scândura și tai seria dintr-o dată",
+  "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu": "în Scriere, oprit implicit; activat, adaugă găuri în colțurile plăcuței cu diametrul dat și distanța centrului de la margine — cercuri în DXF, tăiate în 3 treceri în .mpr înainte de decuparea formei",
+  "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle": "în Scriere, un clic setează o plăcuță gata (fire doors, numărul casei, inscripție pe ușă, plăcuță cu nume), apoi editezi textul și dimensiunile ca de obicei",
+  "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania": "calculator doar pentru proiectele Scriere și dingbats: lungimile traseelor de gravare, relief, găuri și tăiere împărțite la avansurile introduse, fiecare operație separat — estimare pentru preț, fără schimbarea sculei și fixare",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -8559,6 +9177,10 @@ const RULES = [
   ["Kopia zapasowa do pliku", "przycisk Kopia zapasowa pobiera jeden plik JSON ze wszystkimi projektami, Historią i biblioteką fontów/dingbats (bez kodu firmy); Wczytaj kopię pokazuje podgląd i przywraca po potwierdzeniu"],
   ["Historia wersji projektu", "przy edycji poprzednia wersja zapisuje się przy projekcie (maks. 10); w szczegółach projektu panel Wersje pokazuje daty i podglądy, a wybraną wersję można przywrócić"],
   ["Podgląd 3D reliefu", "wypukłe litery w Pisaniu oglądasz w 3D przyciskiem Podgląd 3D — obracasz palcem albo myszką i widzisz litery, ramkę i grubość materiału"],
+  ["Kilka kopii na jednej desce", "w Pisaniu domyślnie wyłączone; włączone układają tę samą tabliczkę siatką na desce o podanym rozmiarze, z marginesem i odstępami, a podgląd pokazuje ile kopii wchodzi — DXF i .mpr zawierają całą deskę i serię wycinasz za jednym razem"],
+  ["Otwory na wkręty", "w Pisaniu domyślnie wyłączone; włączone dodają otwory w rogach tabliczki o podanej średnicy i odległości środka od brzegu — w DXF okręgi, w .mpr wycinane na 3 przejścia przed wycięciem kształtu"],
+  ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
+  ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
 ];
 
 const state = {
@@ -8614,6 +9236,16 @@ function t(source, vars) {
       return state.lang === "en"
         ? "The dingbats font “" + missingDingbat[1] + "” is not on this device. Upload this font file in the Symbols (dingbats) panel to edit the text — the finished DXF/.mpr drawing works without it."
         : "Fontul dingbats „" + missingDingbat[1] + "” nu este pe acest dispozitiv. Încarcă fișierul acestui font în panoul Simboluri (dingbats) ca să editezi textul — desenul gata DXF/.mpr funcționează fără el.";
+    const copiesFit = source.match(/^Pisanie: na tej desce mieści się tylko (\d+) kopii \((\d+) × (\d+)\)\./);
+    if (copiesFit)
+      return state.lang === "en"
+        ? "Writing: only " + copiesFit[1] + " copies fit on this board (" + copiesFit[2] + " × " + copiesFit[3] + "). Reduce the number of copies, make the board bigger or reduce the gaps."
+        : "Scriere: pe această scândură încap doar " + copiesFit[1] + " copii (" + copiesFit[2] + " × " + copiesFit[3] + "). Micșorează numărul de copii, mărește scândura sau micșorează spațiile.";
+    const copiesMax = source.match(/^Pisanie: za dużo kopii na jednej desce \(maks\. (\d+)\)\./);
+    if (copiesMax)
+      return state.lang === "en"
+        ? "Writing: too many copies on one board (max. " + copiesMax[1] + "). Enter a smaller number of copies or a smaller board."
+        : "Scriere: prea multe copii pe o scândură (max. " + copiesMax[1] + "). Introdu un număr mai mic de copii sau o scândură mai mică.";
     const badDingbat = source.match(/^Nie udało się wczytać fontu dingbats „(.+)”\./);
     if (badDingbat)
       return state.lang === "en"
@@ -9790,12 +10422,13 @@ function manualGenerated(p) {
 }
 function projectBaseEntities(p) {
   if (p.kind === "text") {
-    // Podgląd: obrys kształtu materiału + kontury liter z DXF
-    // (obrys kształtu zapisany w DXF nie dubluje się).
+    // Podgląd: cały układ Pisania z konturów liter jednej
+    // tabliczki z DXF — obrys kształtu, kopie na desce
+    // i otwory na wkręty liczą się z parametrów, więc nic
+    // zapisanego w DXF się nie dubluje.
     const tp = parseTextParams(p.paramsJson);
     const letters = p.dxfContent ? parseDxf(p.dxfContent) : [];
-    return tp ? [shapeOutlineEntity(tp),
-      ...letterEntitiesOnly(letters, tp)] : letters;
+    return tp ? textLayoutEntities(tp, letterEntitiesOnly(letters, tp), "preview") : letters;
   }
   if (p.kind === "generator") {
     const params = parseLeafParams(p.paramsJson);
@@ -9841,6 +10474,11 @@ function dimsText(p) {
       if (bandGeom) parts.push(t("pas {f} mm", { f: formatMm(bandGeom.band) }));
       if (tp.raised) parts.push(t("Wypukłe litery"), t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) }));
       if (tp.cutShape) parts.push(t("Wytnij kształt"));
+      if (tp.screwHolesOn) parts.push(t("otwory Ø{d} mm", { d: formatMm(tp.screwDiameter) }));
+      if (tp.copiesOn) {
+        const layout = textLayout(tp);
+        if (!layout.error) parts.push(t("kopie ×{n}", { n: layout.count }));
+      }
       if (tp.arcOn && !bandGeom) parts.push(t("napis po łuku R{r} mm", { r: formatMm(tp.arcRadius) }));
     }
   }
@@ -9876,13 +10514,25 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
     // materiału), tło wokół liter ciemniejsze (niżej), cień pod
     // literami przesunięty w dół-prawo. Kolory wprost, żeby
     // podgląd PNG wyglądał tak samo.
+    // Przy kopiach na desce każda kopia ma własny obrys i ramkę,
+    // a deska rysuje się pod nimi jako tło.
+    const layout = textLayout(raised);
+    const positions = layout.positions || [[0, 0]];
+    if (raised.copiesOn && layout.positions) {
+      s += '<path d="' + entityPath(boardOutlineEntity(raised), tx, ty, scale) +
+        '" fill="#c9a876" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
+    }
     const outlinePts = shapeOutlinePoints(raised);
     const framePts = insetShapePoints(raised, Math.max(0, textFrameWidth(raised)));
-    s += '<path d="' + entityPath({ type: "poly", closed: true, pts: outlinePts }, tx, ty, scale) +
-      '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
-    if (framePts) {
-      s += '<path d="' + entityPath({ type: "poly", closed: true, pts: framePts }, tx, ty, scale) +
-        '" fill="#b28c5c" stroke="none" stroke-linejoin="round"/>';
+    for (const [dx, dy] of positions) {
+      s += '<path d="' + entityPath({ type: "poly", closed: true,
+          pts: outlinePts.map(([x, y]) => [x + dx, y + dy]) }, tx, ty, scale) +
+        '" fill="#e6d2ac" stroke="#8a6b42" stroke-width="2" stroke-linejoin="round"/>';
+      if (framePts) {
+        s += '<path d="' + entityPath({ type: "poly", closed: true,
+            pts: framePts.map(([x, y]) => [x + dx, y + dy]) }, tx, ty, scale) +
+          '" fill="#b28c5c" stroke="none" stroke-linejoin="round"/>';
+      }
     }
     const letterPaths = entities
       .filter((e) => e.type === "poly" && !isMaterialOutline(e, raised))
@@ -9892,6 +10542,11 @@ function previewSvg(entities, showDims, label, idAttr, forceNormal, raised) {
       s += '<path d="' + letterPaths + '" transform="translate(' + shadow + " " + shadow +
         ')" fill="rgba(59,38,16,.55)" stroke="none" stroke-linejoin="round"/>';
       s += '<path d="' + letterPaths + '" fill="#f0deb8" stroke="#8a6b42" stroke-width="1.4" stroke-linejoin="round"/>';
+    }
+    // Otwory na wkręty jako ciemne okręgi na tabliczce.
+    for (const e of entities.filter((x) => x.type === "circle")) {
+      s += '<path d="' + entityPath(e, tx, ty, scale) +
+        '" fill="#4a3319" stroke="#8a6b42" stroke-width="1.4"/>';
     }
   } else {
     for (const e of entities) {
@@ -10026,42 +10681,86 @@ function mprPreviewFor(eff, mismatch) {
     // Pisanie: jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią),
     // gabaryt programu = materiał, kontury liter w jego układzie.
     // Wypukłe litery: konturów liter nie frezujemy — kieszeniujemy
-    // tylko tło wokół nich na ZA t-głębokość reliefu.
+    // tylko tło wokół nich na ZA t-głębokość reliefu. Kopie na
+    // desce: gabaryt programu to deska, a litery, kieszeń, otwory
+    // i wycięcia powtarzają się na każdej pozycji układu. Otwory
+    // na wkręty wycinają się na 3 przejścia przed kształtem.
     const tp = parseTextParams(eff.paramsJson);
     const letters = tp ? letterEntitiesOnly(base, tp) : base;
-    const shapeContour = tp && tp.cutShape
-      ? { pts: shapeOutlinePoints(tp), depths: mprPassDepths(tmm) } : null;
-    // Osobne narzędzie do wycinania kształtu; puste pole = groove.
+    if (!tp) {
+      return buildMpr(letters, {
+        thickness: tmm,
+        toolNo: parseNum(state.mprTool),
+        depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
+        maxSegments: 12000,
+      });
+    }
+    const layout = textLayout(tp);
+    if (layout.error) return layout;
+    const holes = screwHolePositions(tp);
+    if (!Array.isArray(holes)) return holes;
+    const passDepths = mprPassDepths(tmm);
+    const cutContours = tp.cutShape ? layout.positions.map(([dx, dy]) => ({
+      pts: shapeOutlinePoints(tp).map(([x, y]) => [x + dx, y + dy]),
+      depths: passDepths,
+    })) : [];
+    const holeContours = [];
+    for (const [dx, dy] of layout.positions)
+      for (const [hx, hy] of holes)
+        holeContours.push({ cx: hx + dx, cy: hy + dy,
+          r: tp.screwDiameter / 2, depths: passDepths });
+    // Osobne narzędzie do wycinania kształtu i otworów;
+    // puste pole = groove.
     const shapeToolNo = state.mprShapeTool.trim()
       ? parseNum(state.mprShapeTool) : parseNum(state.mprTool);
-    if (tp && tp.raised) {
+    const workpiece = { sizeX: layout.workpieceWidth,
+      sizeY: layout.workpieceHeight, offset: [0, 0] };
+    const maxSegments = tp.copiesOn ? 80000 : 12000;
+    if (tp.raised) {
       if (tmm > 0 && tp.reliefDepth >= tmm)
-        return { error: "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t." };
+        return { error: "Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t.",
+          timeEstimate: null };
       const pocket = raisedPocketPaths(letters, tp);
       if ("error" in pocket) return pocket;
+      const pocketPaths = [];
+      for (const [dx, dy] of layout.positions)
+        for (const path of pocket.paths)
+          pocketPaths.push(path.map(([x, y]) => [x + dx, y + dy]));
       const depthText = String(Math.round(tp.reliefDepth * 1000) / 1000);
-      return buildMpr(letters, {
+      const preview = buildMpr(letters, {
         thickness: tmm,
         toolNo: parseNum(state.mprTool),
         depths: [],
         skipContours: true,
-        pocketPaths: pocket.paths,
+        pocketPaths,
         pocketDepth: "t-" + depthText,
-        shapeContour,
+        cutContours,
+        holeContours,
         shapeToolNo,
-        workpiece: { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] },
-        maxSegments: 12000,
+        workpiece,
+        maxSegments,
       });
+      preview.timeEstimate = textTimeEstimate(tp, letters, pocket);
+      preview.layout = layout;
+      return preview;
     }
-    return buildMpr(letters, {
+    const lettersAll = [];
+    for (const [dx, dy] of layout.positions)
+      for (const e of letters)
+        lettersAll.push(translateEntity(e, dx, dy));
+    const preview = buildMpr(lettersAll, {
       thickness: tmm,
       toolNo: parseNum(state.mprTool),
       depths: [{ expression: "t-0.5", value: tmm - 0.5 }],
-      shapeContour,
+      cutContours,
+      holeContours,
       shapeToolNo,
-      workpiece: tp ? { sizeX: tp.materialWidth, sizeY: tp.materialHeight, offset: [0, 0] } : undefined,
-      maxSegments: 12000,
+      workpiece,
+      maxSegments,
     });
+    preview.timeEstimate = textTimeEstimate(tp, letters, null);
+    preview.layout = layout;
+    return preview;
   }
   return buildMpr(base, {
     thickness: tmm,
@@ -10676,7 +11375,11 @@ function detailHtml(p) {
         (tp.raised ? " · " + esc(t("ramka {f} mm", { f: formatMm(textFrameWidth(tp)) })) : "") +
         (tp.cutShape ? " · " + esc(t("Wytnij kształt")) : "") +
         (tp.arcOn && textShapeOf(tp) !== "archband" ? " · " + esc(t("napis po łuku R{r} mm ({dir})",
-          { r: formatMm(tp.arcRadius), dir: t(tp.arcDirection === "down" ? "dół" : "góra") })) : "") + "</p>" +
+          { r: formatMm(tp.arcRadius), dir: t(tp.arcDirection === "down" ? "dół" : "góra") })) : "") +
+        (tp.screwHolesOn ? " · " + esc(t("otwory na wkręty Ø{d} mm, środek {e} mm od brzegu",
+          { d: formatMm(tp.screwDiameter), e: formatMm(tp.screwEdge) })) : "") +
+        (tp.copiesOn && !textLayout(tp).error ? " · " + esc(t("kopie ×{n} na desce {w} × {h} mm",
+          { n: textLayout(tp).count, w: formatMm(tp.boardWidth), h: formatMm(tp.boardHeight) })) : "") + "</p>" +
         (tp.fontCustom
           ? '<p class="tiny dim" style="margin:.3rem 0 0">' + esc(tp.fontCustom.data
               ? t("Własny font „{font}” jest zapisany razem z projektem — każdy z zespołu widzi ten sam napis i może go edytować.", { font: tp.fontCustom.name })
@@ -10702,6 +11405,17 @@ function detailHtml(p) {
           ? '<p class="tiny dim" style="margin:.3rem 0 0">' +
             esc(t("Krawędzie liter i ramki wykańcza osobne przejście po konturze, więc nie ma schodków po rastrze. Ostre narożniki wewnętrzne (wcięcia liter, rogi ramki) wyjdą zaokrąglone promieniem freza R{r} mm — podgląd pokazuje idealny kształt.",
               { r: formatMm(tp.toolDiameter / 2) })) + "</p>"
+          : "") +
+        (tp.copiesOn && !textLayout(tp).error
+          ? '<p class="tiny dim" style="margin:.3rem 0 0">' +
+            esc(t("Kopie na desce: {n} kopii ({cols} × {rows}, na desce mieści się {max}) na desce {w} × {h} mm. Podgląd, DXF i .mpr pokazują całą deskę, a gabaryt programu .mpr to deska. Odstęp między kopiami powinien być większy od średnicy freza wycinającego, żeby kopie dało się rozdzielić.",
+              { n: textLayout(tp).count, cols: textLayout(tp).cols, rows: textLayout(tp).rows,
+                max: textLayout(tp).maxCount, w: formatMm(tp.boardWidth), h: formatMm(tp.boardHeight) })) + "</p>"
+          : "") +
+        (tp.screwHolesOn && Array.isArray(screwHolePositions(tp))
+          ? '<p class="tiny dim" style="margin:.3rem 0 0">' +
+            esc(t("Otwory na wkręty: {n} na tabliczkę, Ø{d} mm, środek {e} mm od brzegu. W DXF to okręgi, a w .mpr wycinają się na 3 przejścia przed wycięciem kształtu, narzędziem wycinania (puste pole TNO wycinania = groove). Frez musi być mniejszy niż średnica otworu.",
+              { n: screwHolePositions(tp).length, d: formatMm(tp.screwDiameter), e: formatMm(tp.screwEdge) })) + "</p>"
           : "");
     }
   }
@@ -10842,6 +11556,54 @@ function versionsPanelHtml(p) {
   }
   return s + "</section>";
 }
+/** Czas w minutach po ludzku: „ok. 40 s”, „ok. 12 min”, „ok. 1 godz. 25 min”. */
+function formatDuration(minutes) {
+  if (!(minutes > 0)) return t("ok. 0 min");
+  if (minutes < 1) return t("ok. {s} s", { s: Math.max(1, Math.round(minutes * 60)) });
+  const total = Math.round(minutes);
+  if (total < 60) return t("ok. {m} min", { m: total });
+  return t("ok. {h} godz. {m} min", { h: Math.floor(total / 60), m: total % 60 });
+}
+/**
+ * Kalkulator czasu frezowania — tylko projekty Pisania (też
+ * symbole i dingbats). Rozbicie na grawer/relief, otwory
+ * i wycinanie z długością ścieżek i posuwem, wyraźnie jako
+ * szacunek do wyceny.
+ */
+function timeEstimateHtml(estimate, tp) {
+  if (!tp) return "";
+  let s = '<section class="sub-box" style="margin-top:.75rem" aria-label="' +
+    esc(t("Czas frezowania (szacunek)")) + '"><h3>' +
+    esc(t("Czas frezowania (szacunek)")) + "</h3>";
+  if (!estimate) {
+    s += '<p class="small dim" style="margin:.4rem 0 0">' +
+      esc(t("Podaj posuwy większe od zera w edycji projektu, żeby policzyć szacunek czasu.")) + "</p></section>";
+    return s;
+  }
+  const labels = {
+    engrave: t("Grawer liter i symboli"),
+    relief: t("Relief — kieszeniowanie tła"),
+    holes: t("Otwory na wkręty"),
+    cut: t("Wycięcie kształtu"),
+  };
+  s += '<div class="time-rows">' + estimate.rows.map((row) =>
+    "<div><span>" + esc(labels[row.kind]) +
+    ' <span class="dim">(' + esc(t("ścieżka {m} m, posuw {f} mm/min",
+      { m: formatMm(Math.round(row.lengthMm / 100) / 10), f: formatMm(row.feed) })) +
+    ")</span></span>" +
+    '<span class="mono"><strong>' + esc(formatDuration(row.minutes)) + "</strong></span></div>"
+  ).join("") +
+    '<div style="border-top:1px solid var(--border);padding-top:.35rem"><span><strong>' +
+    esc(t("Razem")) + "</strong>" +
+    (estimate.copies > 1
+      ? ' <span class="dim">(' + esc(t("kopie ×{n}", { n: estimate.copies })) + ")</span>" : "") +
+    '</span><span class="mono"><strong>' + esc(formatDuration(estimate.totalMinutes)) +
+    "</strong></span></div></div>" +
+    '<p class="tiny dim" style="margin:.45rem 0 0">' +
+    esc(t("Szacunek z długości ścieżek i wpisanych posuwów, z doliczonymi 2 s na każdy wjazd freza. Bez wymiany narzędzia, mocowania materiału i przyspieszeń maszyny — do wyceny, nie jako czas z woodWOP. Posuwy zmienisz w edycji projektu.")) +
+    "</p></section>";
+  return s;
+}
 function mprBoxHtml(p, eff, mismatch) {
   const tv = thicknessValue(p);
   const tmm = tv.trim() ? parseNum(tv) : NaN;
@@ -10854,7 +11616,12 @@ function mprBoxHtml(p, eff, mismatch) {
   // kształtu znaczy „jak groove" dopiero przy generowaniu
   // .mpr (mprPreviewFor), ale wartość nie pojawia się w polu.
   const textTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
-  const showShapeTool = Boolean(textTp && textTp.cutShape);
+  const showShapeTool = Boolean(textTp && (textTp.cutShape || textTp.screwHolesOn));
+  const shapeToolLabel = textTp && textTp.cutShape && textTp.screwHolesOn
+    ? t("Numer narzędzia TNO — wycinanie kształtu i otworów")
+    : textTp && textTp.screwHolesOn && !textTp.cutShape
+    ? t("Numer narzędzia TNO — otwory na wkręty")
+    : t("Numer narzędzia TNO — wycinanie kształtu");
   const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)") : t("Numer narzędzia TNO");
   const shapeToolValue = state.mprShapeTool;
   let s = '<section class="mpr-box" id="mpr-box" aria-label="' + esc(t("Eksport programu woodWOP")) + '">' +
@@ -10879,10 +11646,10 @@ function mprBoxHtml(p, eff, mismatch) {
       ? t("groove: grawer liter albo kieszeniowanie reliefu")
       : t("Każda maszyna ma inny numer")) + "</span></label>" +
     (showShapeTool
-      ? '<label class="field"><span>' + esc(t("Numer narzędzia TNO — wycinanie kształtu")) + "</span>" +
+      ? '<label class="field"><span>' + esc(shapeToolLabel) + "</span>" +
         '<input class="input" id="mpr-shape-tool" inputmode="numeric" value="' + esc(shapeToolValue) + '" placeholder="' + esc(t("np. 136")) +
-        '" aria-label="' + esc(t("Numer narzędzia TNO — wycinanie kształtu")) + '">' +
-        '<span class="hint">' + esc(t("osobne narzędzie tylko do wycięcia kształtu; puste = jak groove")) + "</span></label>"
+        '" aria-label="' + esc(shapeToolLabel) + '">' +
+        '<span class="hint">' + esc(t("osobne narzędzie tylko do wycinania; puste = jak groove")) + "</span></label>"
       : "") +
     "</div>" +
     '<div id="mpr-info">' + mprInfoHtml(p, preview, mismatch, tmm, changed) + "</div></section>";
@@ -10916,6 +11683,20 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
         ? t("(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})", { tool: preview.shapeToolNo })
         : t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
   }
+  if (tmm > 0 && shapeTp && shapeTp.screwHolesOn) {
+    const holeCount = preview && preview.holeCount ? preview.holeCount : 0;
+    s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Otwory na wkręty ZA:")) +
+      ' <span class="mono"><strong>' +
+      mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+      "</strong></span> " + esc(t("(otworów: {n}, Ø{d} mm, 3 przejścia przed wycięciem kształtu; frez musi być mniejszy niż średnica otworu)",
+        { n: holeCount, d: formatMm(shapeTp.screwDiameter) })) + "</p>";
+  }
+  if (shapeTp && shapeTp.copiesOn && preview && preview.layout && !preview.layout.error) {
+    s += '<p class="small" style="margin:.4rem 0 0">' +
+      esc(t("Kopie na desce: {n} ({cols} × {rows}) na desce {w} × {h} mm — gabaryt programu to deska.",
+        { n: preview.layout.count, cols: preview.layout.cols, rows: preview.layout.rows,
+          w: formatMm(shapeTp.boardWidth), h: formatMm(shapeTp.boardHeight) })) + "</p>";
+  }
   if (changed && tmm > 0) {
     s += '<div class="actions"><button type="button" class="btn btn-ghost" data-action="save-thickness" style="border-color:var(--accent);color:var(--accent)">' +
       esc(t("Zapisz grubość przy projekcie")) + "</button></div>";
@@ -10925,15 +11706,20 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   } else if (preview) {
     if (preview.pocketPathCount > 0) {
       const first = preview.pocketStartPoints && preview.pocketStartPoints[0];
-      s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Materiał")) +
+      s += '<p class="small" style="margin:.75rem 0 0">' +
+        esc(shapeTp && shapeTp.copiesOn ? t("Deska") : t("Materiał")) +
         ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
         esc(t("ścieżek kieszeniowania tła: {n}", { n: preview.pocketPathCount })) +
         (first ? " · start: " + '<span class="mono">(' + formatMm(first[0]) + ", " + formatMm(first[1]) + ")</span>" : "") + "</p>";
     } else {
-      s += '<p class="small" style="margin:.75rem 0 0">' + esc(p.kind === "text" ? t("Materiał") : t("Element")) +
+      const shownStarts = preview.startPoints.slice(0, 6);
+      s += '<p class="small" style="margin:.75rem 0 0">' +
+        esc(p.kind === "text" ? (shapeTp && shapeTp.copiesOn ? t("Deska") : t("Materiał")) : t("Element")) +
         ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
         esc(t("konturów:")) + " " + preview.contourCount + " · start/finish: " +
-        '<span class="mono">' + preview.startPoints.map(([x, y]) => "(" + formatMm(x) + ", " + formatMm(y) + ")").join(" · ") + "</span></p>";
+        '<span class="mono">' + shownStarts.map(([x, y]) => "(" + formatMm(x) + ", " + formatMm(y) + ")").join(" · ") +
+        (preview.startPoints.length > shownStarts.length
+          ? " … (+" + (preview.startPoints.length - shownStarts.length) + ")" : "") + "</span></p>";
     }
     if (preview.skippedSegments > 0) {
       s += '<p class="small" style="margin:.5rem 0 0;color:var(--amber)">' + esc(preview.skippedSegments === 1
@@ -10950,6 +11736,10 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       '<div class="actions"><button type="button" class="btn btn-amber" data-action="download-mpr">' +
       esc(t("Pobierz .mpr")) + "</button></div>" + mprWarningHtml();
   }
+  // Kalkulator czasu tylko dla Pisania (też dingbats) — inne
+  // rodzaje projektów go nie pokazują.
+  if (p.kind === "text" && shapeTp)
+    s += timeEstimateHtml(preview ? preview.timeEstimate : null, shapeTp);
   return s;
 }
 function refreshMprInfo(p) {
@@ -11529,7 +12319,7 @@ function textPreviewStickyHtml(f) {
   const g = f.textResult;
   if (!g) return '<p class="small dim" style="margin:0">' + esc(t("Wczytuję font…")) + "</p>";
   if ("error" in g) return '<p class="form-error" style="margin:0">' + esc(t(g.error)) + "</p>";
-  const entities = [shapeOutlineEntity(f.text), ...g.entities];
+  const entities = textLayoutEntities(f.text, g.entities, "preview");
   let s = previewSvg(entities, true, t("Podgląd napisu na materiale"), null, true,
       f.text.raised ? f.text : null) +
     '<p class="small" style="margin:.45rem 0 0"><strong>' + esc(f.text.font) + "</strong> · " +
@@ -11537,7 +12327,14 @@ function textPreviewStickyHtml(f) {
     ' <span class="mono"><strong>' + formatMm(g.textWidth) + " × " + formatMm(g.textHeight) + " mm</strong></span> · " +
     esc(t("konturów liter: {n}", { n: g.contourCount })) +
     (g.pocket ? " · " + esc(t("ścieżek kieszeniowania tła: {n}", { n: g.pocket.pathCount })) +
-      " · " + esc(t("długość ścieżek ok. {m} mm", { m: formatMm(Math.round(g.pocket.lengthMm)) })) : "") + "</p>";
+      " · " + esc(t("długość ścieżek ok. {m} mm", { m: formatMm(Math.round(g.pocket.lengthMm)) })) : "") +
+    (f.text.copiesOn && g.layout ? " · " + esc(t("kopie: {n} ({cols} × {rows}) na desce {w} × {h} mm",
+      { n: g.layout.count, cols: g.layout.cols, rows: g.layout.rows,
+        w: formatMm(f.text.boardWidth), h: formatMm(f.text.boardHeight) })) : "") +
+    (f.text.screwHolesOn && g.holes ? " · " + esc(t("otwory na wkręty: {n} × Ø{d} mm",
+      { n: g.holes.length * (g.layout ? g.layout.count : 1), d: formatMm(f.text.screwDiameter) })) : "") +
+    (g.timeEstimate ? " · " + esc(t("czas frezowania (szacunek):")) + " <strong>" +
+      esc(formatDuration(g.timeEstimate.totalMinutes)) + "</strong>" : "") + "</p>";
   if (!g.fits) {
     s += '<p class="form-warn" style="margin:.45rem 0 0">' +
       esc(t("Napis nie mieści się na materiale z tym marginesem. Zmniejsz litery albo odstępy, powiększ materiał albo zmniejsz margines.")) + "</p>";
@@ -11567,6 +12364,19 @@ function textPreviewDetailsHtml(f) {
       : textShapeOf(f.text) !== "rect"
       ? t("Obrys to kształt materiału, ale nie jest wycinany (włącz „Wytnij kształt”, żeby wyciąć go z prostokątnej deski). DXF zawiera kontury liter i obrys kształtu; w .mpr litery jednym przejazdem ZA t-0.5 (0,5 mm pod powierzchnią).")
       : t("Prostokąt to materiał — jest tylko w podglądzie. DXF i .mpr zawierają same kontury liter, a w .mpr jeden przejazd ZA t-0.5 (0,5 mm pod powierzchnią). Włącz „Wytnij kształt”, żeby na końcu programu wyciąć też prostokąt/kwadrat.")) + "</p>";
+  if (f.text.copiesOn && g.layout) {
+    s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
+      esc(t("Kopie na desce: {n} kopii ({cols} × {rows}, na desce mieści się {max}) na desce {w} × {h} mm. Podgląd, DXF i .mpr pokazują całą deskę, a gabaryt programu .mpr to deska. Odstęp między kopiami powinien być większy od średnicy freza wycinającego, żeby kopie dało się rozdzielić.",
+        { n: g.layout.count, cols: g.layout.cols, rows: g.layout.rows, max: g.layout.maxCount,
+          w: formatMm(f.text.boardWidth), h: formatMm(f.text.boardHeight) })) +
+      (f.text.cutShape ? "" : " " + esc(t("„Wytnij kształt” jest wyłączone — kopie będą tylko wygrawerowane na desce, bez rozdzielania. Włącz je, żeby wyciąć każdą kopię."))) +
+      "</p>";
+  }
+  if (f.text.screwHolesOn && g.holes) {
+    s += '<p class="tiny dim" style="margin:.5rem 0 0">' +
+      esc(t("Otwory na wkręty: {n} na tabliczkę, Ø{d} mm, środek {e} mm od brzegu. W DXF to okręgi, a w .mpr wycinają się na 3 przejścia przed wycięciem kształtu, narzędziem wycinania (puste pole TNO wycinania = groove). Frez musi być mniejszy niż średnica otworu.",
+        { n: g.holes.length, d: formatMm(f.text.screwDiameter), e: formatMm(f.text.screwEdge) })) + "</p>";
+  }
   return s;
 }
 function formPreviewHtml(f) {
@@ -11947,6 +12757,14 @@ function formBodyHtml(f) {
     s += '<section class="sub-box" aria-label="' + esc(t("Pisanie")) + '">' +
       '<p class="small dim" style="margin:0">' +
       esc(t("Tekst do wygrawerowania na materiale. Wybierz kształt i wielkość materiału, font, wielkość liter i odstępy — podgląd pokazuje napis na materiale, a program .mpr pisze litery jednym przejazdem t-0.5.")) + "</p>" +
+      '<p class="small" style="margin:.75rem 0 0"><strong>' + esc(t("Szablony tabliczek")) + "</strong> " +
+      '<span class="dim">' + esc(t("— jeden klik ustawia gotową tabliczkę, potem edytujesz tekst i wymiary")) + "</span></p>" +
+      '<div class="template-grid" role="group" aria-label="' + esc(t("Szablony tabliczek")) + '">' +
+      textTemplates().map((tpl) =>
+        '<button type="button" class="template-btn" data-template="' + tpl.id +
+        '" aria-label="' + esc(t("Szablon: {name}", { name: t(tpl.name) })) + '"><strong>' +
+        esc(t(tpl.name)) + "</strong><span>" + esc(t(tpl.hint)) + "</span></button>").join("") +
+      "</div>" +
       '<div style="margin-top:.75rem">' + fieldHtml(t("Tekst (może być kilka linii)"),
         '<textarea class="input" id="f-text-content" rows="2" aria-label="' + esc(t("Tekst do wygrawerowania")) +
         '" placeholder="' + esc(t("np. Rodzina Kowalskich")) + '">' + esc(tp.text) + "</textarea>",
@@ -12025,6 +12843,45 @@ function formBodyHtml(f) {
           '<p class="tiny dim" style="margin:.4rem 0 0">' +
           esc(t("Napis na łuku jest wyśrodkowany. Dwie linie po łuku (góra + dół) zrobisz jako dwa projekty albo drugą linię z kierunkiem dół. Podgląd, DXF, .mpr i wypukłe litery działają na obróconych literach.")) + "</p>"
         : "") +
+      '<label class="check" style="margin-top:.6rem"><input type="checkbox" id="f-text-holes" ' +
+      (tp.screwHolesOn ? "checked " : "") + 'aria-label="' + esc(t("Otwory na wkręty")) + '">' +
+      esc(t("Otwory na wkręty — w rogach tabliczki, wycinane na 3 przejścia przed wycięciem kształtu")) + "</label>" +
+      (tp.screwHolesOn
+        ? '<div class="grid3 text-settings" style="margin-top:.5rem">' +
+          textField(t("Średnica otworu (mm)"), "screwDiameter", t("gotowy otwór; frez musi być mniejszy")) +
+          textField(t("Odległość od brzegu (mm)"), "screwEdge", t("środek otworu od brzegu tabliczki")) +
+          "</div>" +
+          '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Przy owalu, kole i łuku otwory przesuwają się po przekątnej do środka, żeby zmieścić się w kształcie. Pas łukowy dostaje otwory na końcach pasa. Otwór nie może nachodzić na napis.")) + "</p>"
+        : "") +
+      '<label class="check" style="margin-top:.2rem"><input type="checkbox" id="f-text-copies" ' +
+      (tp.copiesOn ? "checked " : "") + 'aria-label="' + esc(t("Kilka kopii na jednej desce")) + '">' +
+      esc(t("Kilka kopii na jednej desce — ta sama tabliczka układana siatką, seria za jednym razem")) + "</label>" +
+      (tp.copiesOn
+        ? '<div class="grid3 text-settings" style="margin-top:.5rem">' +
+          textField(t("Szerokość deski (mm)"), "boardWidth") +
+          textField(t("Wysokość deski (mm)"), "boardHeight") +
+          textField(t("Margines od brzegu deski (mm)"), "boardMargin") +
+          textField(t("Odstęp między kopiami X (mm)"), "copyGapX", t("większy od średnicy freza wycinającego")) +
+          textField(t("Odstęp między kopiami Y (mm)"), "copyGapY") +
+          textField(t("Liczba kopii"), "copyCount", t("0 = ile wejdzie na deskę")) +
+          "</div>" +
+          '<p class="tiny dim" style="margin:.4rem 0 0">' +
+          esc(t("Podgląd u góry pokazuje układ na desce i ile kopii wchodzi. DXF i .mpr zawierają całą deskę — gabaryt programu .mpr to deska, więc na CNC kładziesz deskę o tym rozmiarze.")) + "</p>"
+        : "") +
+      '<div class="sub-box" style="margin-top:.75rem" aria-label="' + esc(t("Czas frezowania (szacunek)")) + '">' +
+      "<h3>" + esc(t("Czas frezowania (szacunek)")) + "</h3>" +
+      '<p class="tiny dim" style="margin:.35rem 0 0">' +
+      esc(t("Tylko dla Pisania i dingbats. Szacunek z długości ścieżek i posuwów poniżej — osobno grawer, relief i wycinanie. Do wyceny, nie jako czas z woodWOP.")) + "</p>" +
+      '<div class="grid3 text-settings" style="margin-top:.6rem">' +
+      textField(t("Posuw graweru (mm/min)"), "feedEngrave", t("litery i symbole, jeden przejazd")) +
+      textField(t("Posuw reliefu (mm/min)"), "feedRelief", t("kieszeniowanie tła wypukłych liter")) +
+      textField(t("Posuw wycinania (mm/min)"), "feedCut", t("kształt i otwory, 3 przejścia")) +
+      "</div>" +
+      '<div id="f-time-estimate">' +
+      (f.textResult && !("error" in f.textResult)
+        ? timeEstimateHtml(f.textResult.timeEstimate, tp) : "") +
+      "</div></div>" +
       "</section>" +
       '<details class="sub-box font-details" id="f-font-details"' + (f.fontsOpen === false ? "" : " open") + ">" +
       '<summary><strong>' + esc(t("Font ({n} do wyboru)", { n: TEXT_FONTS.length + ownFonts.length })) +
@@ -12118,6 +12975,11 @@ function updateFormPreview() {
   // Pisanie: wyjaśnienia pod fontami idą za przyklejonym podglądem.
   const details = $("#f-preview-details");
   if (details && f.kind === "text") details.innerHTML = textPreviewDetailsHtml(f);
+  const timeBox = $("#f-time-estimate");
+  if (timeBox && f.kind === "text") {
+    timeBox.innerHTML = f.textResult && !("error" in f.textResult)
+      ? timeEstimateHtml(f.textResult.timeEstimate, f.text) : "";
+  }
 }
 function renderFormBody() {
   const f = state.form;
@@ -12333,6 +13195,47 @@ function bindForm(f) {
     refreshTextPreview(f);
     updateFormPreview();
   };
+  const textHoles = $("#f-text-holes");
+  if (textHoles) textHoles.onchange = () => {
+    f.text.screwHolesOn = textHoles.checked;
+    renderFormBody();
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  const textCopies = $("#f-text-copies");
+  if (textCopies) textCopies.onchange = () => {
+    f.text.copiesOn = textCopies.checked;
+    renderFormBody();
+    refreshTextPreview(f);
+    updateFormPreview();
+  };
+  document.querySelectorAll("[data-template]").forEach((btn) => {
+    btn.onclick = () => {
+      const tpl = textTemplates().find((x) => x.id === btn.dataset.template);
+      if (!tpl) return;
+      // Szablon ustawia tabliczkę jednym kliknięciem; posuwy
+      // kalkulatora i rozmiar deski zostają z bieżącego projektu,
+      // kopie wyłączamy, a własny font/dingbats czyścimy, bo tekst
+      // szablonu ich nie używa. Nic nie zapisuje się do projektu
+      // aż do przycisku Zapisz.
+      const keep = {
+        feedEngrave: f.text.feedEngrave, feedRelief: f.text.feedRelief,
+        feedCut: f.text.feedCut, boardWidth: f.text.boardWidth,
+        boardHeight: f.text.boardHeight, boardMargin: f.text.boardMargin,
+        copyGapX: f.text.copyGapX, copyGapY: f.text.copyGapY,
+      };
+      f.text = Object.assign({}, DEFAULT_TEXT_PARAMS, keep, tpl.params,
+        { copiesOn: false, copyCount: 0, fontCustom: null,
+          dingbatFonts: [], dingbatMap: {} });
+      f.textTouched = true;
+      f.thickness = String(tpl.thickness);
+      if (!f.name.trim()) f.name = t(tpl.name);
+      f.error = null;
+      renderFormBody();
+      refreshTextPreview(f);
+      updateFormPreview();
+    };
+  });
   const fontDetails = $("#f-font-details");
   if (fontDetails) fontDetails.ontoggle = () => { f.fontsOpen = fontDetails.open; };
   const symbolDetails = $("#f-symbol-details");
@@ -12671,6 +13574,8 @@ async function saveForm() {
         : t("Pisanie: podaj grubość materiału t — program .mpr pisze litery na głębokość t-0.5."));
     if (f.text.raised && thicknessMm !== null && f.text.reliefDepth >= thicknessMm)
       return fail(t("Pisanie: głębokość reliefu musi być mniejsza niż grubość materiału t."));
+    if (!(f.text.feedEngrave > 0) || !(f.text.feedRelief > 0) || !(f.text.feedCut > 0))
+      return fail(t("Pisanie: posuwy kalkulatora czasu muszą być większe od zera (mm/min)."));
     f.saving = true; renderFormBody();
     let g;
     try {
@@ -12720,17 +13625,22 @@ async function saveForm() {
       tp.materialHeight = tp.archHeight;
     }
     const bandGeom = textShapeOf(tp) === "archband" ? archBandGeom(tp) : null;
-    payload = { name, kind: "text", widthMm: tp.materialWidth, heightMm: tp.materialHeight,
+    // Przy kopiach gabaryt projektu i nazwa DXF to deska,
+    // a DXF zawiera cały układ: litery i otwory każdej kopii,
+    // obrysy kształtu i obrys deski.
+    const layout = g.layout || textLayout(tp);
+    payload = { name, kind: "text",
+      widthMm: layout.workpieceWidth, heightMm: layout.workpieceHeight,
       radiusMm: bandGeom ? Math.round(bandGeom.R * 100) / 100 : null,
       notes: f.notes, thicknessMm,
-      dxfName: slugifyFileName(name) + "-" + formatMm(tp.materialWidth) + "x" +
-        formatMm(tp.materialHeight) + (tp.raised ? "-text-raised" : "-text") +
+      dxfName: slugifyFileName(name) + "-" + formatMm(layout.workpieceWidth) + "x" +
+        formatMm(layout.workpieceHeight) + (tp.raised ? "-text-raised" : "-text") +
         (textShapeOf(tp) !== "rect" ? "-" + textShapeOf(tp) : "") +
         (tp.cutShape ? "-cut" : "") +
+        (tp.screwHolesOn ? "-holes" : "") +
+        (tp.copiesOn ? "-copies" + layout.count : "") +
         (tp.arcOn && textShapeOf(tp) !== "archband" ? "-arc" : "") + ".dxf",
-      dxfContent: writeDxf(tp.raised || tp.cutShape || textShapeOf(tp) !== "rect"
-        ? [...g.entities, shapeOutlineEntity(tp)]
-        : g.entities),
+      dxfContent: writeDxf(textLayoutEntities(tp, g.entities, "dxf")),
       paramsJson: JSON.stringify(tp),
       imageName: null, imageDataUrl: null };
   } else if (f.kind === "upload") {

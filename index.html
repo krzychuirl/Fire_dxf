@@ -17,6 +17,13 @@
   Deploy from a branch (main, /root). Strona działa też od razu lokalnie
   bez Supabase — projekty zapisują się wtedy tylko na tym urządzeniu.
 
+  Własne fonty i dingbats z Pisania zapisują się w tej samej bazie
+  jako ukryte rekordy biblioteki (id cnc-fontlib-…) pod kodem firmy:
+  nie widać ich na liście projektów ani w Historii, pobierają się
+  na każde urządzenie po wpisaniu kodu firmy, a usunięcie fontu
+  (z potwierdzeniem) usuwa go z chmury i urządzeń przy synchronizacji.
+  Bez nowego SQL — działają na istniejących regułach tabeli projects.
+
   Wspólna baza: wypełnij CONFIG na początku skryptu na dole pliku
   (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj w Supabase SQL
   z konstantej SETUP_SQL w kodzie (instrukcji nie ma na stronie —
@@ -2264,8 +2271,13 @@ async function loadTextFont(name) {
  * szukany w fontach symboli, więc symbol działa razem z napisem
  * w podglądzie, DXF, .mpr i reliefie jak zwykła litera.
  * Własny font: plik TTF/OTF/WOFF/WOFF2 wgrany z dysku/telefonu.
- * Zapisuje się lokalnie w przeglądarce (localStorage) i pojawia
- * w wyborze fontów. Gdy plik nie jest za duży, osadza się też
+ * Zapisuje się w chmurze firmy (ukryty rekord biblioteki w tabeli
+ * projects pod kodem firmy, plik do 2 MB) i w kopii lokalnej
+ * przeglądarki, więc pojawia się w wyborze fontów na każdym
+ * urządzeniu zespołu po wpisaniu kodu firmy i nie znika po
+ * wyczyszczeniu historii przeglądarki. Plik większy niż 2 MB
+ * zostaje tylko na urządzeniu autora. Gdy plik nie jest za duży,
+ * osadza się też
  * w projekcie (paramsJson), więc koledzy widzą ten sam napis
  * i mogą go edytować; za duży font zostaje tylko na urządzeniu
  * autora — gotowy napis i tak widzą wszyscy z konturów DXF,
@@ -2376,20 +2388,41 @@ function referencedDingbatFonts(p) {
 const CUSTOM_FONTS_KEY = "cnc-dxf-firma-custom-fonts";
 const CUSTOM_DINGBATS_KEY = "cnc-dxf-firma-custom-dingbats";
 const CUSTOM_FONT_EMBED_LIMIT = 700000; // bajtów pliku; większy nie osadza się w projekcie
+const CUSTOM_FONT_CLOUD_LIMIT = 2000000; // bajtów pliku; większy nie zapisuje się w chmurze firmy
 const CUSTOM_FONT_MAX = 3000000;
-/** Biblioteka fontów na tym urządzeniu (localStorage): osobno
- *  fonty liter i osobno dingbats, ten sam kształt wpisu. */
+/** Biblioteka fontów: kopia lokalna w przeglądarce (localStorage)
+ *  plus chmura firmy (ukryte rekordy w tabeli projects, patrz
+ *  syncFontLibrary). Osobno fonty liter i osobno dingbats, ten sam
+ *  kształt wpisu: {id, name, fileName, size, data, updatedAt,
+ *  cloud, pending, deleted}. Surowa lista trzyma też znaczniki
+ *  usunięcia (deleted, bez danych pliku) — dzięki nim usunięty
+ *  z chmury font nie wraca z kopii osadzonej w projekcie, a samo
+ *  usunięcie dociera na urządzenia kolegów przy synchronizacji.
+ *  customFonts()/customDingbats() zwracają tylko żywe fonty. */
 function loadFontLibrary(key) {
     let list = [];
     try {
         const raw = window.localStorage.getItem(key);
         const parsed = raw ? JSON.parse(raw) : [];
         if (Array.isArray(parsed))
-            list = parsed.filter((e) => e && typeof e.id === "string" &&
-                typeof e.name === "string" && typeof e.data === "string" && e.data.length > 0);
+            list = parsed
+                .filter((e) => e && typeof e.id === "string" &&
+                    typeof e.name === "string" &&
+                    (e.deleted === true ||
+                        (typeof e.data === "string" && e.data.length > 0)))
+                .map((e) => ({
+                    id: e.id, name: e.name, fileName: e.fileName || "",
+                    size: Number(e.size) || 0,
+                    data: e.deleted === true ? "" : e.data,
+                    updatedAt: Number(e.updatedAt) || 0,
+                    cloud: e.cloud === true, pending: e.pending === true,
+                    deleted: e.deleted === true,
+                }));
     }
     catch { /* brak dostępu — własne fonty działają tylko w tej sesji */ }
-    for (const entry of list) registerCustomFontFace(entry);
+    for (const entry of list)
+        if (!entry.deleted && entry.data)
+            registerCustomFontFace(entry);
     return list;
 }
 function saveFontLibrary(key, list) {
@@ -2402,10 +2435,13 @@ function saveFontLibrary(key, list) {
     }
 }
 let customFontsCache = null;
-function customFonts() {
+function customFontsRaw() {
     if (!customFontsCache)
         customFontsCache = loadFontLibrary(CUSTOM_FONTS_KEY);
     return customFontsCache;
+}
+function customFonts() {
+    return customFontsRaw().filter((e) => !e.deleted);
 }
 function saveCustomFonts(list) {
     customFontsCache = list;
@@ -2415,10 +2451,13 @@ function customFontById(id) {
     return customFonts().find((e) => e.id === id) ?? null;
 }
 let customDingbatsCache = null;
-function customDingbats() {
+function customDingbatsRaw() {
     if (!customDingbatsCache)
         customDingbatsCache = loadFontLibrary(CUSTOM_DINGBATS_KEY);
     return customDingbatsCache;
+}
+function customDingbats() {
+    return customDingbatsRaw().filter((e) => !e.deleted);
 }
 function saveCustomDingbats(list) {
     customDingbatsCache = list;
@@ -2426,6 +2465,12 @@ function saveCustomDingbats(list) {
 }
 function customDingbatById(id) {
     return customDingbats().find((e) => e.id === id) ?? null;
+}
+/** Surowa lista i zapis biblioteki danego rodzaju ("font"|"dingbat"). */
+function fontLibraryOf(type) {
+    return type === "dingbat"
+        ? { raw: customDingbatsRaw, save: saveCustomDingbats }
+        : { raw: customFontsRaw, save: saveCustomFonts };
 }
 function customFontFamily(entry) {
     return "CNC-Custom-" + String(entry.id).replace(/[^A-Za-z0-9-]/g, "-");
@@ -2510,8 +2555,11 @@ async function parseCustomFontBuffer(buf, fileName) {
         String(fileName || "Własny font").replace(/\.[^.]+$/, "")).trim().slice(0, 120) || "Własny font";
     return { font, buffer, name };
 }
-/** Dodaje font z pliku do biblioteki na tym urządzeniu
- *  (fonty liter albo dingbats). Zwraca {entry, stored, font}. */
+/** Dodaje font z pliku do biblioteki (fonty liter albo dingbats):
+ *  kopia lokalna od razu, a plik do 2 MB wysyła się też do chmury
+ *  firmy. Zwraca {entry, stored, cloud, font}, gdzie cloud to
+ *  "ok" (w chmurze) | "pending" (wyśle się przy synchronizacji) |
+ *  "local" (brak kodu firmy / bazy) | "toobig" (ponad 2 MB). */
 async function addFontFileToLibrary(file, library) {
     if (!file)
         return null;
@@ -2522,11 +2570,14 @@ async function addFontFileToLibrary(file, library) {
         library.validate(font);
     const data = arrayBufferToBase64(buffer);
     const list = library.list().slice();
-    const existing = list.findIndex((e) => e.name === name && e.size === buffer.byteLength);
+    const existing = list.findIndex((e) => !e.deleted && e.name === name && e.size === buffer.byteLength);
     const entry = {
         id: existing >= 0 ? list[existing].id
             : library.idPrefix + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
         name, fileName: file.name, size: buffer.byteLength, data,
+        updatedAt: Date.now(),
+        cloud: existing >= 0 ? Boolean(list[existing].cloud) : false,
+        pending: true, deleted: false,
     };
     if (existing >= 0)
         list[existing] = entry;
@@ -2535,15 +2586,60 @@ async function addFontFileToLibrary(file, library) {
     const stored = library.save(list);
     registerCustomFontFace(entry);
     textFontCache.set(library.cachePrefix + entry.id + ":" + entry.size, font);
-    return { entry, stored, font };
+    let cloud = "local";
+    if (entry.size > CUSTOM_FONT_CLOUD_LIMIT) {
+        entry.pending = false;
+        library.save(list);
+        cloud = "toobig";
+    }
+    else if (typeof pushFontEntryToCloud === "function") {
+        cloud = await pushFontEntryToCloud(entry, library.type);
+        if (cloud === "ok") {
+            entry.cloud = true;
+            entry.pending = false;
+            library.save(list);
+        }
+    }
+    return { entry, stored, cloud, font };
 }
 function addCustomFontFile(file) {
     return addFontFileToLibrary(file, {
-        list: customFonts, save: saveCustomFonts, idPrefix: "cf-", cachePrefix: "custom:",
+        type: "font", list: customFontsRaw, save: saveCustomFonts, idPrefix: "cf-", cachePrefix: "custom:",
     });
 }
-function removeCustomFont(id) {
-    saveCustomFonts(customFonts().filter((e) => e.id !== id));
+/** Usuwa font z biblioteki: na urządzeniu zostaje sam znacznik
+ *  usunięcia (bez pliku), który wysyła się do chmury i przy
+ *  synchronizacji usuwa font też z urządzeń kolegów, zwalniając
+ *  miejsce w chmurze. Projekty z osadzonym fontem zachowują
+ *  gotowe kontury w DXF/.mpr. Zwraca stan chmury jak przy dodaniu. */
+async function removeFontFromLibrary(id, type) {
+    const lib = fontLibraryOf(type);
+    const list = lib.raw().slice();
+    const idx = list.findIndex((e) => e.id === id && !e.deleted);
+    if (idx < 0)
+        return "local";
+    const entry = Object.assign({}, list[idx], {
+        data: "", deleted: true, updatedAt: Date.now(), pending: true,
+    });
+    list[idx] = entry;
+    lib.save(list);
+    if (typeof pushFontEntryToCloud === "function") {
+        const cloud = await pushFontEntryToCloud(entry, type);
+        if (cloud === "ok") {
+            entry.cloud = true;
+            entry.pending = false;
+            lib.save(list);
+        }
+        return cloud;
+    }
+    return "local";
+}
+async function removeCustomFont(id) {
+    const cloud = await removeFontFromLibrary(id, "font");
+    for (const key of [...textFontCache.keys()])
+        if (key.startsWith("custom:" + id + ":"))
+            textFontCache.delete(key);
+    return cloud;
 }
 /** Glify fontu dingbats do siatki: tylko te z konturem, bez
  *  .notdef i bez pustych znaków. Glif bez znaku Unicode dostaje
@@ -2620,7 +2716,7 @@ function dingbatGlyphList(entry) {
 async function addCustomDingbatFile(file) {
     let glyphs = null;
     const result = await addFontFileToLibrary(file, {
-        list: customDingbats, save: saveCustomDingbats, idPrefix: "db-", cachePrefix: "dingbat:",
+        type: "dingbat", list: customDingbatsRaw, save: saveCustomDingbats, idPrefix: "db-", cachePrefix: "dingbat:",
         validate: (font) => {
             glyphs = dingbatGlyphsOfFont(font);
             if (glyphs.length === 0)
@@ -2631,33 +2727,47 @@ async function addCustomDingbatFile(file) {
         dingbatGlyphCache.set(result.entry.id + ":" + result.entry.size, glyphs);
     return result;
 }
-function removeCustomDingbat(id) {
-    saveCustomDingbats(customDingbats().filter((e) => e.id !== id));
+async function removeCustomDingbat(id) {
+    const cloud = await removeFontFromLibrary(id, "dingbat");
     for (const key of [...dingbatGlyphCache.keys()])
         if (key.startsWith(id + ":"))
             dingbatGlyphCache.delete(key);
     for (const key of [...textFontCache.keys()])
         if (key.startsWith("dingbat:" + id + ":"))
             textFontCache.delete(key);
+    return cloud;
 }
 /** Font osadzony w projekcie trafia też do biblioteki na tym
- *  urządzeniu, więc kolega może go wybrać w innych projektach. */
+ *  urządzeniu, więc kolega może go wybrać w innych projektach.
+ *  Font usunięty z chmury (znacznik usunięcia) NIE wraca tą drogą
+ *  do biblioteki — projekt zachowuje tylko własne kontury.
+ *  Wpis z importu ma updatedAt 0: przy synchronizacji biblioteki
+ *  wygrywa z nim zapis z chmury, a bez zapisu w chmurze font
+ *  wyśle się do chmury jak każdy inny z biblioteki. */
 function importEmbeddedCustomFont(fc) {
-    if (!fc || !fc.data || customFontById(fc.id))
+    if (!fc || !fc.data)
         return;
-    const entry = { id: fc.id, name: fc.name, fileName: fc.fileName || "", size: fc.size || 0, data: fc.data };
-    saveCustomFonts([entry, ...customFonts()]);
+    const raw = customFontsRaw();
+    if (raw.some((e) => e.id === fc.id))
+        return;
+    if (customFonts().some((e) => e.name === fc.name && e.size === (fc.size || 0)))
+        return;
+    const entry = { id: fc.id, name: fc.name, fileName: fc.fileName || "", size: fc.size || 0, data: fc.data, updatedAt: 0, cloud: false, pending: false, deleted: false };
+    saveCustomFonts([entry, ...raw]);
     registerCustomFontFace(entry);
 }
 function importEmbeddedDingbatFont(ref) {
-    if (!ref || !ref.data || customDingbatById(ref.id))
+    if (!ref || !ref.data)
+        return;
+    const raw = customDingbatsRaw();
+    if (raw.some((e) => e.id === ref.id))
         return;
     // Ten sam font już jest na urządzeniu pod innym id — nie
     // dublujemy go w siatce, projekt połączy się z nim po nazwie.
     if (customDingbats().some((e) => e.name === ref.name && e.size === ref.size))
         return;
-    const entry = { id: ref.id, name: ref.name, fileName: ref.fileName || "", size: ref.size || 0, data: ref.data };
-    saveCustomDingbats([entry, ...customDingbats()]);
+    const entry = { id: ref.id, name: ref.name, fileName: ref.fileName || "", size: ref.size || 0, data: ref.data, updatedAt: 0, cloud: false, pending: false, deleted: false };
+    saveCustomDingbats([entry, ...raw]);
     registerCustomFontFace(entry);
 }
 function importEmbeddedFontsFromProjects(projects) {
@@ -7925,7 +8035,36 @@ const EXTRA_EN = {
   "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "The font works, but the browser has no room to save it permanently on this device. After closing the page you will need to upload it again — it will be saved in the project if the file is not too big.",
   "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Could not load this font. Choose a TTF, OTF, WOFF or WOFF2 file.",
   "Własne fonty, symbole i napis po łuku": "Custom fonts, symbols and text on an arc",
-  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font or your own dingbats (saved in the browser, and up to about 700 kB also in the project for colleagues; insert glyphs from your dingbats from the grid in the Symbols panel), insert symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a przyciskiem × usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font or your own dingbats (saved in the browser, and up to about 700 kB also in the project for colleagues; insert glyphs from your dingbats from the grid in the Symbols panel), insert symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
+  "tylko to urządzenie": "this device only",
+  "czeka na wysłanie do chmury": "waiting to send to the cloud",
+  "w chmurze": "in the cloud",
+  "Fonty i dingbats zapisują się tylko na tym urządzeniu — wspólna baza firmy nie jest podłączona.": "Fonts and dingbats are saved only on this device — the company database is not connected.",
+  "Fonty i dingbats zapisują się na tym urządzeniu. Po wpisaniu kodu firmy zapiszą się też w chmurze firmy i pobiorą na inne urządzenia zespołu.": "Fonts and dingbats are saved on this device. After you enter the company code they will also be saved in the company cloud and downloaded to the team's other devices.",
+  "Pobieram bibliotekę fontów z chmury firmy…": "Downloading the font library from the company cloud…",
+  "Fonty i dingbats czekają na wysłanie do chmury firmy — wyślą się przy synchronizacji.": "Fonts and dingbats are waiting to be sent to the company cloud — they will go with the next sync.",
+  "Nie udało się połączyć z chmurą fontów. Fonty są zapisane na tym urządzeniu i wyślą się przy następnej synchronizacji.": "Could not reach the font cloud. The fonts are saved on this device and will be sent at the next sync.",
+  "Fonty i dingbats są zapisane w chmurze firmy — po wyczyszczeniu historii przeglądarki pobiorą się same po wpisaniu kodu firmy.": "Fonts and dingbats are saved in the company cloud — after clearing the browser history they download again by themselves once you enter the company code.",
+  "Biblioteka: fonty {nf} ({sf}) · dingbats {nd} ({sd}) · razem {total}": "Library: fonts {nf} ({sf}) · dingbats {nd} ({sd}) · total {total}",
+  "Ten plik jest za duży do chmury firmy (limit 2 MB), więc zostaje tylko na tym urządzeniu. Wybierz mniejszy plik fontu, żeby zapisał się w chmurze i na urządzeniach kolegów.": "This file is too big for the company cloud (2 MB limit), so it stays only on this device. Choose a smaller font file so it is saved in the cloud and on your colleagues' devices.",
+  "Zapisano na tym urządzeniu — do chmury firmy wyśle się przy następnej synchronizacji.": "Saved on this device — it will be sent to the company cloud at the next sync.",
+  "Zapisano na tym urządzeniu. Po wpisaniu kodu firmy zapisze się też w chmurze firmy.": "Saved on this device. After you enter the company code it will also be saved in the company cloud.",
+  "Font jest zapisany w chmurze firmy, ale przeglądarka nie ma miejsca na kopię na tym urządzeniu — po odświeżeniu strony pobierze się sam z chmury.": "The font is saved in the company cloud, but the browser has no room for a copy on this device — after refreshing the page it will download from the cloud by itself.",
+  "Własny font (też dingbats z symbolami zamiast liter) zapisuje się w chmurze firmy (plik do 2 MB) i pojawia na początku listy na każdym urządzeniu zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki go nie usuwa. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.": "Your own font (dingbats with symbols instead of letters too) is saved in the company cloud (file up to 2 MB) and appears at the top of the list on every team device after entering the company code — clearing the browser history does not remove it. A file up to about 700 kB is also saved with the project. Bigger than 2 MB stays only on this device.",
+  "Własne dingbats zapisują się w chmurze firmy (plik do 2 MB) i pobierają na każde urządzenie zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki ich nie usuwa. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.": "Your own dingbats are saved in the company cloud (file up to 2 MB) and download to every team device after entering the company code — clearing the browser history does not remove them. After uploading, a grid of glyphs from that font appears below — tap a glyph to insert it into the text. A file up to about 700 kB is also saved with the project. Bigger than 2 MB stays only on this device.",
+  "Usuń font dingbats {font} z chmury i urządzeń": "Delete the dingbats font {font} from the cloud and devices",
+  "Usuń własny font {font} z chmury i urządzeń": "Delete your font {font} from the cloud and devices",
+  "Usuń z chmury": "Delete from the cloud",
+  "Usuń z urządzenia": "Delete from this device",
+  "Usunąć dingbats „{font}” z chmury?": "Delete the dingbats “{font}” from the cloud?",
+  "Usunąć dingbats „{font}” z tego urządzenia?": "Delete the dingbats “{font}” from this device?",
+  "Usunąć font „{font}” z chmury?": "Delete the font “{font}” from the cloud?",
+  "Usunąć font „{font}” z tego urządzenia?": "Delete the font “{font}” from this device?",
+  "Font dingbats ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty z symbolami z tego fontu zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji symboli trzeba będzie wgrać plik fontu ponownie.": "The dingbats font ({size}) will disappear from the company cloud and from all team devices at the next sync, freeing space in the library. Projects with symbols from this font keep their finished outlines — DXF and .mpr keep working, and to edit the symbols you will need to upload the font file again.",
+  "Font ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty, które już używają tego fontu, zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji napisu trzeba będzie wgrać plik fontu ponownie.": "The font ({size}) will disappear from the company cloud and from all team devices at the next sync, freeing space in the library. Projects that already use this font keep their finished outlines — DXF and .mpr keep working, and to edit the text you will need to upload the font file again.",
+  "Font ({size}) jest zapisany tylko na tym urządzeniu, więc zniknie tylko stąd. Projekty, które już go używają, zachowają gotowe kontury — DXF i .mpr działają dalej.": "The font ({size}) is saved only on this device, so it will disappear only from here. Projects that already use it keep their finished outlines — DXF and .mpr keep working.",
+  "Font dingbats „{font}” usunięty. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "The dingbats font “{font}” was deleted. Its symbols are in the text — upload the file again to keep editing them, or remove the symbols from the text.",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a przyciskiem × usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "in Writing, upload your own TTF/OTF/WOFF/WOFF2 font or your own dingbats (a file up to 2 MB is saved in the company cloud and downloads to every device after entering the company code, so clearing the browser does not remove it; up to about 700 kB it is also saved in the project for colleagues; each font shows its size and the library total, and the × button deletes a font from the cloud and devices after confirmation; insert glyphs from your dingbats from the grid in the Symbols panel), insert symbols from the palette and switch on text on an arc with radius and top/bottom direction — everything works in the preview, DXF, .mpr and raised letters",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -8224,7 +8363,36 @@ const EXTRA_MD = {
   "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.": "Fontul funcționează, dar browserul nu are loc să-l salveze permanent pe acest dispozitiv. După închiderea paginii va trebui încărcat din nou — în proiect se va salva dacă fișierul nu este prea mare.",
   "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.": "Nu s-a putut încărca acest font. Alege un fișier TTF, OTF, WOFF sau WOFF2.",
   "Własne fonty, symbole i napis po łuku": "Fonturi proprii, simboluri și text pe arc",
-  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu sau dingbats proprii TTF/OTF/WOFF/WOFF2 (se salvează în browser, iar până la aprox. 700 kB și în proiect pentru colegi; glifele din dingbats proprii le inserezi din grila din panoul Simboluri), inserează simboluri din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a przyciskiem × usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu sau dingbats proprii TTF/OTF/WOFF/WOFF2 (se salvează în browser, iar până la aprox. 700 kB și în proiect pentru colegi; glifele din dingbats proprii le inserezi din grila din panoul Simboluri), inserează simboluri din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
+  "tylko to urządzenie": "doar acest dispozitiv",
+  "czeka na wysłanie do chmury": "așteaptă trimiterea în cloud",
+  "w chmurze": "în cloud",
+  "Fonty i dingbats zapisują się tylko na tym urządzeniu — wspólna baza firmy nie jest podłączona.": "Fonturile și dingbats se salvează doar pe acest dispozitiv — baza comună a firmei nu este conectată.",
+  "Fonty i dingbats zapisują się na tym urządzeniu. Po wpisaniu kodu firmy zapiszą się też w chmurze firmy i pobiorą na inne urządzenia zespołu.": "Fonturile și dingbats se salvează pe acest dispozitiv. După introducerea codului firmei se vor salva și în cloudul firmei și se vor descărca pe celelalte dispozitive ale echipei.",
+  "Pobieram bibliotekę fontów z chmury firmy…": "Se descarcă biblioteca de fonturi din cloudul firmei…",
+  "Fonty i dingbats czekają na wysłanie do chmury firmy — wyślą się przy synchronizacji.": "Fonturile și dingbats așteaptă trimiterea în cloudul firmei — vor pleca la următoarea sincronizare.",
+  "Nie udało się połączyć z chmurą fontów. Fonty są zapisane na tym urządzeniu i wyślą się przy następnej synchronizacji.": "Nu s-a putut face legătura cu cloudul de fonturi. Fonturile sunt salvate pe acest dispozitiv și vor fi trimise la următoarea sincronizare.",
+  "Fonty i dingbats są zapisane w chmurze firmy — po wyczyszczeniu historii przeglądarki pobiorą się same po wpisaniu kodu firmy.": "Fonturile și dingbats sunt salvate în cloudul firmei — după ștergerea istoricului browserului se descarcă singure după introducerea codului firmei.",
+  "Biblioteka: fonty {nf} ({sf}) · dingbats {nd} ({sd}) · razem {total}": "Bibliotecă: fonturi {nf} ({sf}) · dingbats {nd} ({sd}) · total {total}",
+  "Ten plik jest za duży do chmury firmy (limit 2 MB), więc zostaje tylko na tym urządzeniu. Wybierz mniejszy plik fontu, żeby zapisał się w chmurze i na urządzeniach kolegów.": "Acest fișier este prea mare pentru cloudul firmei (limită 2 MB), așa că rămâne doar pe acest dispozitiv. Alege un fișier de font mai mic ca să se salveze în cloud și pe dispozitivele colegilor.",
+  "Zapisano na tym urządzeniu — do chmury firmy wyśle się przy następnej synchronizacji.": "Salvat pe acest dispozitiv — va fi trimis în cloudul firmei la următoarea sincronizare.",
+  "Zapisano na tym urządzeniu. Po wpisaniu kodu firmy zapisze się też w chmurze firmy.": "Salvat pe acest dispozitiv. După introducerea codului firmei se va salva și în cloudul firmei.",
+  "Font jest zapisany w chmurze firmy, ale przeglądarka nie ma miejsca na kopię na tym urządzeniu — po odświeżeniu strony pobierze się sam z chmury.": "Fontul este salvat în cloudul firmei, dar browserul nu are loc pentru o copie pe acest dispozitiv — după reîncărcarea paginii se va descărca singur din cloud.",
+  "Własny font (też dingbats z symbolami zamiast liter) zapisuje się w chmurze firmy (plik do 2 MB) i pojawia na początku listy na każdym urządzeniu zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki go nie usuwa. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.": "Fontul propriu (și dingbats cu simboluri în loc de litere) se salvează în cloudul firmei (fișier de până la 2 MB) și apare la începutul listei pe fiecare dispozitiv al echipei după introducerea codului firmei — ștergerea istoricului browserului nu îl îndepărtează. Un fișier de până la aprox. 700 kB se salvează și împreună cu proiectul. Mai mare de 2 MB rămâne doar pe acest dispozitiv.",
+  "Własne dingbats zapisują się w chmurze firmy (plik do 2 MB) i pobierają na każde urządzenie zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki ich nie usuwa. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.": "Dingbats proprii se salvează în cloudul firmei (fișier de până la 2 MB) și se descarcă pe fiecare dispozitiv al echipei după introducerea codului firmei — ștergerea istoricului browserului nu le îndepărtează. După încărcare, mai jos apare o grilă cu glifele acestui font — atinge un glif ca să-l inserezi în text. Un fișier de până la aprox. 700 kB se salvează și împreună cu proiectul. Mai mare de 2 MB rămâne doar pe acest dispozitiv.",
+  "Usuń font dingbats {font} z chmury i urządzeń": "Șterge fontul dingbats {font} din cloud și de pe dispozitive",
+  "Usuń własny font {font} z chmury i urządzeń": "Șterge fontul propriu {font} din cloud și de pe dispozitive",
+  "Usuń z chmury": "Șterge din cloud",
+  "Usuń z urządzenia": "Șterge de pe dispozitiv",
+  "Usunąć dingbats „{font}” z chmury?": "Ștergi dingbats „{font}” din cloud?",
+  "Usunąć dingbats „{font}” z tego urządzenia?": "Ștergi dingbats „{font}” de pe acest dispozitiv?",
+  "Usunąć font „{font}” z chmury?": "Ștergi fontul „{font}” din cloud?",
+  "Usunąć font „{font}” z tego urządzenia?": "Ștergi fontul „{font}” de pe acest dispozitiv?",
+  "Font dingbats ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty z symbolami z tego fontu zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji symboli trzeba będzie wgrać plik fontu ponownie.": "Fontul dingbats ({size}) va dispărea din cloudul firmei și de pe toate dispozitivele echipei la următoarea sincronizare, eliberând loc în bibliotecă. Proiectele cu simboluri din acest font păstrează contururile gata — DXF și .mpr funcționează în continuare, iar pentru editarea simbolurilor va trebui încărcat din nou fișierul fontului.",
+  "Font ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty, które już używają tego fontu, zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji napisu trzeba będzie wgrać plik fontu ponownie.": "Fontul ({size}) va dispărea din cloudul firmei și de pe toate dispozitivele echipei la următoarea sincronizare, eliberând loc în bibliotecă. Proiectele care folosesc deja acest font păstrează contururile gata — DXF și .mpr funcționează în continuare, iar pentru editarea textului va trebui încărcat din nou fișierul fontului.",
+  "Font ({size}) jest zapisany tylko na tym urządzeniu, więc zniknie tylko stąd. Projekty, które już go używają, zachowają gotowe kontury — DXF i .mpr działają dalej.": "Fontul ({size}) este salvat doar pe acest dispozitiv, așa că va dispărea doar de aici. Proiectele care îl folosesc deja păstrează contururile gata — DXF și .mpr funcționează în continuare.",
+  "Font dingbats „{font}” usunięty. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu.": "Fontul dingbats „{font}” a fost șters. Simbolurile lui sunt în text — încarcă fișierul din nou ca să le editezi în continuare sau șterge simbolurile din text.",
+  "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a przyciskiem × usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach": "în Scriere încarcă fontul propriu sau dingbats proprii TTF/OTF/WOFF/WOFF2 (un fișier de până la 2 MB se salvează în cloudul firmei și se descarcă pe fiecare dispozitiv după introducerea codului firmei, așa că ștergerea browserului nu îl îndepărtează; până la aprox. 700 kB se salvează și în proiect pentru colegi; la fiecare font se vede mărimea și totalul bibliotecii, iar cu butonul × ștergi fontul din cloud și de pe dispozitive după confirmare; glifele din dingbats proprii le inserezi din grila din panoul Simboluri), inserează simboluri din paletă și activează textul pe arc cu rază și direcție sus/jos — totul funcționează în previzualizare, DXF, .mpr și litere reliefate",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -8253,7 +8421,7 @@ const RULES = [
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
-  ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (zapisują się w przeglądarce, a do ok. 700 kB także w projekcie dla kolegów; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
+  ["Własne fonty, symbole i napis po łuku", "w Pisaniu wgraj własny font albo własne dingbats TTF/OTF/WOFF/WOFF2 (plik do 2 MB zapisuje się w chmurze firmy i pobiera na każde urządzenie po wpisaniu kodu firmy, więc czyszczenie przeglądarki go nie usuwa; do ok. 700 kB zapisuje się też w projekcie dla kolegów; przy foncie widać rozmiar i łączne zajęcie biblioteki, a przyciskiem × usuwasz font z chmury i urządzeń po potwierdzeniu; glify własnych dingbats wstawiasz z siatki w panelu Symbole), wstawiaj symbole z palety i włącz napis po łuku z promieniem i kierunkiem góra/dół — wszystko działa w podglądzie, DXF, .mpr i wypukłych literach"],
   ["Uwagi w języku każdej osoby", "uwaga przy projekcie tłumaczy się sama na polski, angielski albo mołdawski — oryginał zostaje pod tłumaczeniem"],
 ];
 
@@ -8282,6 +8450,8 @@ const state = {
   bulkBusy: false,
   historyRemoteCount: null, // liczba projektów w Historii wg bazy (null = baza jej nie podaje)
   pendingDownload: null,
+  fontDeleteTarget: null, // {type:"font"|"dingbat", id} — potwierdzenie usunięcia z chmury
+  formScrollTop: null, // pozycja przewijania formularza na czas potwierdzenia
 };
 let baseT = makeT(state.lang);
 function t(source, vars) {
@@ -8518,7 +8688,8 @@ async function syncNow(manual) {
       }
     }
     const res = await sbFetch(
-      "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode),
+      "/rest/v1/projects?select=id,data&company_code=eq." + encodeURIComponent(state.companyCode) +
+        "&id=not.like.cnc-fontlib-*",
       { headers: sbHeaders() },
     );
     const rows = await res.json();
@@ -8574,6 +8745,7 @@ async function syncNow(manual) {
     }
     await fetchHistoryCount();
     importEmbeddedFontsFromProjects(state.projects);
+    await syncFontLibrary(Boolean(manual));
     sortProjects();
     state.sync.status = pushFailed ? "error" : "ok";
     if (!pushFailed) state.sync.lastSync = Date.now();
@@ -8586,6 +8758,203 @@ async function syncNow(manual) {
     renderSyncBar();
     renderContent();
   }
+}
+
+// --- Chmurowa biblioteka własnych fontów i dingbats ---
+// Fonty trzyma ta sama tabela projects co projekty, jako ukryte
+// rekordy biblioteki: id "cnc-fontlib-<id fontu>", w data kind
+// "fontlib" (nie ma go w KIND_LABEL, więc normalizeProject je
+// odrzuca) i deletedAt zawsze null — dzięki temu nie widać ich
+// na liście projektów ani w folderze Historia, nie wliczają się
+// do licznika Historii i nie trzeba nowego SQL: działają na
+// istniejących regułach cnc_select/cnc_insert/cnc_update za kodem
+// firmy. Synchronizacja projektów pomija je filtrem id, a biblioteka
+// pobiera się osobno po wpisaniu kodu firmy i przy odświeżaniu.
+// Usunięcie fontu zapisuje w rekordzie znacznik deleted i kasuje
+// plik fontu z rekordu (miejsce w chmurze się zwalnia), a urządzenia
+// kolegów usuwają swoją kopię przy najbliższej synchronizacji.
+// Projekty z osadzonym fontem zachowują gotowe kontury w DXF/.mpr.
+let fontLibStatus = "unknown"; // unknown | ok | error
+let fontLibLastFetch = 0;
+let fontLibBusy = false;
+function fontLibRowId(entryId) { return "cnc-fontlib-" + entryId; }
+/**
+ * Wysyła jeden wpis biblioteki (font albo znacznik usunięcia) do
+ * chmury firmy — PATCH istniejącego rekordu, INSERT nowego, jak
+ * przy projektach. Zwraca "ok" | "pending" (błąd, wyśle się przy
+ * synchronizacji) | "local" (brak bazy albo kodu firmy) |
+ * "toobig" (plik ponad limit chmury, zostaje na urządzeniu).
+ */
+async function pushFontEntryToCloud(entry, type) {
+  if (!entry.deleted && (entry.size || 0) > CUSTOM_FONT_CLOUD_LIMIT) return "toobig";
+  if (!supabaseConfigured() || !state.companyCode) return "local";
+  const updatedAt = entry.updatedAt || Date.now();
+  const payload = {
+    company_code: state.companyCode,
+    data: {
+      kind: "fontlib", fontType: type, entryId: entry.id,
+      name: entry.name, fileName: entry.fileName || "",
+      size: entry.size || 0, data: entry.deleted ? "" : entry.data,
+      deleted: Boolean(entry.deleted), updatedAt,
+      createdAt: updatedAt, deletedAt: null,
+    },
+    updated_at: new Date(updatedAt).toISOString(),
+  };
+  const rowId = fontLibRowId(entry.id);
+  const patch = () => fetch(
+    sbUrl("/rest/v1/projects?id=eq." + encodeURIComponent(rowId)),
+    { method: "PATCH", headers: sbHeaders({ Prefer: "return=minimal,count=exact" }),
+      body: JSON.stringify(payload) },
+  );
+  try {
+    const patchRes = await patch();
+    if (!patchRes.ok) throw await supabaseHttpError("PATCH fontlib", patchRes);
+    if (Number((patchRes.headers.get("content-range") || "").split("/")[1]) >= 1) return "ok";
+    const insertRes = await fetch(sbUrl("/rest/v1/projects"), {
+      method: "POST", headers: sbHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify([Object.assign({ id: rowId }, payload)]),
+    });
+    if (insertRes.ok) return "ok";
+    if (insertRes.status === 409) {
+      // Rekord powstał w międzyczasie na innym urządzeniu.
+      const retryRes = await patch();
+      if (retryRes.ok &&
+          Number((retryRes.headers.get("content-range") || "").split("/")[1]) >= 1) return "ok";
+    }
+    throw await supabaseHttpError("INSERT fontlib", insertRes);
+  } catch (err) {
+    console.error("[CNC Dxf] Biblioteka fontów: wysyłka fontu " + entry.id + " nie powiodła się.", err);
+    return "pending";
+  }
+}
+/** Wpisy biblioteki czekające na wysłanie do chmury. */
+function pendingFontEntries() {
+  const out = [];
+  for (const type of ["font", "dingbat"]) {
+    for (const entry of fontLibraryOf(type).raw())
+      if (entry.pending) out.push({ entry, type });
+  }
+  return out;
+}
+/** Wysyła zaległe wpisy biblioteki; zwraca liczbę nieudanych. */
+async function pushPendingFontEntries() {
+  let failed = 0;
+  for (const { entry, type } of pendingFontEntries()) {
+    const result = await pushFontEntryToCloud(entry, type);
+    if (result === "ok") {
+      entry.cloud = true;
+      entry.pending = false;
+      const lib = fontLibraryOf(type);
+      lib.save(lib.raw());
+    } else if (result === "toobig") {
+      entry.pending = false;
+      const lib = fontLibraryOf(type);
+      lib.save(lib.raw());
+    } else if (result === "pending") failed += 1;
+  }
+  return failed;
+}
+/**
+ * Synchronizacja biblioteki fontów z chmurą firmy: pobiera ukryte
+ * rekordy biblioteki, łączy je z kopią lokalną (nowszy updatedAt
+ * wygrywa; niewysłana zmiana z tego urządzenia wygrywa ze starszą
+ * kopią z chmury; znacznik usunięcia usuwa font z urządzenia),
+ * wysyła zaległe dodatki/usunięcia oraz fonty, których w chmurze
+ * jeszcze nie ma (np. dodane przed tą funkcją albo bez kodu firmy).
+ * Pobranie całej biblioteki najwyżej raz na minutę (ręczne
+ * odświeżenie i wpisanie kodu firmy pobierają od razu), zaległe
+ * wysyłki idą przy każdej synchronizacji projektów.
+ */
+async function syncFontLibrary(force) {
+  if (!supabaseConfigured() || !state.companyCode || fontLibBusy) return;
+  const now = Date.now();
+  if (!force && now - fontLibLastFetch < 60000) {
+    if (pendingFontEntries().length) {
+      fontLibBusy = true;
+      try {
+        fontLibStatus = (await pushPendingFontEntries()) ? "error" : "ok";
+      } finally { fontLibBusy = false; }
+    }
+    return;
+  }
+  fontLibBusy = true;
+  let changed = false;
+  try {
+    const res = await sbFetch(
+      "/rest/v1/projects?select=id,data&company_code=eq." +
+        encodeURIComponent(state.companyCode) + "&id=like.cnc-fontlib-*",
+      { headers: sbHeaders() },
+    );
+    const rows = await res.json();
+    const remote = { font: new Map(), dingbat: new Map() };
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const d = row && row.data;
+      if (!d || d.kind !== "fontlib" || typeof d.entryId !== "string" ||
+          typeof d.name !== "string" || !remote[d.fontType]) continue;
+      if (!d.deleted && (typeof d.data !== "string" || !d.data)) continue;
+      remote[d.fontType].set(d.entryId, {
+        id: d.entryId, name: d.name, fileName: d.fileName || "",
+        size: Number(d.size) || 0, data: d.deleted ? "" : d.data,
+        updatedAt: Number(d.updatedAt) || 0,
+        cloud: true, pending: false, deleted: Boolean(d.deleted),
+      });
+    }
+    for (const type of ["font", "dingbat"]) {
+      const lib = fontLibraryOf(type);
+      const local = lib.raw().slice();
+      const byId = new Map(local.map((e) => [e.id, e]));
+      for (const remoteEntry of remote[type].values()) {
+        const localEntry = byId.get(remoteEntry.id);
+        if (!localEntry) {
+          byId.set(remoteEntry.id, remoteEntry);
+          changed = true;
+          continue;
+        }
+        const localWins = localEntry.pending &&
+          (localEntry.updatedAt || 0) >= (remoteEntry.updatedAt || 0);
+        if (!localWins && (remoteEntry.updatedAt || 0) >= (localEntry.updatedAt || 0) &&
+            (remoteEntry.deleted !== localEntry.deleted ||
+             remoteEntry.data !== localEntry.data || !localEntry.cloud)) {
+          byId.set(remoteEntry.id, remoteEntry);
+          changed = true;
+        }
+      }
+      // Fonty z tego urządzenia, których w chmurze jeszcze nie ma,
+      // wysyłamy (migracja biblioteki sprzed chmury i dodatki bez
+      // kodu firmy); za duże zostają tylko na urządzeniu.
+      for (const entry of byId.values()) {
+        if (!remote[type].has(entry.id) &&
+            (entry.deleted || (entry.size || 0) <= CUSTOM_FONT_CLOUD_LIMIT))
+          entry.pending = true;
+      }
+      const merged = [...byId.values()]
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      lib.save(merged);
+      for (const entry of merged)
+        if (!entry.deleted && entry.data) registerCustomFontFace(entry);
+    }
+    fontLibLastFetch = now;
+    fontLibStatus = (await pushPendingFontEntries()) ? "error" : "ok";
+  } catch (err) {
+    console.error("[CNC Dxf] Biblioteka fontów: synchronizacja nie powiodła się.", err);
+    fontLibStatus = "error";
+  } finally {
+    fontLibBusy = false;
+    if (changed && state.form && state.form.kind === "text") {
+      relinkMissingDingbatFonts(state.form.text);
+      renderFormBodyPreservingScroll();
+      refreshTextPreview(state.form);
+      updateFormPreview();
+    }
+  }
+}
+/** Przebudowa formularza bez utraty pozycji przewijania okna. */
+function renderFormBodyPreservingScroll() {
+  const back = document.querySelector(".modal-back");
+  const top = back ? back.scrollTop : 0;
+  renderFormBody();
+  const backAgain = document.querySelector(".modal-back");
+  if (backAgain) backAgain.scrollTop = top;
 }
 /** Zapis projektu: najpierw lokalnie, potem do wspólnej bazy. */
 async function saveProject(p) {
@@ -9308,6 +9677,8 @@ function renderSyncBar() {
   const logout = $("#logout-btn");
   if (logout) logout.onclick = () => {
     state.companyCode = "";
+    fontLibStatus = "unknown";
+    fontLibLastFetch = 0;
     state.historyRemoteCount = null;
     resetHistoryState();
     state.view = "projects";
@@ -10519,6 +10890,62 @@ function sliderHtml(label, key, value, display, min, max, step) {
     esc(display) + '</output></span><input type="range" data-slider="' + key + '" aria-label="' + esc(label) +
     '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"></label>';
 }
+
+/** Rozmiar pliku fontu do pokazania przy foncie i w bibliotece. */
+function formatFontSize(bytes) {
+  const n = Number(bytes) || 0;
+  const sep = state.lang === "en" ? "." : ",";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return Math.round(n / 1024) + " kB";
+  return (Math.round(n / 1024 / 102.4) / 10).toFixed(1).replace(".", sep) + " MB";
+}
+/** Gdzie zapisany jest ten font: chmura firmy czy tylko urządzenie. */
+function fontCloudLabel(entry) {
+  if ((entry.size || 0) > CUSTOM_FONT_CLOUD_LIMIT) return t("tylko to urządzenie");
+  if (entry.pending && supabaseConfigured() && state.companyCode)
+    return t("czeka na wysłanie do chmury");
+  if (entry.cloud) return t("w chmurze");
+  return t("tylko to urządzenie");
+}
+/** Status zapisu biblioteki fontów i jej łączne zajęcie. */
+function fontLibraryStatusHtml() {
+  const fonts = customFonts(), dings = customDingbats();
+  const sum = (list) => list.reduce((a, e) => a + (e.size || 0), 0);
+  let status, cls = "tiny dim";
+  if (!supabaseConfigured())
+    status = t("Fonty i dingbats zapisują się tylko na tym urządzeniu — wspólna baza firmy nie jest podłączona.");
+  else if (!state.companyCode)
+    status = t("Fonty i dingbats zapisują się na tym urządzeniu. Po wpisaniu kodu firmy zapiszą się też w chmurze firmy i pobiorą na inne urządzenia zespołu.");
+  else if (fontLibStatus === "unknown")
+    status = t("Pobieram bibliotekę fontów z chmury firmy…");
+  else if (pendingFontEntries().length)
+    status = t("Fonty i dingbats czekają na wysłanie do chmury firmy — wyślą się przy synchronizacji.");
+  else if (fontLibStatus === "error") {
+    status = t("Nie udało się połączyć z chmurą fontów. Fonty są zapisane na tym urządzeniu i wyślą się przy następnej synchronizacji.");
+    cls = "form-warn";
+  } else
+    status = t("Fonty i dingbats są zapisane w chmurze firmy — po wyczyszczeniu historii przeglądarki pobiorą się same po wpisaniu kodu firmy.");
+  return '<p class="' + cls + '" style="margin:.35rem 0 0" role="status">' + esc(status) + "</p>" +
+    '<p class="tiny dim" style="margin:.2rem 0 0">' +
+    esc(t("Biblioteka: fonty {nf} ({sf}) · dingbats {nd} ({sd}) · razem {total}",
+      { nf: fonts.length, sf: formatFontSize(sum(fonts)),
+        nd: dings.length, sd: formatFontSize(sum(dings)),
+        total: formatFontSize(sum(fonts) + sum(dings)) })) + "</p>";
+}
+/** Komunikat po wgraniu fontu zależny od zapisu w chmurze. */
+function fontUploadNoteText(cloud, stored) {
+  if (cloud === "toobig")
+    return "Ten plik jest za duży do chmury firmy (limit 2 MB), więc zostaje tylko na tym urządzeniu. Wybierz mniejszy plik fontu, żeby zapisał się w chmurze i na urządzeniach kolegów.";
+  if (cloud === "pending")
+    return "Zapisano na tym urządzeniu — do chmury firmy wyśle się przy następnej synchronizacji.";
+  if (cloud === "local" && supabaseConfigured())
+    return "Zapisano na tym urządzeniu. Po wpisaniu kodu firmy zapisze się też w chmurze firmy.";
+  if (!stored && cloud === "ok")
+    return "Font jest zapisany w chmurze firmy, ale przeglądarka nie ma miejsca na kopię na tym urządzeniu — po odświeżeniu strony pobierze się sam z chmury.";
+  if (!stored)
+    return "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.";
+  return null;
+}
 /** Panel Symbole: wgrywanie własnych dingbats i siatka glifów
  *  każdego fontu dingbats z tego urządzenia. Treść buduje się
  *  tylko przy otwartym panelu — siatka potrafi mieć setki
@@ -10534,7 +10961,8 @@ function dingbatPaletteHtml(f) {
     '<button type="button" class="file-btn" id="f-dingbat-btn" ' + (f.dingbatUploading ? "disabled" : "") + ">" +
     esc(f.dingbatUploading ? t("Wczytuję font…") : t("+ Dodaj własne dingbats z pliku (TTF, OTF, WOFF, WOFF2)")) + "</button>" +
     '<p class="tiny dim" style="margin:.35rem 0 0">' +
-    esc(t("Własne dingbats zapisują się w tej przeglądarce. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą te same symbole i będą mogli je edytować.")) + "</p>" +
+    esc(t("Własne dingbats zapisują się w chmurze firmy (plik do 2 MB) i pobierają na każde urządzenie zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki ich nie usuwa. Po wgraniu poniżej pojawi się siatka glifów z tego fontu — kliknij glif, żeby wstawić go do tekstu. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.")) + "</p>" +
+    fontLibraryStatusHtml() +
     (own.length || Object.keys(tp.dingbatMap || {}).length
       ? '<p class="tiny dim" style="margin:.35rem 0 0">' +
         esc(t("Symbol z własnych dingbats w polu tekstu może pokazać się jako kwadracik — prawdziwy kształt widać w podglądzie u góry. Nie usuwaj kwadracika, jeśli symbol ma zostać.")) + "</p>"
@@ -10550,9 +10978,10 @@ function dingbatPaletteHtml(f) {
     const glyphs = dingbatGlyphList(entry);
     s += '<div class="symbol-group"><div class="dingbat-head"><h4>' +
       esc(t("{font} · własne dingbats · glifów: {n}", { font: entry.name, n: glyphs ? glyphs.length : 0 })) +
+      " · " + esc(formatFontSize(entry.size)) + " · " + esc(fontCloudLabel(entry)) +
       '</h4><button type="button" class="dingbat-del" data-dingbat-del="' + esc(entry.id) +
-      '" aria-label="' + esc(t("Usuń font dingbats {font} z tego urządzenia", { font: entry.name })) +
-      '" title="' + esc(t("Usuń z tego urządzenia")) + '">×</button></div>' +
+      '" aria-label="' + esc(t("Usuń font dingbats {font} z chmury i urządzeń", { font: entry.name })) +
+      '" title="' + esc(t("Usuń z chmury")) + '">×</button></div>' +
       '<p class="' + (entry.size <= CUSTOM_FONT_EMBED_LIMIT ? "tiny dim" : "form-warn") + '" style="margin:0 0 .45rem">' +
       esc(entry.size <= CUSTOM_FONT_EMBED_LIMIT
         ? t("Plik zapisze się też w projekcie — koledzy zobaczą te same symbole.")
@@ -10792,7 +11221,8 @@ function formBodyHtml(f) {
       '<button type="button" class="file-btn" id="f-font-btn" ' + (f.fontUploading ? "disabled" : "") + ">" +
       esc(f.fontUploading ? t("Wczytuję font…") : t("+ Dodaj własny font z pliku (TTF, OTF, WOFF, WOFF2)")) + "</button>" +
       '<p class="tiny dim" style="margin:.35rem 0 0">' +
-      esc(t("Własny font (też dingbats z symbolami zamiast liter) zapisuje się w tej przeglądarce i pojawia na początku listy. Plik do ok. 700 kB zapisze się też razem z projektem, więc koledzy zobaczą ten sam napis i będą mogli go edytować.")) + "</p>" +
+      esc(t("Własny font (też dingbats z symbolami zamiast liter) zapisuje się w chmurze firmy (plik do 2 MB) i pojawia na początku listy na każdym urządzeniu zespołu po wpisaniu kodu firmy — czyszczenie historii przeglądarki go nie usuwa. Plik do ok. 700 kB zapisze się też razem z projektem. Większy niż 2 MB zostaje tylko na tym urządzeniu.")) + "</p>" +
+      fontLibraryStatusHtml() +
       (f.fontUploadError ? '<p class="form-error" style="margin:.5rem 0 0">' + esc(t(f.fontUploadError)) + "</p>" : "") +
       (f.fontUploadNote ? '<p class="form-warn" style="margin:.5rem 0 0">' + esc(t(f.fontUploadNote)) + "</p>" : "") +
       (tp.fontCustom && !ownSelected && !tp.fontCustom.data
@@ -10811,10 +11241,11 @@ function formBodyHtml(f) {
         '" aria-pressed="' + Boolean(tp.fontCustom && tp.fontCustom.id === entry.id) +
         '" aria-label="' + esc(t("Własny font {font}", { font: entry.name })) + '">' +
         '<span class="sample" style="font-family:\'' + esc(customFontFamily(entry)) + '\',sans-serif">' + esc(sample) + "</span>" +
-        '<span class="fname">' + esc(entry.name) + " · " + esc(t("własny")) + "</span></button>" +
+        '<span class="fname">' + esc(entry.name) + " · " + esc(t("własny")) +
+        " · " + esc(formatFontSize(entry.size)) + " · " + esc(fontCloudLabel(entry)) + "</span></button>" +
         '<button type="button" class="font-del" data-custom-font-del="' + esc(entry.id) +
-        '" aria-label="' + esc(t("Usuń własny font {font} z tego urządzenia", { font: entry.name })) +
-        '" title="' + esc(t("Usuń z tego urządzenia")) + '">×</button></div>').join("") +
+        '" aria-label="' + esc(t("Usuń własny font {font} z chmury i urządzeń", { font: entry.name })) +
+        '" title="' + esc(t("Usuń z chmury")) + '">×</button></div>').join("") +
       TEXT_FONTS.map((font) =>
         '<button type="button" class="font-btn" data-font="' + esc(font.name) +
         '" aria-pressed="' + (!tp.fontCustom && tp.font === font.name) + '" aria-label="' + esc(t("Font {font}", { font: font.name })) + '">' +
@@ -11131,15 +11562,10 @@ function bindForm(f) {
   });
   document.querySelectorAll("[data-custom-font-del]").forEach((btn) => {
     btn.onclick = () => {
-      const id = btn.dataset.customFontDel;
-      removeCustomFont(id);
-      if (f.text.fontCustom && f.text.fontCustom.id === id && !f.text.fontCustom.data) {
-        f.text.font = "Montserrat";
-        f.text.fontCustom = null;
-      }
-      renderFormBody();
-      refreshTextPreview(f);
-      updateFormPreview();
+      const back = document.querySelector(".modal-back");
+      state.formScrollTop = back ? back.scrollTop : 0;
+      state.fontDeleteTarget = { type: "font", id: btn.dataset.customFontDel };
+      renderModal();
     };
   });
   const fontBtn = $("#f-font-btn"), fontFile = $("#f-font-file");
@@ -11152,11 +11578,10 @@ function bindForm(f) {
       f.fontUploading = true; f.fontUploadError = null; f.fontUploadNote = null;
       renderFormBody();
       try {
-        const { entry, stored } = await addCustomFontFile(file);
+        const { entry, stored, cloud } = await addCustomFontFile(file);
         f.text.font = entry.name;
         f.text.fontCustom = { id: entry.id, name: entry.name, fileName: entry.fileName || "", size: entry.size || 0 };
-        if (!stored)
-          f.fontUploadNote = "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.";
+        f.fontUploadNote = fontUploadNoteText(cloud, stored);
       } catch (e) {
         f.fontUploadError = e && e.message ? e.message : "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.";
       }
@@ -11208,21 +11633,10 @@ function bindForm(f) {
   });
   document.querySelectorAll("[data-dingbat-del]").forEach((btn) => {
     btn.onclick = () => {
-      const id = btn.dataset.dingbatDel;
-      const entry = customDingbatById(id);
-      removeCustomDingbat(id);
-      // Symbole z tego fontu w tekście bez osadzonego pliku
-      // przestaną się edytować — mówimy o tym wprost.
-      const stillUsed = referencedDingbatFonts(f.text)
-        .some((ref) => ref.id === id && !ref.data);
-      f.dingbatNote = stillUsed
-        ? "Font dingbats „{font}” usunięty z tego urządzenia. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu."
-        : null;
-      f.dingbatNoteFont = entry ? entry.name : "";
-      f.dingbatError = null;
-      renderFormBody();
-      refreshTextPreview(f);
-      updateFormPreview();
+      const back = document.querySelector(".modal-back");
+      state.formScrollTop = back ? back.scrollTop : 0;
+      state.fontDeleteTarget = { type: "dingbat", id: btn.dataset.dingbatDel };
+      renderModal();
     };
   });
   const dingbatBtn = $("#f-dingbat-btn"), dingbatFile = $("#f-dingbat-file");
@@ -11236,12 +11650,11 @@ function bindForm(f) {
       f.symbolsOpen = true;
       renderFormBody();
       try {
-        const { stored } = await addCustomDingbatFile(file);
+        const { stored, cloud } = await addCustomDingbatFile(file);
         // Wgrany plik mógł być tym brakującym fontem projektu
         // z innego urządzenia — łączymy go z symbolami w tekście.
         relinkMissingDingbatFonts(f.text);
-        if (!stored)
-          f.dingbatNote = "Font działa, ale przeglądarka nie ma miejsca, żeby zapisać go na stałe na tym urządzeniu. Po zamknięciu strony trzeba będzie wgrać go ponownie — w projekcie zapisze się, jeśli plik nie jest za duży.";
+        f.dingbatNote = fontUploadNoteText(cloud, stored);
       } catch (e) {
         f.dingbatError = e && e.message ? e.message : "Nie udało się wczytać tego fontu. Wybierz plik TTF, OTF, WOFF albo WOFF2.";
       }
@@ -11740,6 +12153,77 @@ function renderModal() {
     };
     return;
   }
+  if (state.fontDeleteTarget) {
+    // Potwierdzenie usunięcia własnego fontu / dingbats z chmury
+    // firmy i urządzeń zespołu (albo tylko z tego urządzenia, gdy
+    // font nie jest w chmurze). Formularz pod spodem zostaje
+    // w state.form i wraca po zamknięciu potwierdzenia.
+    const target = state.fontDeleteTarget;
+    const entry = target.type === "dingbat"
+      ? customDingbatById(target.id) : customFontById(target.id);
+    if (!entry) {
+      state.fontDeleteTarget = null;
+    } else {
+      const inCloud = supabaseConfigured() &&
+        (entry.cloud || entry.pending || (entry.size || 0) <= CUSTOM_FONT_CLOUD_LIMIT);
+      const size = formatFontSize(entry.size);
+      const title = target.type === "dingbat"
+        ? t(inCloud ? "Usunąć dingbats „{font}” z chmury?" : "Usunąć dingbats „{font}” z tego urządzenia?", { font: entry.name })
+        : t(inCloud ? "Usunąć font „{font}” z chmury?" : "Usunąć font „{font}” z tego urządzenia?", { font: entry.name });
+      const body = inCloud
+        ? (target.type === "dingbat"
+          ? t("Font dingbats ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty z symbolami z tego fontu zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji symboli trzeba będzie wgrać plik fontu ponownie.", { size })
+          : t("Font ({size}) zniknie z chmury firmy i ze wszystkich urządzeń zespołu przy najbliższej synchronizacji, zwalniając miejsce w bibliotece. Projekty, które już używają tego fontu, zachowają gotowe kontury — DXF i .mpr działają dalej, a do edycji napisu trzeba będzie wgrać plik fontu ponownie.", { size }))
+        : t("Font ({size}) jest zapisany tylko na tym urządzeniu, więc zniknie tylko stąd. Projekty, które już go używają, zachowają gotowe kontury — DXF i .mpr działają dalej.", { size });
+      root.innerHTML = '<div class="modal-back" role="alertdialog" aria-modal="true" aria-label="' +
+        esc(title) + '" id="font-delete-back">' +
+        '<div class="modal small danger"><h2 style="margin:0;font-size:1.15rem">' +
+        esc(title) + "</h2>" +
+        '<p class="small dim" style="margin:.6rem 0 0;line-height:1.55">' + esc(body) + "</p>" +
+        '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+        '<button type="button" class="btn btn-ghost" id="font-delete-cancel" style="flex:1">' + esc(t("Anuluj")) + "</button>" +
+        '<button type="button" class="btn" id="font-delete-confirm" style="flex:1;background:var(--red);color:#fff;border:1px solid transparent;font-weight:700">' +
+        esc(t(inCloud ? "Usuń z chmury" : "Usuń z urządzenia")) + "</button></div></div></div>";
+      $("#font-delete-cancel").focus();
+      $("#font-delete-cancel").onclick = () => { state.fontDeleteTarget = null; renderModal(); };
+      $("#font-delete-back").onclick = (e) => {
+        if (e.target.id === "font-delete-back") { state.fontDeleteTarget = null; renderModal(); }
+      };
+      $("#font-delete-confirm").onclick = async () => {
+        const confirm = $("#font-delete-confirm"), cancel = $("#font-delete-cancel");
+        confirm.disabled = true; cancel.disabled = true;
+        confirm.textContent = t("Usuwam…");
+        if (target.type === "dingbat") await removeCustomDingbat(target.id);
+        else await removeCustomFont(target.id);
+        state.fontDeleteTarget = null;
+        const f = state.form;
+        if (f && f.kind === "text") {
+          if (target.type === "font" && f.text.fontCustom &&
+              f.text.fontCustom.id === target.id && !f.text.fontCustom.data) {
+            f.text.font = "Montserrat";
+            f.text.fontCustom = null;
+          }
+          if (target.type === "dingbat") {
+            // Symbole z tego fontu w tekście bez osadzonego pliku
+            // przestaną się edytować — mówimy o tym wprost.
+            const stillUsed = referencedDingbatFonts(f.text)
+              .some((ref) => ref.id === target.id && !ref.data);
+            f.dingbatNote = stillUsed
+              ? "Font dingbats „{font}” usunięty. Symbole z niego są w tekście — wgraj plik ponownie, żeby dalej je edytować, albo usuń symbole z tekstu."
+              : null;
+            f.dingbatNoteFont = entry.name;
+            f.dingbatError = null;
+          }
+        }
+        renderModal();
+        if (f && f.kind === "text") {
+          refreshTextPreview(f);
+          updateFormPreview();
+        }
+      };
+      return;
+    }
+  }
   if (state.form) {
     const f = state.form;
     root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
@@ -11750,6 +12234,11 @@ function renderModal() {
       '" style="border-radius:999px">' + esc(t("✕ Zamknij")) + '</button></div><div id="form-body"></div></div></div>';
     $("#form-close").onclick = () => { state.form = null; renderModal(); };
     renderFormBody();
+    if (state.formScrollTop !== null) {
+      const back = document.querySelector(".modal-back");
+      if (back) back.scrollTop = state.formScrollTop;
+      state.formScrollTop = null;
+    }
     return;
   }
   if (supabaseConfigured() && !state.companyCode) {
@@ -11806,7 +12295,8 @@ $("#rules-btn").addEventListener("click", () => { state.rulesOpen = !state.rules
 $("#new-project-btn").addEventListener("click", () => openForm(null));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (state.pendingDownload) { state.pendingDownload = null; renderModal(); }
+  if (state.fontDeleteTarget) { state.fontDeleteTarget = null; renderModal(); }
+  else if (state.pendingDownload) { state.pendingDownload = null; renderModal(); }
   else if (state.deleteTarget) { state.deleteTarget = null; renderModal(); }
   else if (state.bulkDeleteTargets) { state.bulkDeleteTargets = null; renderModal(); }
   else if (state.purgeTarget) { state.purgeTarget = null; renderModal(); }

@@ -158,7 +158,8 @@ textarea.input{resize:vertical}
 .btn-danger-outline{border-radius:var(--radius);border:1px solid var(--red);color:var(--red);background:transparent;padding:.4rem .8rem;font-weight:600;font-size:.9rem}
 .btn-restore-outline{border-radius:var(--radius);border:1px solid var(--green);color:var(--green);background:transparent;padding:.4rem .8rem;font-weight:600;font-size:.9rem}
 .folder-tabs{display:flex;gap:.5rem;margin-bottom:.5rem}
-.folder-tabs button{flex:1;min-width:0;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--dim);font-weight:700;padding:.55rem .75rem}
+.folder-tabs button{flex:1;min-width:0;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--dim);font-weight:700;padding:.55rem .75rem;line-height:1.25;overflow-wrap:break-word}
+@media(max-width:640px){.folder-tabs{gap:.35rem}.folder-tabs button{padding:.5rem .3rem;font-size:.85rem}.folder-tabs .count{margin-left:.2rem;padding:0 .3rem}}
 .folder-tabs button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .folder-tabs .count{border-radius:999px;padding:0 .4rem;margin-left:.35rem;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;background:var(--surface2);color:var(--dim)}
 .folder-tabs button[aria-pressed=true] .count{background:var(--surface);color:var(--accent)}
@@ -8219,6 +8220,10 @@ const EXTRA_EN = {
   "Zapisano lokalnie — wyśle się po połączeniu z bazą.":
     "Saved locally — it will be sent once the database is reachable.",
   "Historia": "History",
+  "Inne projekty": "Other projects",
+  "Lista innych projektów": "Other projects list",
+  "Brak innych projektów. Projekty Pisania i Półki falowej trafiają tutaj — dodaj nowy przyciskiem + Nowy projekt.":
+    "No other projects yet. Writing and Wave shelf projects land here — add one with the + New project button.",
   "Folder projektów": "Project folder",
   "Lista historii": "History list",
   "Usunięto {date}": "Deleted {date}",
@@ -8740,6 +8745,10 @@ const EXTRA_MD = {
   "Zapisano lokalnie — wyśle się po połączeniu z bazą.":
     "Salvat local — se va trimite când baza va fi accesibilă.",
   "Historia": "Istoric",
+  "Inne projekty": "Alte proiecte",
+  "Lista innych projektów": "Lista altor proiecte",
+  "Brak innych projektów. Projekty Pisania i Półki falowej trafiają tutaj — dodaj nowy przyciskiem + Nowy projekt.":
+    "Nu există încă alte proiecte. Proiectele de Scriere și Raft ondulat ajung aici — adaugă unul cu butonul + Proiect nou.",
   "Folder projektów": "Dosarul de proiecte",
   "Lista historii": "Lista istoricului",
   "Usunięto {date}": "Șters la {date}",
@@ -9241,6 +9250,17 @@ const KIND_LABEL = {
   text: "Pisanie",
   shelf: "Półka falowa",
 };
+// Zakładki listy: „Projekty" to projekty drzwiowe, „Inne projekty"
+// to projekty niezwiązane z drzwiami (Pisanie i Półka falowa),
+// a „Historia" to usunięte projekty wszystkich rodzajów.
+// Przynależność wynika z rodzaju projektu, więc istniejące projekty
+// Pisania i Półki same trafiają do zakładki Inne projekty — bez
+// zmiany zapisanych danych i bez nowego SQL.
+const OTHER_KINDS = new Set(["text", "shelf"]);
+function isOtherProject(p) { return OTHER_KINDS.has(p.kind); }
+function projectViewOf(p) {
+  return p.deletedAt ? "history" : isOtherProject(p) ? "other" : "projects";
+}
 const RULES = [
   ["Krótkie normalnie, długie w poziomie", "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej"],
   ["Tylko rysunek linii", "zamknięte kontury z linii i łuków, resztę ustawiasz na maszynie"],
@@ -9283,7 +9303,7 @@ const state = {
   mprShapeTool: "", // TNO wycinania kształtu w Pisaniu; puste = jak groove
   thicknessDraft: null, // {projectId, value}
   form: null, // {editing, data...}
-  view: "projects", // projects | history (folder usuniętych)
+  view: "projects", // projects (drzwiowe) | other (Inne projekty) | history (folder usuniętych)
   deleteTarget: null,
   purgeTarget: null,
   historyLoaded: false, // Historia pobrana z bazy funkcją cnc_history_projects_open
@@ -10250,7 +10270,7 @@ async function restoreProject(p) {
       if (state.historyRemoteCount !== null) {
         state.historyRemoteCount = Math.max(0, state.historyRemoteCount - 1);
       }
-      state.view = "projects";
+      state.view = isOtherProject(p) ? "other" : "projects";
       sortProjects();
       state.sync.status = "ok"; state.sync.lastSync = Date.now();
       persistLocal(); renderSyncBar(); renderContent();
@@ -10261,7 +10281,7 @@ async function restoreProject(p) {
       return;
     }
   }
-  state.view = "projects";
+  state.view = isOtherProject(p) ? "other" : "projects";
   state.checkedIds.delete(p.id);
   await saveProject(Object.assign({}, p, { deletedAt: null, updatedAt: Date.now() }));
 }
@@ -10746,7 +10766,7 @@ function effectiveProject(p) {
   return p;
 }
 function viewProjects() {
-  return state.projects.filter((p) => state.view === "history" ? Boolean(p.deletedAt) : !p.deletedAt);
+  return state.projects.filter((p) => projectViewOf(p) === state.view);
 }
 function selectedProject() {
   const inView = viewProjects();
@@ -11355,19 +11375,23 @@ function renderContent() {
   const selected = selectedProject();
   const filtered = filteredProjects();
   const inHistory = state.view === "history";
-  const activeCount = state.projects.filter((p) => !p.deletedAt).length;
-  const historyCount = state.projects.length - activeCount;
+  const inOther = state.view === "other";
+  const doorCount = state.projects.filter((p) => !p.deletedAt && !isOtherProject(p)).length;
+  const otherCount = state.projects.filter((p) => !p.deletedAt && isOtherProject(p)).length;
+  const historyCount = state.projects.length - doorCount - otherCount;
   const checkedInView = viewProjects().filter((p) => state.checkedIds.has(p.id));
   const checkedFiltered = filtered.filter((p) => state.checkedIds.has(p.id)).length;
   const allFilteredChecked = filtered.length > 0 && checkedFiltered === filtered.length;
   let s = '<div class="layout">';
   // Lista
-  s += '<section class="list-section" aria-label="' + esc(t(inHistory ? "Lista historii" : "Lista projektów")) + '">' +
-    '<div class="list-head"><h2>' + esc(t(inHistory ? "Historia" : "Projekty")) + '</h2><span class="mono tiny dim">' +
-    filtered.length + " / " + (inHistory ? historyCount : activeCount) + "</span></div>" +
+  s += '<section class="list-section" aria-label="' + esc(t(inHistory ? "Lista historii" : inOther ? "Lista innych projektów" : "Lista projektów")) + '">' +
+    '<div class="list-head"><h2>' + esc(t(inHistory ? "Historia" : inOther ? "Inne projekty" : "Projekty")) + '</h2><span class="mono tiny dim">' +
+    filtered.length + " / " + (inHistory ? historyCount : inOther ? otherCount : doorCount) + "</span></div>" +
     '<div class="folder-tabs" role="group" aria-label="' + esc(t("Folder projektów")) + '">' +
-    '<button type="button" data-action="view-projects" aria-pressed="' + !inHistory + '">' +
-    esc(t("Projekty")) + '<span class="count">' + activeCount + "</span></button>" +
+    '<button type="button" data-action="view-projects" aria-pressed="' + (state.view === "projects") + '">' +
+    esc(t("Projekty")) + '<span class="count">' + doorCount + "</span></button>" +
+    '<button type="button" data-action="view-other" aria-pressed="' + inOther + '">' +
+    esc(t("Inne projekty")) + '<span class="count">' + otherCount + "</span></button>" +
     '<button type="button" data-action="view-history" aria-pressed="' + inHistory + '">' +
     esc(t("Historia")) + '<span class="count">' + historyTabLabel() + "</span></button></div>" +
     (inHistory && state.historyError
@@ -11404,7 +11428,9 @@ function renderContent() {
         ? t("Wczytuję historię…")
         : inHistory
           ? t("Historia jest pusta.") + " " + t("Usunięte projekty trafiają tutaj. Możesz je przywrócić albo usunąć na stałe — przy usuwaniu na stałe strona zapyta o potwierdzenie.")
-          : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
+          : inOther
+            ? t("Brak innych projektów. Projekty Pisania i Półki falowej trafiają tutaj — dodaj nowy przyciskiem + Nowy projekt.")
+            : t("Brak projektów na liście. Usunięte projekty znajdziesz w folderze Historia.");
     s += '<p class="dim small" style="text-align:center;padding:2rem 0;line-height:1.55">' + esc(emptyMsg) + "</p>";
   }
   for (const p of filtered) {
@@ -11947,10 +11973,10 @@ async function handleAction(action, id, selected) {
   const byId = id ? state.projects.find((p) => p.id === id) : null;
   if (action === "new") { openForm(null); return; }
   if (action === "select" && byId) { state.selectedId = byId.id; state.thicknessDraft = null; renderContent(); return; }
-  if (action === "view-projects" || action === "view-history") {
+  if (action === "view-projects" || action === "view-other" || action === "view-history") {
     // Historia otwiera się od razu; w tle odświeżamy
     // listę usuniętych projektów z bazy.
-    state.view = action === "view-history" ? "history" : "projects";
+    state.view = action === "view-history" ? "history" : action === "view-other" ? "other" : "projects";
     state.search = "";
     state.checkedIds.clear();
     renderContent();
@@ -11963,7 +11989,7 @@ async function handleAction(action, id, selected) {
   if (action === "bulk-delete" || action === "bulk-restore" || action === "bulk-purge") {
     const targets = viewProjects().filter((p) => state.checkedIds.has(p.id));
     if (!targets.length || state.bulkBusy) return;
-    if (action === "bulk-delete" && state.view === "projects") {
+    if (action === "bulk-delete" && state.view !== "history") {
       state.bulkDeleteTargets = targets; renderModal(); return;
     }
     if (action === "bulk-restore" && state.view === "history") {
@@ -13090,7 +13116,8 @@ function initialArchOnly(editing) {
 }
 function openForm(editing) {
   const f = {
-    editing, kind: editing ? editing.kind : "generator",
+    editing, kind: editing ? editing.kind : state.view === "other" ? "text" : "generator",
+    fromView: state.view,
     name: editing ? editing.name : "", notes: editing ? editing.notes : "",
     thickness: editing ? numStr(editing.thicknessMm) : "",
     params: editing ? (parseLeafParams(editing.paramsJson) ?? Object.assign({}, DEFAULT_PARAMS)) : Object.assign({}, DEFAULT_PARAMS),
@@ -13114,6 +13141,7 @@ function openForm(editing) {
     loadedImage: null, imageLoading: false, imageError: null, error: null, saving: false,
     dingbatUploading: false, dingbatError: null, dingbatNote: null, dingbatNoteFont: null,
   };
+  if (!editing && f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
   if (editing && editing.kind === "manual") {
     f.width = numStr(editing.widthMm); f.height = numStr(editing.heightMm);
   }
@@ -13537,9 +13565,17 @@ function dingbatPaletteHtml(f) {
 function formBodyHtml(f) {
   let s = "";
   if (!f.editing) {
-    const kinds = [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
-      ["text", t("Pisanie")], ["shelf", t("Półka falowa")],
-      ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
+    // Zakładka Projekty tworzy projekty drzwiowe, zakładka Inne
+    // projekty tylko Pisanie i Półkę falową; z Historii da się
+    // utworzyć każdy rodzaj, a zapis przełączy na jego zakładkę.
+    const kinds = f.fromView === "other"
+      ? [["text", t("Pisanie")], ["shelf", t("Półka falowa")]]
+      : f.fromView === "projects"
+        ? [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
+           ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]]
+        : [["generator", t("Generator skrzydła")], ["arch", t("Tylko łuk")],
+           ["text", t("Pisanie")], ["shelf", t("Półka falowa")],
+           ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
     s += '<div class="kind-group" role="group" aria-label="' + esc(t("Rodzaj projektu")) + '">' +
       kinds.map(([kind, label]) => '<button type="button" data-kind="' + kind + '" aria-pressed="' + (f.kind === kind) +
         '" class="' + (f.kind === kind ? "btn-primary" : "btn-ghost") + '">' + esc(label) + "</button>").join("") + "</div>";
@@ -14714,6 +14750,8 @@ async function saveForm() {
   });
   state.form = null;
   state.selectedId = project.id;
+  state.view = projectViewOf(project);
+  state.search = "";
   state.thicknessDraft = null;
   renderModal();
   await saveProject(project);

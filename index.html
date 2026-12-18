@@ -5839,14 +5839,18 @@ function repairDxfUncached(content) {
 // z grubości — nie ma ręcznych pól ZA.
 /**
  * Trzy przejścia wycinania z grubości t: 2*t/3, t/3 i -3
- * (ostatnie 3 mm pod materiał). Wyrażenia z t zostają w pliku,
- * więc zmiana t w woodWOP przelicza przejścia sama.
+ * (ostatnie 3 mm pod materiał). W pliku każde przejście ma
+ * własną zmienną na górze programu (cut1/cut2/cut3, zasada
+ * Chrisa z 2026-12-18), a makra mają ZA cut1/cut2/cut3 —
+ * w woodWOP zmienia jedno przejście w jednym wpisie, nie
+ * w każdym makrze osobno. Wyrażenia z t zostają w zmiennych,
+ * więc zmiana t przelicza przejścia sama.
  */
 function mprPassDepths(thickness) {
     return [
-        { expression: "2*t/3", value: (2 * thickness) / 3 },
-        { expression: "t/3", value: thickness / 3 },
-        { expression: "-3", value: -3 },
+        { name: "cut1", expression: "2*t/3", value: (2 * thickness) / 3 },
+        { name: "cut2", expression: "t/3", value: thickness / 3 },
+        { name: "cut3", expression: "-3", value: -3 },
     ];
 }
 const MATCH_TOL = 0.1; // mm — końce odcinków z DXF (3 miejsca po przecinku)
@@ -6239,7 +6243,10 @@ function contourBlock(index, loop, offset, preferredStart) {
     });
     return { text: lines.join("\r\n"), start, elementCount: elements.length };
 }
-function macroBlock(contourIndex, elementCount, toolNo, depth, rk) {
+// toolVariableName i zaVariableName to nazwy zmiennych z góry
+// programu (tool/tool2, groove/step/cut1...) — makro nie niesie
+// już gołego numeru narzędzia ani gołego wyrażenia ZA.
+function macroBlock(contourIndex, elementCount, toolVariableName, zaVariableName, rk) {
     const lines = [
         "<105 \\Konturfraesen\\",
         `EA="${contourIndex}:0"`,
@@ -6256,7 +6263,7 @@ function macroBlock(contourIndex, elementCount, toolNo, depth, rk) {
         'MDE="SEN_AB"',
         'EM="1"',
         'RI="1"',
-        `TNO="${toolNo}"`,
+        `TNO="${toolVariableName}"`,
         'SM="0"',
         'S_="STANDARD"',
         'F_="8"',
@@ -6266,7 +6273,7 @@ function macroBlock(contourIndex, elementCount, toolNo, depth, rk) {
         'BW="0"',
         'VLS="0"',
         'VLE="0"',
-        `ZA="${depth}"`,
+        `ZA="${zaVariableName}"`,
         'SC="0"',
         'TDM="0"',
         'HP="0"',
@@ -6331,6 +6338,12 @@ function buildMpr(entities, options) {
     // zmienia głębokość w jednym wpisie groove, nie w każdej
     // linii osobno. Cięcie kształtu i otworów zostaje na
     // 3 przejściach jak dotąd.
+    // Zasada Chrisa z 2026-12-18: tak samo każde narzędzie
+    // i każda głębokość w każdym programie .mpr ma jeden wpis
+    // na górze (tool / tool2, groove / step, cut1/cut2/cut3,
+    // groove1... dla przejść pośrednich), a makra biorą TNO
+    // i ZA tylko z tych zmiennych — wpisuje raz i zmienia
+    // w jednym miejscu, a zmienia się wszędzie.
     const grooveVariable = options.grooveVariable ?? null;
     if (grooveVariable && !(grooveVariable.value > 0))
         return { error: "Głębokość groove musi być większa od zera." };
@@ -6411,6 +6424,64 @@ function buildMpr(entities, options) {
         })).filter((seg) => dist(seg.from, seg.to) >= 1e-6);
         return contourBlock(baseIndex + holeBlocks.length + i + 1, segs, offset);
     });
+    // Zmienne narzędzi i głębokości na górze programu: jedno
+    // narzędzie = jeden wpis tool (osobne narzędzie wycinania
+    // kształtu/otworów = tool2; puste pole kształtu znaczy to
+    // samo narzędzie, więc wtedy wszystkie makra idą na tool).
+    // Każde ZA, które nie jest już zadeklarowaną zmienną
+    // (groove/step), dostaje własny wpis: przejścia wycinania
+    // cut1/cut2/cut3, przejścia pośrednie rowków groove1...,
+    // inne kieszenie pocket1... To samo wyrażenie ZA w wielu
+    // makrach (np. cut1 przy konturach, otworach i kształcie)
+    // współdzieli jeden wpis.
+    const separateShapeTool = (cutContours.length > 0 || holeContours.length > 0) &&
+        shapeToolNo !== toolNo;
+    const toolVariable = { name: "tool", expression: String(toolNo),
+        comment: "tool number TNO" };
+    const shapeToolVariable = separateShapeTool
+        ? { name: "tool2", expression: String(shapeToolNo),
+            comment: "cut tool number TNO" }
+        : null;
+    const shapeToolVariableName = shapeToolVariable ? shapeToolVariable.name : toolVariable.name;
+    const declaredZa = new Set(["l", "w", "t", toolVariable.name,
+        ...(shapeToolVariable ? [shapeToolVariable.name] : []),
+        ...(grooveVariable ? ["groove"] : []),
+        ...(options.extraVariables || []).map((v) => v.name)]);
+    const zaVariables = [];
+    const zaByExpression = new Map();
+    const zaVariableFor = (expression, preferredName, comment) => {
+        const expr = String(expression);
+        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expr) && declaredZa.has(expr))
+            return expr;
+        if (zaByExpression.has(expr))
+            return zaByExpression.get(expr);
+        let name = preferredName, suffix = 2;
+        while (declaredZa.has(name))
+            name = preferredName + "_" + suffix++;
+        declaredZa.add(name);
+        zaByExpression.set(expr, name);
+        zaVariables.push({ name, expression: expr, comment });
+        return name;
+    };
+    let groovePassCount = 0, pocketZaCount = 0;
+    const pocketZa = pocketItems.map((item) => {
+        const expr = String(item.za ?? options.pocketDepth);
+        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expr) && declaredZa.has(expr))
+            return expr;
+        if (zaByExpression.has(expr))
+            return zaByExpression.get(expr);
+        return expr.includes("groove")
+            ? zaVariableFor(expr, "groove" + (++groovePassCount), "groove pass ZA")
+            : zaVariableFor(expr, "pocket" + (++pocketZaCount), "pocket ZA");
+    });
+    const cutZaFor = (depthsList) => depthsList.map((d, i) =>
+        zaVariableFor(d.expression, d.name || "cut" + (i + 1),
+            "cut pass " + (i + 1) + " ZA"));
+    const contourZa = cutZaFor(depths);
+    const holeZa = holeContours.map((hole) => cutZaFor(hole.depths));
+    const cutZa = cutContours.map((contour) => cutZaFor(contour.depths));
+    const topVariables = [toolVariable,
+        ...(shapeToolVariable ? [shapeToolVariable] : []), ...zaVariables];
     const header = [
         "[H",
         'VERSION="4.0 Alpha"',
@@ -6464,6 +6535,10 @@ function buildMpr(entities, options) {
             `${v.name}="${v.expression}"`,
             `KM="${v.comment}"`,
         ]),
+        ...topVariables.flatMap((v) => [
+            `${v.name}="${v.expression}"`,
+            `KM="${v.comment}"`,
+        ]),
     ].join("\r\n");
     const contourBlocks = [];
     const startPoints = [];
@@ -6490,30 +6565,31 @@ function buildMpr(entities, options) {
     const macros = [];
     const contourMacros = [];
     prepared.forEach((_, i) => {
-        for (const depth of depths) {
-            contourMacros.push(macroBlock(i + 1, elementCounts[i] ?? 0, toolNo, depth.expression));
-        }
+        depths.forEach((depth, di) => {
+            contourMacros.push(macroBlock(i + 1, elementCounts[i] ?? 0,
+                toolVariable.name, contourZa[di]));
+        });
     });
     const pocketMacros = [];
     pocketBlocks.forEach((block, i) => {
         pocketMacros.push(macroBlock(prepared.length + i + 1, block.elementCount,
-            toolNo, pocketItems[i].za ?? options.pocketDepth, "NOWRK"));
+            toolVariable.name, pocketZa[i], "NOWRK"));
     });
     // Profil łukowy: kieszenie przed wycięciem obrysu, bo element
     // ma trzymać się płyty do końca. Inne projekty jak dotąd.
     if (options.pocketsBeforeContours) macros.push(...pocketMacros, ...contourMacros);
     else macros.push(...contourMacros, ...pocketMacros);
     holeBlocks.forEach((block, i) => {
-        for (const depth of holeContours[i].depths) {
+        holeContours[i].depths.forEach((depth, di) => {
             macros.push(macroBlock(baseIndex + i + 1,
-                block.elementCount, shapeToolNo, depth.expression));
-        }
+                block.elementCount, shapeToolVariableName, holeZa[i][di]));
+        });
     });
     cutBlocks.forEach((block, i) => {
-        for (const depth of cutContours[i].depths) {
+        cutContours[i].depths.forEach((depth, di) => {
             macros.push(macroBlock(baseIndex + holeBlocks.length + i + 1,
-                block.elementCount, shapeToolNo, depth.expression));
-        }
+                block.elementCount, shapeToolVariableName, cutZa[i][di]));
+        });
     });
     const content = [header, variables, ...contourBlocks,
         ...pocketBlocks.map((b) => b.text),
@@ -6534,6 +6610,15 @@ function buildMpr(entities, options) {
         shapeStartPoint: cutBlocks.length ? cutBlocks[0].start : null,
         depths,
         grooveVariable,
+        toolVariable,
+        shapeToolVariable,
+        mprVariables: [toolVariable,
+            ...(shapeToolVariable ? [shapeToolVariable] : []),
+            ...(grooveVariable ? [{ name: "groove",
+                expression: "t-" + fmt(grooveVariable.value),
+                comment: grooveVariable.comment }] : []),
+            ...(options.extraVariables || []),
+            ...zaVariables],
         toolNo,
         shapeToolNo: (cutBlocks.length || holeBlocks.length) ? shapeToolNo : null,
     };
@@ -7812,6 +7897,8 @@ const EN = {
     "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne": "tracing sliders, frame radius and similar options are enabled only when needed",
     "Grubość t zawsze na 3 przejścia": "Thickness t always in 3 passes",
     "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr": "ZA: 2*t/3, t/3 and -3 (3 mm below the material); enter the TNO tool number before downloading the .mpr",
+    "Narzędzia i głębokości raz na górze .mpr": "Tools and depths once at the top of the .mpr",
+    "każdy program .mpr ma na górze zmienne tool (i tool2 dla osobnego narzędzia wycinania), groove/step oraz cut1/cut2/cut3 — w woodWOP zmieniasz jeden wpis, a wszystkie makra biorą z niego narzędzie TNO i głębokość ZA": "every .mpr program carries tool (and tool2 for a separate cut-out tool), groove/step and cut1/cut2/cut3 variables at the top — in woodWOP you change one entry and every macro takes its TNO tool and ZA depth from it",
     "Brak projektów": "No projects",
     "Lista projektów": "Project list",
     "Szukaj projektu": "Search for a project",
@@ -8103,6 +8190,8 @@ const MD = {
     "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne": "glisoarele de conturare, frame radius și opțiuni similare se activează doar când e nevoie",
     "Grubość t zawsze na 3 przejścia": "Grosimea t întotdeauna în 3 treceri",
     "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr": "ZA: 2*t/3, t/3 și -3 (3 mm sub material); introduci numărul sculei TNO înainte de a descărca .mpr",
+    "Narzędzia i głębokości raz na górze .mpr": "Sculele și adâncimile o singură dată la începutul .mpr",
+    "każdy program .mpr ma na górze zmienne tool (i tool2 dla osobnego narzędzia wycinania), groove/step oraz cut1/cut2/cut3 — w woodWOP zmieniasz jeden wpis, a wszystkie makra biorą z niego narzędzie TNO i głębokość ZA": "fiecare program .mpr are la început variabilele tool (și tool2 pentru o sculă separată de decupare), groove/step și cut1/cut2/cut3 — în woodWOP schimbi o singură intrare, iar toate macrourile își iau din ea scula TNO și adâncimea ZA",
     "Brak projektów": "Nu sunt proiecte",
     "Lista projektów": "Lista proiectelor",
     "Szukaj projektu": "Caută un proiect",
@@ -8890,7 +8979,7 @@ const EXTRA_EN = {
   "rogi R{r} mm": "corners R{r} mm",
   "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "The preview shows the parts laid out on the boards to cut (board outline only in the preview). The DXF contains all boards, and you download the .mpr separately for each board — the main .mpr button is board 1.",
   "Pobierz .mpr — deska {n}": "Download .mpr — board {n}",
-  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Layout on boards: {b} boards {w} × {h} mm. This program is board 1 — download the other boards with the buttons by the parts list. Rod and screw holes are cut before the contours, layer numbers are engraved at t-0.5.",
+  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na ZA groove (groove=t-0.5).": "Layout on boards: {b} boards {w} × {h} mm. This program is board 1 — download the other boards with the buttons by the parts list. Rod and screw holes are cut before the contours, layer numbers are engraved at ZA groove (groove=t-0.5).",
   "Podgląd 3D półki falowej": "3D preview of the wave shelf",
   "Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Three-dimensional preview of the layered wave shelf. Drag with your finger or mouse to rotate; arrow keys rotate too.",
   "grubość płyty t {t} mm": "board thickness t {t} mm",
@@ -9002,6 +9091,8 @@ const EXTRA_EN = {
   "średnica tego freza ustala szerokość linii groove": "this cutter diameter sets the groove line width",
   "Groove ZA:": "Groove ZA:",
   "Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna groove na górze programu (w woodWOP w zmiennych, np. groove=t-3). Wszystkie linie mają ZA groove.": "Change the depth of all lines in one entry: the groove variable at the top of the program (in the woodWOP variables, e.g. groove=t-3). Every line uses ZA groove.",
+  "Narzędzia i głębokości zmienisz raz na górze programu (w woodWOP w zmiennych):": "Change tools and depths once at the top of the program (in the woodWOP variables):",
+  "Każde makro bierze TNO i ZA z tych wpisów, więc jedna zmiana zmienia wszędzie.": "Every macro takes its TNO and ZA from these entries, so one change changes everywhere.",
   "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(groove depth {d} mm, one pass with the cutter centre)",
   "Drzwi": "Door",
   "linii groove: {n}": "groove lines: {n}",
@@ -9594,7 +9685,7 @@ const EXTRA_MD = {
   "rogi R{r} mm": "colțuri R{r} mm",
   "Podgląd pokazuje układ części na deskach do wycięcia (obrys deski tylko w podglądzie). DXF zawiera wszystkie deski, a .mpr pobierasz osobno dla każdej deski — główny przycisk .mpr to deska 1.": "Previzualizarea arată așezarea pieselor pe scândurile de tăiat (conturul scândurii doar în previzualizare). DXF conține toate scândurile, iar .mpr îl descarci separat pentru fiecare scândură — butonul principal .mpr este scândura 1.",
   "Pobierz .mpr — deska {n}": "Descarcă .mpr — scândura {n}",
-  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.": "Așezare pe scânduri: {b} scânduri {w} × {h} mm. Acest program este scândura 1 — celelalte scânduri le descarci cu butoanele de lângă lista de piese. Găurile pentru tije și șuruburi se taie înaintea contururilor, numerele straturilor se gravează la t-0.5.",
+  "Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na ZA groove (groove=t-0.5).": "Așezare pe scânduri: {b} scânduri {w} × {h} mm. Acest program este scândura 1 — celelalte scânduri le descarci cu butoanele de lângă lista de piese. Găurile pentru tije și șuruburi se taie înaintea contururilor, numerele straturilor se gravează la ZA groove (groove=t-0.5).",
   "Podgląd 3D półki falowej": "Previzualizare 3D a raftului ondulat",
   "Trójwymiarowy podgląd półki falowej z warstw. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Previzualizare tridimensională a raftului ondulat din straturi. Trage cu degetul sau mouse-ul ca să rotești; săgețile de pe tastatură rotesc și ele.",
   "grubość płyty t {t} mm": "grosimea plăcii t {t} mm",
@@ -9706,6 +9797,8 @@ const EXTRA_MD = {
   "średnica tego freza ustala szerokość linii groove": "diametrul acestei freze stabilește lățimea liniei groove",
   "Groove ZA:": "Groove ZA:",
   "Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna groove na górze programu (w woodWOP w zmiennych, np. groove=t-3). Wszystkie linie mają ZA groove.": "Schimbi adâncimea tuturor liniilor dintr-o singură intrare: variabila groove din partea de sus a programului (în variabilele woodWOP, de ex. groove=t-3). Toate liniile folosesc ZA groove.",
+  "Narzędzia i głębokości zmienisz raz na górze programu (w woodWOP w zmiennych):": "Schimbi sculele și adâncimile o singură dată la începutul programului (în variabilele woodWOP):",
+  "Każde makro bierze TNO i ZA z tych wpisów, więc jedna zmiana zmienia wszędzie.": "Fiecare macro își ia TNO și ZA din aceste intrări, deci o singură schimbare schimbă peste tot.",
   "(głębokość groove {d} mm, jeden przejazd środkiem freza)": "(adâncime groove {d} mm, o trecere cu centrul frezei)",
   "Drzwi": "Ușă",
   "linii groove: {n}": "linii groove: {n}",
@@ -9870,6 +9963,7 @@ const RULES = [
   ["Automatyczna naprawa DXF", "wgrany plik sam się naprawia: duplikaty i zerowe odcinki znikają, otwarte kontury się zamykają, splajny zamieniają się na łuki, jednostki mm — bez dodatkowych przełączników"],
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
+  ["Narzędzia i głębokości raz na górze .mpr", "każdy program .mpr ma na górze zmienne tool (i tool2 dla osobnego narzędzia wycinania), groove/step oraz cut1/cut2/cut3 — w woodWOP zmieniasz jeden wpis, a wszystkie makra biorą z niego narzędzie TNO i głębokość ZA"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
@@ -12647,10 +12741,8 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
         esc(t("(język {d} mm poniżej góry profilu)", { d: formatMm(sd) })) + "</p>" +
         '<p class="small" style="margin:.4rem 0 0">' + esc(t("Obrys ZA (t na 3, na końcu):")) +
         ' <span class="mono"><strong>' +
-        mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
-        "</strong></span></p>" +
-        '<p class="small" style="margin:.4rem 0 0">' +
-        esc(t("Głębokości zmienisz w dwóch wpisach na górze programu: groove dla rowków i step dla języków (w woodWOP w zmiennych).")) + "</p>";
+        mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
+        "</strong></span></p>";
     }
   } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
@@ -12659,18 +12751,14 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   } else if (tmm > 0) {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejścia ZA (t na 3):")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span></p>";
-  }
-  if (tmm > 0 && (p.kind === "groove" || p.kind === "text")) {
-    s += '<p class="small" style="margin:.4rem 0 0">' +
-      esc(t("Głębokość wszystkich linii zmienisz w jednym wpisie: zmienna groove na górze programu (w woodWOP w zmiennych, np. groove=t-3). Wszystkie linie mają ZA groove.")) + "</p>";
   }
   const shapeTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
   if (tmm > 0 && shapeTp && shapeTp.cutShape) {
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Kontur kształtu ZA:")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span> " + esc(preview && preview.shapeToolNo
         ? t("(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})", { tool: preview.shapeToolNo })
         : t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
@@ -12679,9 +12767,17 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
     const holeCount = preview && preview.holeCount ? preview.holeCount : 0;
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Otwory na wkręty ZA:")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span> " + esc(t("(otworów: {n}, Ø{d} mm, 3 przejścia przed wycięciem kształtu; frez musi być mniejszy niż średnica otworu)",
         { n: holeCount, d: formatMm(shapeTp.screwDiameter) })) + "</p>";
+  }
+  if (preview && !("error" in preview) && preview.mprVariables && preview.mprVariables.length) {
+    s += '<p class="small" style="margin:.4rem 0 0">' +
+      esc(t("Narzędzia i głębokości zmienisz raz na górze programu (w woodWOP w zmiennych):")) +
+      ' <span class="mono"><strong>' +
+      esc(preview.mprVariables.map((v) => v.name + "=" + v.expression).join(" · ")) +
+      "</strong></span> " +
+      esc(t("Każde makro bierze TNO i ZA z tych wpisów, więc jedna zmiana zmienia wszędzie.")) + "</p>";
   }
   if (shapeTp && shapeTp.copiesOn && preview && preview.layout && !preview.layout.error) {
     s += '<p class="small" style="margin:.4rem 0 0">' +
@@ -12750,7 +12846,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   }
   if (p.kind === "shelf" && preview && preview.shelf) {
     s += '<p class="small" style="margin:.5rem 0 0">' +
-      esc(t("Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na t-0.5.",
+      esc(t("Układ na deskach: {b} desek {w} × {h} mm. Ten program to deska 1 — pozostałe deski pobierzesz przyciskami przy liście części. Otwory na pręty i śruby tną się przed konturami, numery warstw grawerują się na ZA groove (groove=t-0.5).",
         { b: preview.shelf.boards.length, w: formatMm(preview.shelf.params.boardWidth),
           h: formatMm(preview.shelf.params.boardHeight) })) + "</p>";
   }
@@ -13736,8 +13832,9 @@ function generateShelf(p) {
     totalHeight: maxY - minY, minY, maxY,
   };
 }
-/** Program .mpr jednej deski układu: kontury na 3 przejścia,
- *  otwory przed konturami, numery warstw grawerem t-0.5. */
+/** Program .mpr jednej deski układu: kontury na 3 przejścia
+ *  (cut1/cut2/cut3), otwory przed konturami, numery warstw
+ *  grawerem ZA groove (groove=t-0.5), narzędzie jako tool. */
 function shelfBoardMpr(g, boardIndex, thickness, toolNo) {
   const b = g.boards[boardIndex];
   if (!b) return { error: "Półka falowa: nie ma takiej deski w układzie." };
@@ -13752,7 +13849,9 @@ function shelfBoardMpr(g, boardIndex, thickness, toolNo) {
       pocketPaths.push(stroke.map(([px, py]) => [x + px, y + py]));
   }
   const preview = buildMpr(entities, {
-    thickness, toolNo, holeContours, pocketPaths, pocketDepth: "t-0.5",
+    thickness, toolNo, holeContours, pocketPaths, pocketDepth: "groove",
+    grooveVariable: pocketPaths.length
+      ? { value: 0.5, comment: "layer numbers" } : null,
     workpiece: { sizeX: g.params.boardWidth, sizeY: g.params.boardHeight, offset: [0, 0] },
     maxSegments: 30000,
   });

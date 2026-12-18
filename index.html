@@ -9185,7 +9185,7 @@ const EXTRA_EN = {
   "Profil łukowy: kąt łuku jest za mały dla tego freza w rowku.": "Curved profile: the arc angle is too small for this cutter in the groove.",
   "Profil łukowy: grubość materiału t musi być większa od grubości języka.": "Curved profile: the material thickness t must be greater than the tongue thickness.",
   "Profil łukowy: frez jest szerszy od języka — zmniejsz średnicę freza w projekcie albo poszerz język.": "Curved profile: the cutter is wider than the tongue — reduce the cutter diameter in the project or widen the tongue.",
-  "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język.": "Curved profile: the cutter is longer than the tongue — reduce the cutter diameter in the project or lengthen the tongue.",
+  "Profil łukowy: frez jest dłuższy od języka — zmniejsz grubość narzędzia przy .mpr albo wydłuż język.": "Curved profile: the cutter is longer than the tongue — reduce the tool thickness at the .mpr or lengthen the tongue.",
   "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka.": "Curved profile: enter the material thickness t — the grooves are milled down to the base thickness and the tongues to the tongue thickness.",
   "Rysunek wymiarowy profilu łukowego — plan": "Dimension drawing of the curved profile — plan",
   "Rysunek wymiarowy profilu łukowego — przekrój": "Dimension drawing of the curved profile — section",
@@ -9201,10 +9201,13 @@ const EXTRA_EN = {
   "gabaryt {x} × {y} mm": "overall {x} × {y} mm",
   "Zobacz profil łukowy w 3D i obróć go palcem albo myszką": "See the curved profile in 3D and rotate it with your finger or mouse",
   "DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.": "The DXF contains the outline, groove walls and tongue shoulder lines. The .mpr program pockets the grooves (ZA groove) and tongue steps (ZA step) first, then cuts the outline in 3 passes, so the part stays in the board to the end. The quantity is information only — the program makes one part. Check the program in woodWOP before cutting.",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar także przy innej średnicy narzędzia niż Ø{tool} mm z projektu.": "Enter the material thickness and the TNO tool number for the machine you will mill on. The grooves are pocketed at ZA groove (groove = t minus groove depth, intermediate passes also t-xxx), the tongue steps at ZA step (step = t minus step), and the outline is cut at the end in 3 passes. The lines sit on the rebate wall and the tongue shoulder with the cutter on one side of the line (left/right), so the groove wall and the end of the tongue step keep their dimension even with a tool diameter other than the Ø{tool} mm in the project.",
-  "Ø{d} mm z projektu planuje przejścia czyszczące": "the Ø{d} mm in the project plans the clearing passes",
+  "Wpisz grubość materiału, numer narzędzia TNO i grubość narzędzia Ø dla maszyny, na której będziesz frezował. Przejścia liczą się z wpisanej grubości narzędzia, więc cały rebate jest wybrany także narzędziem węższym od rebate (np. Ø12 mm na rebate 16 mm — przejścia obok siebie). Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar.": "Enter the material thickness, the TNO tool number and the tool thickness Ø for the machine you will mill on. The passes are calculated from the entered tool thickness, so the whole rebate is cleared even with a tool narrower than the rebate (e.g. Ø12 mm on a 16 mm rebate — passes side by side). The grooves are pocketed at ZA groove (groove = t minus groove depth, intermediate passes also t-xxx), the tongue steps at ZA step (step = t minus step), and the outline is cut at the end in 3 passes. The lines sit on the rebate wall and the tongue shoulder with the cutter on one side of the line (left/right), so the groove wall and the end of the tongue step keep their dimension.",
+  "Grubość narzędzia Ø (mm)": "Tool thickness Ø (mm)",
+  "prawdziwa średnica narzędzia TNO — przejścia przeliczą się na cały rebate": "the real TNO tool diameter — the passes recalculate for the whole rebate",
+  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.": "Rebate {w} mm · cutter Ø{d} mm · passes side by side: {n} — the whole rebate is cleared, the rebate wall keeps its dimension.",
+  "Profil łukowy: wpisz grubość narzędzia Ø większą od zera (do 50 mm) — przejścia do rebate liczą się z tej średnicy.": "Curved profile: enter a tool thickness Ø greater than zero (up to 50 mm) — the rebate passes are calculated from this diameter.",
   "Rowki ZA:": "Grooves ZA:",
-  "(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)": "(groove {d} mm deep, {n} passes, cutter Ø{tool} mm, step {step} mm)",
+  "(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)": "(groove {d} mm deep, {n} passes down, cutter Ø{tool} mm, step {step} mm)",
   "Stopnie języków ZA:": "Tongue steps ZA:",
   "(język {d} mm poniżej góry profilu)": "(tongue {d} mm below the profile top)",
   "Obrys ZA (t na 3, na końcu):": "Outline ZA (t in 3, at the end):",
@@ -9250,7 +9253,7 @@ const EXTRA_EN = {
   "Szerokość płyty MDF (mm)": "MDF board width (mm)",
   "Łuk szerszy niż płyta (domyślnie MDF 1220 mm) program sam ustawia jak kopułę wzdłuż płyty, oba końce na dole, start na środku dolnego końca języka — tak samo w DXF i .mpr. Łuk mieszczący się w poprzek płyty zostaje w starej pozycji. Wpisz 0, żeby wyłączyć obrót.": "An arc wider than the board (MDF 1220 mm by default) is set like a dome along the board, both ends at the bottom, start in the middle of the bottom tongue end — the same in the DXF and .mpr. An arc that fits across the board stays in the old position. Enter 0 to turn the rotation off.",
   "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "The drawing also shows 32.5 mm at the tongue. By default the tongue sits in the middle of the profile (33.5 mm from both edges, as in the section) — if it should be 32.5 mm from the inner edge, enter 32.5 in the tongue distance field.",
-  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar także po zmianie średnicy narzędzia w woodWOP; średnica freza z projektu planuje tylko przejścia czyszczące, więc przy dużo mniejszym frezie wygeneruj program od nowa z jego średnicą. Ilość jest tylko informacją — program robi jeden element.": "In the .mpr the grooves and tongue steps are milled before the outline is cut, so the part stays in the board to the end. The first groove line sits on the rebate wall (16 mm from the profile edge), the next ones clear towards the edge, with the cutter running wholly on one side of the line (left/right, not on centre) — the same for the lines on the tongue sides and shoulder. The groove wall and the end of the tongue step therefore keep their dimension even if you change the tool diameter in woodWOP; the cutter diameter in the project only plans the clearing passes, so with a much smaller cutter generate the program again with its diameter. The quantity is information only — the program makes one part.",
+  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar przy każdej średnicy narzędzia; grubość narzędzia wpiszesz jeszcze raz przy pobieraniu .mpr (wartość z tego pola jest tylko początkowa) i przejścia przeliczą się tak, żeby cały rebate był wybrany także narzędziem węższym od rebate, np. Ø12 mm na rebate 16 mm. Ilość jest tylko informacją — program robi jeden element.": "In the .mpr the grooves and tongue steps are milled before the outline is cut, so the part stays in the board to the end. The first groove line sits on the rebate wall (16 mm from the profile edge), the next ones clear towards the edge, with the cutter running wholly on one side of the line (left/right, not on centre) — the same for the lines on the tongue sides and shoulder. The groove wall and the end of the tongue step therefore keep their dimension at any tool diameter; you enter the tool thickness again when downloading the .mpr (the value in this field is only the starting value) and the passes recalculate so the whole rebate is cleared even with a tool narrower than the rebate, e.g. Ø12 mm on a 16 mm rebate. The quantity is information only — the program makes one part.",
   "np. Profil łukowy R1050": "e.g. Curved profile R1050",
   "Profil łukowy R{r}": "Curved profile R{r}",
   "Grubość profilu t — ta sama co pole grubości profilu powyżej. Rowki frezują się do grubości podstawy, a języki do grubości języka.": "Profile thickness t — the same as the profile thickness field above. The grooves are milled down to the base thickness and the tongues to the tongue thickness.",
@@ -9902,7 +9905,7 @@ const EXTRA_MD = {
   "Profil łukowy: kąt łuku jest za mały dla tego freza w rowku.": "Profil curbat: unghiul arcului este prea mic pentru această freză în șanț.",
   "Profil łukowy: grubość materiału t musi być większa od grubości języka.": "Profil curbat: grosimea materialului t trebuie să fie mai mare decât grosimea limbii.",
   "Profil łukowy: frez jest szerszy od języka — zmniejsz średnicę freza w projekcie albo poszerz język.": "Profil curbat: freza este mai lată decât limba — micșorează diametrul frezei în proiect sau lărgește limba.",
-  "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język.": "Profil curbat: freza este mai lungă decât limba — micșorează diametrul frezei în proiect sau lungește limba.",
+  "Profil łukowy: frez jest dłuższy od języka — zmniejsz grubość narzędzia przy .mpr albo wydłuż język.": "Profil curbat: freza este mai lungă decât limba — micșorează grosimea sculei la .mpr sau lungește limba.",
   "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka.": "Profil curbat: introdu grosimea materialului t — șanțurile se frezează până la grosimea bazei, iar limbile până la grosimea limbii.",
   "Rysunek wymiarowy profilu łukowego — plan": "Desen cotat al profilului curbat — plan",
   "Rysunek wymiarowy profilu łukowego — przekrój": "Desen cotat al profilului curbat — secțiune",
@@ -9918,10 +9921,13 @@ const EXTRA_MD = {
   "gabaryt {x} × {y} mm": "gabarit {x} × {y} mm",
   "Zobacz profil łukowy w 3D i obróć go palcem albo myszką": "Vezi profilul curbat în 3D și rotește-l cu degetul sau mouse-ul",
   "DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.": "DXF conține conturul, pereții șanțurilor și liniile umerilor limbilor. Programul .mpr buzunărește întâi șanțurile (ZA groove) și treptele limbilor (ZA step), apoi taie conturul în 3 treceri, deci piesa rămâne în placă până la sfârșit. Cantitatea este doar informativă — programul face o singură piesă. Verifică programul în woodWOP înainte de tăiere.",
-  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar także przy innej średnicy narzędzia niż Ø{tool} mm z projektu.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei freza. Șanțurile se buzunăresc la ZA groove (groove=t-adâncimea șanțului, trecerile intermediare tot t-xxx), treptele limbilor la ZA step (step=t-treapta), iar conturul se taie la sfârșit în 3 treceri. Liniile stau pe peretele rebate și pe umărul limbii, freza pe o parte a liniei (stânga/dreapta), deci peretele șanțului și capătul treptei limbii își păstrează cota și cu un alt diametru al sculei decât Ø{tool} mm din proiect.",
-  "Ø{d} mm z projektu planuje przejścia czyszczące": "Ø{d} mm din proiect planifică trecerile de curățare",
+  "Wpisz grubość materiału, numer narzędzia TNO i grubość narzędzia Ø dla maszyny, na której będziesz frezował. Przejścia liczą się z wpisanej grubości narzędzia, więc cały rebate jest wybrany także narzędziem węższym od rebate (np. Ø12 mm na rebate 16 mm — przejścia obok siebie). Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar.": "Introdu grosimea materialului, numărul sculei TNO și grosimea sculei Ø pentru mașina pe care vei freza. Trecerile se calculează din grosimea sculei introdusă, deci tot rebate-ul este curățat și cu o sculă mai îngustă decât rebate-ul (de ex. Ø12 mm pe rebate de 16 mm — treceri una lângă alta). Șanțurile se buzunăresc la ZA groove (groove=t-adâncimea șanțului, trecerile intermediare tot t-xxx), treptele limbilor la ZA step (step=t-treapta), iar conturul se taie la sfârșit în 3 treceri. Liniile stau pe peretele rebate și pe umărul limbii, freza pe o parte a liniei (stânga/dreapta), deci peretele șanțului și capătul treptei limbii își păstrează cota.",
+  "Grubość narzędzia Ø (mm)": "Grosimea sculei Ø (mm)",
+  "prawdziwa średnica narzędzia TNO — przejścia przeliczą się na cały rebate": "diametrul real al sculei TNO — trecerile se recalculează pentru tot rebate-ul",
+  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.": "Rebate {w} mm · freză Ø{d} mm · treceri una lângă alta: {n} — tot rebate-ul este curățat, peretele rebate își păstrează cota.",
+  "Profil łukowy: wpisz grubość narzędzia Ø większą od zera (do 50 mm) — przejścia do rebate liczą się z tej średnicy.": "Profil curbat: introdu o grosime a sculei Ø mai mare decât zero (până la 50 mm) — trecerile pentru rebate se calculează din acest diametru.",
   "Rowki ZA:": "Șanțuri ZA:",
-  "(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)": "(șanț adânc de {d} mm, {n} treceri, freză Ø{tool} mm, pas {step} mm)",
+  "(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)": "(șanț adânc de {d} mm, {n} treceri în adâncime, freză Ø{tool} mm, pas {step} mm)",
   "Stopnie języków ZA:": "Treptele limbilor ZA:",
   "(język {d} mm poniżej góry profilu)": "(limba cu {d} mm sub partea de sus a profilului)",
   "Obrys ZA (t na 3, na końcu):": "Contur ZA (t în 3, la sfârșit):",
@@ -9967,7 +9973,7 @@ const EXTRA_MD = {
   "Szerokość płyty MDF (mm)": "Lățimea plăcii MDF (mm)",
   "Łuk szerszy niż płyta (domyślnie MDF 1220 mm) program sam ustawia jak kopułę wzdłuż płyty, oba końce na dole, start na środku dolnego końca języka — tak samo w DXF i .mpr. Łuk mieszczący się w poprzek płyty zostaje w starej pozycji. Wpisz 0, żeby wyłączyć obrót.": "Un arc mai lat decât placa (implicit MDF 1220 mm) este așezat ca o cupolă de-a lungul plăcii, ambele capete jos, start în mijlocul capătului de jos al limbii — la fel în DXF și .mpr. Un arc care încape transversal pe placă rămâne în poziția veche. Introdu 0 ca să oprești rotirea.",
   "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "Desenul arată și 32,5 mm la limbă. Implicit limba stă în mijlocul profilului (33,5 mm de la ambele margini, ca în secțiune) — dacă trebuie să fie 32,5 mm de la marginea interioară, introdu 32,5 în câmpul distanței limbii.",
-  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar także po zmianie średnicy narzędzia w woodWOP; średnica freza z projektu planuje tylko przejścia czyszczące, więc przy dużo mniejszym frezie wygeneruj program od nowa z jego średnicą. Ilość jest tylko informacją — program robi jeden element.": "În .mpr șanțurile și treptele limbilor se frezează înainte de tăierea conturului, deci piesa rămâne în placă până la sfârșit. Prima linie a șanțului stă pe peretele rebate (16 mm de la marginea profilului), următoarele curăță spre margine, iar freza merge întreagă pe o parte a liniei (stânga/dreapta, nu pe centru) — la fel liniile de pe părțile și umărul limbii. Peretele șanțului și capătul treptei limbii își păstrează deci cota și după schimbarea diametrului sculei în woodWOP; diametrul frezei din proiect planifică doar trecerile de curățare, așa că la o freză mult mai mică generează programul din nou cu diametrul ei. Cantitatea este doar informativă — programul face o singură piesă.",
+  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar przy każdej średnicy narzędzia; grubość narzędzia wpiszesz jeszcze raz przy pobieraniu .mpr (wartość z tego pola jest tylko początkowa) i przejścia przeliczą się tak, żeby cały rebate był wybrany także narzędziem węższym od rebate, np. Ø12 mm na rebate 16 mm. Ilość jest tylko informacją — program robi jeden element.": "În .mpr șanțurile și treptele limbilor se frezează înainte de tăierea conturului, deci piesa rămâne în placă până la sfârșit. Prima linie a șanțului stă pe peretele rebate (16 mm de la marginea profilului), următoarele curăță spre margine, iar freza merge întreagă pe o parte a liniei (stânga/dreapta, nu pe centru) — la fel liniile de pe părțile și umărul limbii. Peretele șanțului și capătul treptei limbii își păstrează deci cota la orice diametru al sculei; grosimea sculei o introduci încă o dată la descărcarea .mpr (valoarea din acest câmp este doar valoarea de pornire) și trecerile se recalculează astfel încât tot rebate-ul să fie curățat și cu o sculă mai îngustă decât rebate-ul, de ex. Ø12 mm pe rebate de 16 mm. Cantitatea este doar informativă — programul face o singură piesă.",
   "np. Profil łukowy R1050": "de ex. Profil curbat R1050",
   "Profil łukowy R{r}": "Profil curbat R{r}",
   "Grubość profilu t — ta sama co pole grubości profilu powyżej. Rowki frezują się do grubości podstawy, a języki do grubości języka.": "Grosimea profilului t — aceeași ca în câmpul grosimii profilului de mai sus. Șanțurile se frezează până la grosimea bazei, iar limbile până la grosimea limbii.",
@@ -10047,6 +10053,7 @@ const state = {
   mprTool: "136", // TNO groove / główne narzędzie .mpr (wpisywane przed pobraniem)
   mprShapeTool: "", // TNO wycinania kształtu w Pisaniu; puste = jak groove
   thicknessDraft: null, // {projectId, value}
+  toolDiameterDraft: null, // {projectId, value} — grubość narzędzia Ø przy .mpr profilu łukowego
   form: null, // {editing, data...}
   view: "projects", // projects (drzwiowe) | other (Inne projekty) | history (folder usuniętych)
   deleteTarget: null,
@@ -11578,6 +11585,15 @@ function thicknessValue(p) {
   return state.thicknessDraft && state.thicknessDraft.projectId === p.id
     ? state.thicknessDraft.value : numStr(p.thicknessMm);
 }
+/** Grubość narzędzia Ø wpisana przy robieniu .mpr profilu
+ * łukowego; bez wpisu wartość z projektu (frez Ø12 mm). Z tej
+ * średnicy liczą się przejścia czyszczące do rebate, więc
+ * narzędzie węższe od rebate (np. Ø12 na rebate 16 mm) robi
+ * cały rebate kilkoma przejściami obok siebie. */
+function toolDiameterValue(p, arcParams) {
+  return state.toolDiameterDraft && state.toolDiameterDraft.projectId === p.id
+    ? state.toolDiameterDraft.value : numStr(arcParams.cutterDiameter);
+}
 function mprPreviewFor(eff, mismatch) {
   if (!eff) return null;
   if (eff.kind === "arcprofile") {
@@ -11587,7 +11603,9 @@ function mprPreviewFor(eff, mismatch) {
     if ("error" in g) return g;
     const tvArc = thicknessValue(eff);
     const tArc = tvArc.trim() ? parseNum(tvArc) : NaN;
-    return arcProfileMpr(g, tArc, parseNum(state.mprTool));
+    const diaArc = toolDiameterValue(eff, params);
+    return arcProfileMpr(g, tArc, parseNum(state.mprTool),
+      diaArc.trim() ? parseNum(diaArc) : NaN);
   }
   if (eff.kind === "groove") {
     const params = parseGrooveParams(eff.paramsJson);
@@ -12746,8 +12764,7 @@ function mprBoxHtml(p, eff, mismatch) {
       ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA groove (groove=t-{d}), a obrys drzwi nie jest frezowany.",
           { ramka: grooveParams.mode.startsWith("framed-") ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
       : p.kind === "arcprofile" && arcParams
-      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar także przy innej średnicy narzędzia niż Ø{tool} mm z projektu.",
-          { tool: formatMm(arcParams.cutterDiameter) })
+      ? t("Wpisz grubość materiału, numer narzędzia TNO i grubość narzędzia Ø dla maszyny, na której będziesz frezował. Przejścia liczą się z wpisanej grubości narzędzia, więc cały rebate jest wybrany także narzędziem węższym od rebate (np. Ø12 mm na rebate 16 mm — przejścia obok siebie). Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar.")
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
     '<label class="field"><span>' + esc(t("Grubość materiału t (mm)")) + "</span>" +
@@ -12762,14 +12779,21 @@ function mprBoxHtml(p, eff, mismatch) {
       ? t("groove: grawer liter albo kieszeniowanie reliefu")
       : p.kind === "groove"
       ? t("średnica tego freza ustala szerokość linii groove")
-      : p.kind === "arcprofile" && arcParams
-      ? t("Ø{d} mm z projektu planuje przejścia czyszczące", { d: formatMm(arcParams.cutterDiameter) })
+      : p.kind === "arcprofile"
+      ? t("Każda maszyna ma inny numer")
       : t("Każda maszyna ma inny numer")) + "</span></label>" +
     (showShapeTool
       ? '<label class="field"><span>' + esc(shapeToolLabel) + "</span>" +
         '<input class="input" id="mpr-shape-tool" inputmode="numeric" value="' + esc(shapeToolValue) + '" placeholder="' + esc(t("np. 136")) +
         '" aria-label="' + esc(shapeToolLabel) + '">' +
         '<span class="hint">' + esc(t("osobne narzędzie tylko do wycinania; puste = jak groove")) + "</span></label>"
+      : "") +
+    (p.kind === "arcprofile" && arcParams
+      ? '<label class="field"><span>' + esc(t("Grubość narzędzia Ø (mm)")) + "</span>" +
+        '<input class="input" id="mpr-tool-diameter" inputmode="decimal" value="' +
+        esc(toolDiameterValue(p, arcParams)) + '" placeholder="12"' +
+        ' aria-label="' + esc(t("Grubość narzędzia Ø (mm)")) + '">' +
+        '<span class="hint">' + esc(t("prawdziwa średnica narzędzia TNO — przejścia przeliczą się na cały rebate")) + "</span></label>"
       : "") +
     "</div>" +
     '<div id="mpr-info">' + mprInfoHtml(p, preview, mismatch, tmm, changed) + "</div></section>";
@@ -12794,12 +12818,22 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
     const ap = parseArcProfileParams(p.paramsJson);
     if (ap) {
       const gd = tmm - ap.flangeThickness, sd = tmm - ap.tongueThickness;
+      const dia = preview && !("error" in preview) && preview.arcToolDiameter
+        ? preview.arcToolDiameter
+        : parseNum(toolDiameterValue(p, ap));
       s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Rowki ZA:")) +
         ' <span class="mono"><strong>groove (groove=t-' + formatMm(gd) + ") = " +
         formatMm(ap.flangeThickness) + " mm</strong></span> " +
-        esc(t("(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)",
-          { d: formatMm(gd), n: ap.groovePasses, tool: formatMm(ap.cutterDiameter),
-            step: formatMm(ap.stepover) })) + "</p>" +
+        esc(t("(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)",
+          { d: formatMm(gd), n: ap.groovePasses,
+            tool: dia > 0 ? formatMm(dia) : "—",
+            step: dia > 0 ? formatMm(Math.min(ap.stepover, dia * 0.8)) : "—" })) + "</p>" +
+        (preview && !("error" in preview) && preview.arcRebateLines > 0
+          ? '<p class="small" style="margin:.4rem 0 0"><strong>' +
+            esc(t("Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.",
+              { w: formatMm(preview.arcRebateWidth), d: formatMm(dia),
+                n: preview.arcRebateLines })) + "</strong></p>"
+          : "") +
         '<p class="small" style="margin:.4rem 0 0">' + esc(t("Stopnie języków ZA:")) +
         ' <span class="mono"><strong>step (step=t-' + formatMm(sd) + ") = " +
         formatMm(ap.tongueThickness) + " mm</strong></span> " +
@@ -12934,7 +12968,8 @@ function refreshMprInfo(p) {
 }
 function bindDetail(selected) {
   bindActions(document, selected);
-  const th = $("#mpr-thickness"), tool = $("#mpr-tool"), shapeTool = $("#mpr-shape-tool");
+  const th = $("#mpr-thickness"), tool = $("#mpr-tool"), shapeTool = $("#mpr-shape-tool"),
+    toolDia = $("#mpr-tool-diameter");
   if (th && selected) th.oninput = () => {
     state.thicknessDraft = { projectId: selected.id, value: th.value };
     refreshMprInfo(selected);
@@ -12946,6 +12981,12 @@ function bindDetail(selected) {
   };
   if (shapeTool && selected) shapeTool.oninput = () => {
     state.mprShapeTool = shapeTool.value;
+    refreshMprInfo(selected);
+  };
+  if (toolDia && selected) toolDia.oninput = () => {
+    // Grubość narzędzia przy .mpr: przejścia do rebate
+    // przeliczają się od razu w podglądzie programu.
+    state.toolDiameterDraft = { projectId: selected.id, value: toolDia.value };
     refreshMprInfo(selected);
   };
 }
@@ -14652,9 +14693,13 @@ function grooveMpr(g, thickness, toolNo) {
  * a frez idzie cały po stronie materiału do wybrania
  * (RK=WRKL/WRKR, nie środkiem linii) — zasada Chrisa
  * z 2026-12-18. Dzięki temu ściana rowka i koniec stopnia
- * języka (2 mm) trzymają wymiar także po zmianie średnicy
- * narzędzia w woodWOP; średnica z projektu planuje tylko
- * przejścia czyszczące między krawędziami. Wszystkie
+ * języka (2 mm) trzymają wymiar przy każdej średnicy
+ * narzędzia. Grubość narzędzia wpisana przy robieniu .mpr
+ * (pole przy grubości materiału i TNO, początkowo z projektu)
+ * liczy przejścia czyszczące tak, żeby cały rebate był
+ * wybrany także narzędziem węższym od rebate (Ø12 na 16 mm
+ * = 2 przejścia obok siebie) i stoi w programie jako
+ * zmienna tooldia. Wszystkie
  * głębokości groove są w formie t-xxx (groove1=t-7,
  * groove=t-14, step=t-2), bez wyrażeń mieszanych.
  * Start/finish obrysu: środek końcowego odcinka języka.
@@ -14928,15 +14973,28 @@ function arcProfileBoardNoteHtml(g) {
  * idzie cały po jednej jej stronie (rk WRKL/WRKR, nigdy środkiem):
  * ściana rebate (16 mm od krawędzi profilu) i ramię języka
  * trzymają więc wymiar niezależnie od średnicy narzędzia
- * w woodWOP. Średnica z projektu (D) planuje tylko, ile przejść
- * czyszczących trzeba między krawędziami i gdzie kończą się
- * linie wzdłuż języka (z zapasem D od ramienia, żeby większy
- * frez nie wszedł w ramię; koniec stopnia domyka osobna linia
- * na samym ramieniu, frez po stronie języka).
+ * w woodWOP. Grubość narzędzia D wpisana przy robieniu .mpr
+ * planuje, ile przejść czyszczących trzeba między krawędziami,
+ * żeby cały rebate był wybrany także narzędziem węższym od
+ * rebate (np. Ø12 mm na rebate 16 mm — 2 przejścia obok
+ * siebie), i gdzie kończą się linie wzdłuż języka (z zapasem
+ * D od ramienia, żeby większy frez nie wszedł w ramię; koniec
+ * stopnia domyka osobna linia na samym ramieniu, frez po
+ * stronie języka).
  */
-function arcProfilePocketPaths(g, thickness) {
-  const p = g.params, S = p.sweepAngle, D = p.cutterDiameter;
+function arcProfilePocketPaths(g, thickness, cutterDiameter) {
+  const p = g.params, S = p.sweepAngle;
+  // Grubość narzędzia wpisana przy robieniu .mpr (nie z projektu):
+  // z niej liczą się wszystkie przejścia czyszczące, więc cały
+  // rebate jest wybrany także narzędziem węższym od rebate.
+  const D = cutterDiameter === undefined ? p.cutterDiameter : cutterDiameter;
+  if (!(D > 0 && D <= 50))
+    return { error: "Profil łukowy: wpisz grubość narzędzia Ø większą od zera (do 50 mm) — przejścia do rebate liczą się z tej średnicy." };
+  // Krok nigdy większy niż 80% średnicy, więc przejścia obok
+  // siebie zawsze zachodzą na siebie i nie zostaje grzbiet.
+  const stepEff = Math.min(p.stepover, D * 0.8);
   const entries = [];
+  let rebateLines = 0, rebateWidth = 0;
   const grooveDepth = thickness - p.flangeThickness;
   const stepDepth = thickness - p.tongueThickness;
   // Wektor z układu matematycznego do rysunku (lustro + obrót na
@@ -14975,8 +15033,10 @@ function arcProfilePocketPaths(g, thickness) {
       // krawędzią i nie wchodzi w żebro, a ściana rebate
       // trzyma wymiar przy każdej średnicy. Frez szerszy od
       // rowka robi rowek jednym przejazdem po linii ściany.
+      // Narzędzie węższe od rebate (np. Ø12 na 16 mm) dostaje
+      // tyle przejść obok siebie, ile trzeba na cały rebate.
       const bandWidth = rb - ra;
-      const stepEff = Math.min(p.stepover, D);
+      rebateWidth = Math.max(rebateWidth, bandWidth);
       const passes = [];
       for (let offset = 0; ; offset += stepEff) {
         if (offset + D >= bandWidth - 1e-9) {
@@ -14992,6 +15052,7 @@ function arcProfilePocketPaths(g, thickness) {
           break;
         }
       }
+      rebateLines = Math.max(rebateLines, passes.length);
       for (const pass of passes) {
         const centreR = pass.lineR + pass.toolRadial * D / 2;
         if (!(centreR > D / 2))
@@ -15042,7 +15103,7 @@ function arcProfilePocketPaths(g, thickness) {
     }
     for (const fr of frames) {
       if (D > fr.length + 1e-9)
-        return { error: "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język." };
+        return { error: "Profil łukowy: frez jest dłuższy od języka — zmniejsz grubość narzędzia przy .mpr albo wydłuż język." };
       const W = p.tongueWidth;
       const pt = (across, out) => g.toDrawing([
         fr.origin[0] + fr.across[0] * across + fr.out[0] * out,
@@ -15071,7 +15132,7 @@ function arcProfilePocketPaths(g, thickness) {
         else {
           const first = D / 2, last = W - D / 2;
           const intervals = Math.max(1,
-            Math.ceil((last - first) / Math.min(p.stepover, D) - 1e-9));
+            Math.ceil((last - first) / stepEff - 1e-9));
           centres = [];
           for (let i = 0; i <= intervals; i++)
             centres.push(first + (last - first) * i / intervals);
@@ -15090,8 +15151,7 @@ function arcProfilePocketPaths(g, thickness) {
       } else {
         // Krótki język (do 2× średnicy freza): czyszczenie
         // liniami poprzecznymi co krok od ramienia do końca.
-        for (let out = Math.min(p.stepover, D);
-             out < fr.length - 1e-9; out += Math.min(p.stepover, D))
+        for (let out = stepEff; out < fr.length - 1e-9; out += stepEff)
           entries.push(lineEntry(0, out, W, out, outSide(1)));
       }
       // Koniec stopnia przy ramieniu i przy końcu języka: linia
@@ -15102,15 +15162,22 @@ function arcProfilePocketPaths(g, thickness) {
       entries.push(lineEntry(W, fr.length, 0, fr.length, outSide(-1)));
     }
   }
-  return { entries, grooveDepth, stepDepth };
+  return { entries, grooveDepth, stepDepth, toolDiameter: D,
+    rebateLines, rebateWidth };
 }
-function arcProfileMpr(g, thickness, toolNo) {
+function arcProfileMpr(g, thickness, toolNo, cutterDiameter) {
   if (!(thickness > 0))
     return { error: "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka." };
-  const pockets = arcProfilePocketPaths(g, thickness);
+  const pockets = arcProfilePocketPaths(g, thickness, cutterDiameter);
   if ("error" in pockets) return pockets;
   const p = g.params;
-  const extraVariables = [];
+  // Grubość narzędzia na górze programu, jak tool i groove:
+  // widać w woodWOP, dla jakiej średnicy policzone są przejścia
+  // do rebate. Zmiana tej wartości w woodWOP nie przelicza
+  // przejść — inną średnicę wpisz przy pobieraniu .mpr.
+  const extraVariables = [{ name: "tooldia",
+    expression: fmt(pockets.toolDiameter),
+    comment: "tool diameter mm - rebate passes for this tool" }];
   if (p.millTongueStep && (g.tongues.start || g.tongues.end))
     extraVariables.push({ name: "step",
       expression: "t-" + fmt(pockets.stepDepth), comment: "tongue step" });
@@ -15129,6 +15196,9 @@ function arcProfileMpr(g, thickness, toolNo) {
   preview.arcProfile = g;
   preview.arcGrooveDepth = pockets.grooveDepth;
   preview.arcStepDepth = pockets.stepDepth;
+  preview.arcToolDiameter = pockets.toolDiameter;
+  preview.arcRebateLines = pockets.rebateLines;
+  preview.arcRebateWidth = pockets.rebateWidth;
   return preview;
 }
 /**
@@ -16505,7 +16575,7 @@ function formBodyHtml(f) {
       '<p class="tiny dim" style="margin:.6rem 0 0">' +
       esc(t("Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.")) + "</p>" +
       '<p class="tiny dim" style="margin:.35rem 0 0">' +
-      esc(t("W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar także po zmianie średnicy narzędzia w woodWOP; średnica freza z projektu planuje tylko przejścia czyszczące, więc przy dużo mniejszym frezie wygeneruj program od nowa z jego średnicą. Ilość jest tylko informacją — program robi jeden element.")) + "</p></section>";
+      esc(t("W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Pierwsza linia rowka stoi na ścianie rebate (16 mm od krawędzi profilu), kolejne czyszczą w stronę krawędzi, a frez idzie cały po jednej stronie linii (lewo/prawo, nie środkiem) — tak samo linie na bokach i ramieniu języka. Ściana rowka i koniec stopnia języka trzymają więc wymiar przy każdej średnicy narzędzia; grubość narzędzia wpiszesz jeszcze raz przy pobieraniu .mpr (wartość z tego pola jest tylko początkowa) i przejścia przeliczą się tak, żeby cały rebate był wybrany także narzędziem węższym od rebate, np. Ø12 mm na rebate 16 mm. Ilość jest tylko informacją — program robi jeden element.")) + "</p></section>";
   }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +

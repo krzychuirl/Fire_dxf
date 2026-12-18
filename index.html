@@ -405,6 +405,10 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .arc-diagram.hl-centerRadius .dim-centerRadius text,.arc-diagram.hl-profileWidth .dim-profileWidth text,.arc-diagram.hl-sweepAngle .dim-sweepAngle text,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner text,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter text,.arc-diagram.hl-flangeThickness .dim-flangeThickness text,.arc-diagram.hl-profileThickness .dim-profileThickness text,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart text,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd text,.arc-diagram.hl-tongueWidth .dim-tongueWidth text,.arc-diagram.hl-tongueOffset .dim-tongueOffset text,.arc-diagram.hl-tongueThickness .dim-tongueThickness text,.arc-diagram.hl-quantity .dim-quantity text,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter text,.arc-diagram.hl-stepover .dim-stepover text,.arc-diagram.hl-groovePasses .dim-groovePasses text,.arc-diagram.hl-millGrooves .dim-millGrooves text,.arc-diagram.hl-millTongueStep .dim-millTongueStep text,.arc-diagram.hl-mirrored .dim-mirrored text{fill:#ffd166;font-weight:700;font-size:36px}
 .arc-diagram.hl-centerRadius .dim-centerRadius line,.arc-diagram.hl-centerRadius .dim-centerRadius path,.arc-diagram.hl-profileWidth .dim-profileWidth line,.arc-diagram.hl-profileWidth .dim-profileWidth path,.arc-diagram.hl-sweepAngle .dim-sweepAngle line,.arc-diagram.hl-sweepAngle .dim-sweepAngle path,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner line,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner path,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter line,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter path,.arc-diagram.hl-flangeThickness .dim-flangeThickness line,.arc-diagram.hl-flangeThickness .dim-flangeThickness path,.arc-diagram.hl-profileThickness .dim-profileThickness line,.arc-diagram.hl-profileThickness .dim-profileThickness path,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart line,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart path,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd line,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd path,.arc-diagram.hl-tongueWidth .dim-tongueWidth line,.arc-diagram.hl-tongueWidth .dim-tongueWidth path,.arc-diagram.hl-tongueOffset .dim-tongueOffset line,.arc-diagram.hl-tongueOffset .dim-tongueOffset path,.arc-diagram.hl-tongueThickness .dim-tongueThickness line,.arc-diagram.hl-tongueThickness .dim-tongueThickness path,.arc-diagram.hl-quantity .dim-quantity line,.arc-diagram.hl-quantity .dim-quantity path,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter line,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter path,.arc-diagram.hl-stepover .dim-stepover line,.arc-diagram.hl-stepover .dim-stepover path,.arc-diagram.hl-groovePasses .dim-groovePasses line,.arc-diagram.hl-groovePasses .dim-groovePasses path,.arc-diagram.hl-millGrooves .dim-millGrooves line,.arc-diagram.hl-millGrooves .dim-millGrooves path,.arc-diagram.hl-millTongueStep .dim-millTongueStep line,.arc-diagram.hl-millTongueStep .dim-millTongueStep path,.arc-diagram.hl-mirrored .dim-mirrored line,.arc-diagram.hl-mirrored .dim-mirrored path{stroke:#ffd166;stroke-width:4;opacity:1}
 .arc-diagram.hl-centerRadius .arc-chip.dim-centerRadius,.arc-diagram.hl-profileWidth .arc-chip.dim-profileWidth,.arc-diagram.hl-sweepAngle .arc-chip.dim-sweepAngle,.arc-diagram.hl-grooveWidthInner .arc-chip.dim-grooveWidthInner,.arc-diagram.hl-grooveWidthOuter .arc-chip.dim-grooveWidthOuter,.arc-diagram.hl-flangeThickness .arc-chip.dim-flangeThickness,.arc-diagram.hl-profileThickness .arc-chip.dim-profileThickness,.arc-diagram.hl-tongueLengthStart .arc-chip.dim-tongueLengthStart,.arc-diagram.hl-tongueLengthEnd .arc-chip.dim-tongueLengthEnd,.arc-diagram.hl-tongueWidth .arc-chip.dim-tongueWidth,.arc-diagram.hl-tongueOffset .arc-chip.dim-tongueOffset,.arc-diagram.hl-tongueThickness .arc-chip.dim-tongueThickness,.arc-diagram.hl-quantity .arc-chip.dim-quantity,.arc-diagram.hl-cutterDiameter .arc-chip.dim-cutterDiameter,.arc-diagram.hl-stepover .arc-chip.dim-stepover,.arc-diagram.hl-groovePasses .arc-chip.dim-groovePasses,.arc-diagram.hl-millGrooves .arc-chip.dim-millGrooves,.arc-diagram.hl-millTongueStep .arc-chip.dim-millTongueStep,.arc-diagram.hl-mirrored .arc-chip.dim-mirrored{border-color:#ffd166;color:#ffd166;box-shadow:0 0 0 2px rgba(255,209,102,.45)}
+.arc-diagram.hl-boardWidth .dim-boardWidth{opacity:1}
+.arc-diagram.hl-boardWidth .dim-boardWidth text{fill:#ffd166;font-weight:700;font-size:36px}
+.arc-diagram.hl-boardWidth .dim-boardWidth line,.arc-diagram.hl-boardWidth .dim-boardWidth path{stroke:#ffd166;stroke-width:4;opacity:1}
+.arc-diagram.hl-boardWidth .arc-chip.dim-boardWidth{border-color:#ffd166;color:#ffd166;box-shadow:0 0 0 2px rgba(255,209,102,.45)}
 .template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 @media(min-width:640px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .template-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);
@@ -607,6 +611,22 @@ const SHORT_PIECE_LIMIT_MM = 1000;
 /** Orientacja rysunku dla rzeczy o podanej długości (najdłuższy wymiar). */
 function orientationForLength(lengthMm) {
     return lengthMm <= SHORT_PIECE_LIMIT_MM ? "normalna" : "poziom";
+}
+/** Szerokość płyty MDF na maszynie (zasada Krzysztofa 2026-12-18):
+ *  projekt szerszy niż 1220 mm ustawiamy jak na zdjęciu łuku —
+ *  łuk jak kopuła, oba końce na dole, start na środku dolnego
+ *  końca — czyli szerokość idzie wzdłuż płyty (oś X), a w poprzek
+ *  płyty (oś Y) zostaje tylko wysokość kopuły. */
+const BOARD_WIDTH_MM = 1220;
+/** Orientacja łuku/elementu o danej szerokości i wysokości:
+ *  szerszy niż płyta, a niższy niż szeroki, idzie jak kopuła
+ *  (normalna — w poprzek płyty zostaje sama wysokość), reszta
+ *  jak dotąd. Dla pasa łukowego wysokość to co najwyżej połowa
+ *  szerokości, więc każdy łuk szerszy niż 1220 mm jest kopułą. */
+function boardOrientation(widthMm, heightMm) {
+    if (widthMm > BOARD_WIDTH_MM && heightMm < widthMm)
+        return "normalna";
+    return orientationForLength(Math.max(widthMm, heightMm));
 }
 const SCALE_UNSUPPORTED = new Set([
     "3DSOLID",
@@ -1836,7 +1856,7 @@ function archOnlyStartPoint(p) {
         (p.outerRadius - height) * (p.outerRadius - height)));
     // Lewy dolny odcinek idzie fizycznie od u = 0 do u = szerokość/2 - innerDx.
     const mid = (p.width / 2 - innerDx) / 2;
-    return orientationForLength(p.width) === "normalna"
+    return boardOrientation(p.width, height) === "normalna"
         ? [round2(mid), 0]
         : [round2(height), round2(mid)];
 }
@@ -1856,7 +1876,7 @@ function generateArchOnly(p) {
         return {
             error: "Tylko łuk: szerokość ramy musi być większa od zera i mniejsza niż wysokość łuku.",
         };
-    const orientation = orientationForLength(p.width);
+    const orientation = boardOrientation(p.width, height);
     const entities = archBandEntities(p.width, p.outerRadius, p.frame, orientation);
     const startPoint = archOnlyStartPoint(p) ?? [0, 0];
     return {
@@ -1879,7 +1899,7 @@ function generateManualElement(width, height, radius) {
         return {
             error: "Promień R nie może być ujemny — wpisz 0 albo zostaw pusto dla prostokąta.",
         };
-    const orientation = orientationForLength(Math.max(width, height));
+    const orientation = boardOrientation(width, height);
     // Budujemy fizycznie na elemencie (u od lewej, v od dołu, góra przy
     // v = wysokość), a potem przekładamy na układ rysunku: krótka rzecz
     // normalnie (X = u, Y = v), długa w poziomie
@@ -1956,7 +1976,7 @@ function generateManualElement(width, height, radius) {
 }
 /** Nazwa pliku DXF wpisu ręcznego: gabaryt, promień łuku i orientacja. */
 function manualDxfFileName(name, width, height, radius) {
-    const orientation = orientationForLength(Math.max(width, height));
+    const orientation = boardOrientation(width, height);
     const r = radius && radius > 0 ? `-R${formatMm(radius)}` : "";
     return `${slugifyFileName(name)}-${formatMm(width)}x${formatMm(height)}${r}-${orientation === "normalna" ? "normalnie" : "poziom"}.dxf`;
 }
@@ -7884,7 +7904,7 @@ const EN = {
     Zasady: "Rules",
     Projekty: "Projects",
     "Krótkie normalnie, długie w poziomie": "Short pieces upright, long pieces horizontal",
-    "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej": "up to 1000 mm the top is at the top as normal; over 1000 mm horizontal, top on the left",
+    "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej; łuk szerszy niż płyta 1220 mm jak kopuła, oba końce na dole": "up to 1000 mm the top is at the top as normal; over 1000 mm horizontal, top on the left; an arc wider than the 1220 mm board like a dome, both ends at the bottom",
     "Tylko rysunek linii": "Line drawing only",
     "zamknięte kontury z linii i łuków, resztę ustawiasz na maszynie": "closed contours made of lines and arcs, you set up the rest on the machine",
     "Wymiary bez przeliczania": "Dimensions exactly as given",
@@ -8004,6 +8024,8 @@ const EN = {
     "Podgląd generowanego rysunku": "Preview of the generated drawing",
     "Krótka rzecz (do 1000 mm): góra normalnie na górze. ": "Short piece (up to 1000 mm): top at the top as normal. ",
     "Długa rzecz (powyżej 1000 mm): rysunek w poziomie, góra po lewej. ": "Long piece (over 1000 mm): drawing horizontal, top on the left. ",
+    "Łuk szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ": "Arc wider than 1220 mm: like a dome, both ends at the bottom, width along the board. ",
+    "Element szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ": "Part wider than 1220 mm: like a dome, both ends at the bottom, width along the board. ",
     "Tylko zamknięte kontury z linii i łuków, wymiary dokładnie jak podane — bez przeliczania na frez.": "Closed contours of lines and arcs only, dimensions exactly as given — no cutter allowance.",
     "Wybierz plik DXF": "Choose a DXF file",
     "Plik: {name} — zmień": "File: {name} — change",
@@ -8177,7 +8199,7 @@ const MD = {
     Zasady: "Reguli",
     Projekty: "Proiecte",
     "Krótkie normalnie, długie w poziomie": "Piesele scurte normal, cele lungi pe orizontală",
-    "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej": "până la 1000 mm partea de sus e normal, sus; peste 1000 mm pe orizontală, partea de sus în stânga",
+    "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej; łuk szerszy niż płyta 1220 mm jak kopuła, oba końce na dole": "până la 1000 mm partea de sus e normal, sus; peste 1000 mm pe orizontală, partea de sus în stânga; un arc mai lat decât placa de 1220 mm ca o cupolă, ambele capete jos",
     "Tylko rysunek linii": "Doar desenul de linii",
     "zamknięte kontury z linii i łuków, resztę ustawiasz na maszynie": "contururi închise din linii și arce, restul îl setezi pe mașină",
     "Wymiary bez przeliczania": "Dimensiuni fără recalculare",
@@ -8294,6 +8316,8 @@ const MD = {
     "Podgląd generowanego rysunku": "Previzualizarea desenului generat",
     "Krótka rzecz (do 1000 mm): góra normalnie na górze. ": "Piesă scurtă (până la 1000 mm): partea de sus normal, sus. ",
     "Długa rzecz (powyżej 1000 mm): rysunek w poziomie, góra po lewej. ": "Piesă lungă (peste 1000 mm): desenul pe orizontală, partea de sus în stânga. ",
+    "Łuk szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ": "Arc mai lat de 1220 mm: ca o cupolă, ambele capete jos, lățimea de-a lungul plăcii. ",
+    "Element szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ": "Piesă mai lată de 1220 mm: ca o cupolă, ambele capete jos, lățimea de-a lungul plăcii. ",
     "Tylko zamknięte kontury z linii i łuków, wymiary dokładnie jak podane — bez przeliczania na frez.": "Doar contururi închise din linii și arce, dimensiuni exact cum au fost date — fără adaos pentru freză.",
     "Wybierz plik DXF": "Alege un fișier DXF",
     "Plik: {name} — zmień": "Fișier: {name} — schimbă",
@@ -9208,6 +9232,17 @@ const EXTRA_EN = {
   "Frez — średnica Ø (mm)": "Cutter — diameter Ø (mm)",
   "Krok kieszeniowania (mm)": "Pocket stepover (mm)",
   "Przejścia rowków (liczba)": "Groove passes (count)",
+  "Profil łukowy: szerokość płyty musi być 0 (bez obrotu) albo od 100 do 5000 mm.": "Curved profile: the board width must be 0 (no rotation) or from 100 to 5000 mm.",
+  "obrót {a}° na płycie {b} mm": "rotated {a}° on a {b} mm board",
+  "płyta: bez limitu szerokości": "board: no width limit",
+  "płyta {b} mm · obrót {a}° · w poprzek {y} mm — NIE mieści się": "board {b} mm · rotated {a}° · across {y} mm — does NOT fit",
+  "płyta {b} mm · obrót {a}° · w poprzek {y} mm · zapas {s} mm": "board {b} mm · rotated {a}° · across {y} mm · {s} mm spare",
+  "płyta {b} mm · bez obrotu · w poprzek {y} mm": "board {b} mm · no rotation · across {y} mm",
+  "Uwaga: nawet po obrocie o {a}° łuk ma w poprzek {y} mm i nie mieści się na płycie {b} mm — potrzebna szersza płyta.": "Warning: even rotated by {a}° the arc is {y} mm across and does not fit a {b} mm board — a wider board is needed.",
+  "Łuk nie mieścił się w poprzek płyty {b} mm, więc program ustawia go jak kopułę, oba końce na dole (obrót {a}° wzdłuż płyty): gabaryt {x} × {y} mm, w poprzek płyty zostaje {s} mm zapasu. Start i finish konturu na środku dolnego końca języka. DXF i .mpr mają tę samą pozycję.": "The arc did not fit across a {b} mm board, so the program sets it like a dome, both ends at the bottom (rotated {a}° along the board): overall {x} × {y} mm, with {s} mm spare across the board. Contour start and finish in the middle of the bottom tongue end. The DXF and .mpr have the same position.",
+  "Płyta i pozycja na maszynie": "Board and position on the machine",
+  "Szerokość płyty MDF (mm)": "MDF board width (mm)",
+  "Łuk szerszy niż płyta (domyślnie MDF 1220 mm) program sam ustawia jak kopułę wzdłuż płyty, oba końce na dole, start na środku dolnego końca języka — tak samo w DXF i .mpr. Łuk mieszczący się w poprzek płyty zostaje w starej pozycji. Wpisz 0, żeby wyłączyć obrót.": "An arc wider than the board (MDF 1220 mm by default) is set like a dome along the board, both ends at the bottom, start in the middle of the bottom tongue end — the same in the DXF and .mpr. An arc that fits across the board stays in the old position. Enter 0 to turn the rotation off.",
   "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "The drawing also shows 32.5 mm at the tongue. By default the tongue sits in the middle of the profile (33.5 mm from both edges, as in the section) — if it should be 32.5 mm from the inner edge, enter 32.5 in the tongue distance field.",
   "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Średnica freza w projekcie musi zgadzać się z narzędziem TNO przy pobieraniu .mpr; rogi kieszeni wyjdą zaokrąglone promieniem freza. Ilość jest tylko informacją — program robi jeden element.": "In the .mpr the grooves and tongue steps are milled before the outline is cut, so the part stays in the board to the end. The cutter diameter in the project must match the TNO tool when downloading the .mpr; pocket corners come out rounded by the cutter radius. The quantity is information only — the program makes one part.",
   "np. Profil łukowy R1050": "e.g. Curved profile R1050",
@@ -9914,6 +9949,17 @@ const EXTRA_MD = {
   "Frez — średnica Ø (mm)": "Freza — diametru Ø (mm)",
   "Krok kieszeniowania (mm)": "Pasul buzunarului (mm)",
   "Przejścia rowków (liczba)": "Treceri șanțuri (număr)",
+  "Profil łukowy: szerokość płyty musi być 0 (bez obrotu) albo od 100 do 5000 mm.": "Profil curbat: lățimea plăcii trebuie să fie 0 (fără rotire) sau între 100 și 5000 mm.",
+  "obrót {a}° na płycie {b} mm": "rotit {a}° pe placa de {b} mm",
+  "płyta: bez limitu szerokości": "placă: fără limită de lățime",
+  "płyta {b} mm · obrót {a}° · w poprzek {y} mm — NIE mieści się": "placă {b} mm · rotit {a}° · transversal {y} mm — NU încape",
+  "płyta {b} mm · obrót {a}° · w poprzek {y} mm · zapas {s} mm": "placă {b} mm · rotit {a}° · transversal {y} mm · rezervă {s} mm",
+  "płyta {b} mm · bez obrotu · w poprzek {y} mm": "placă {b} mm · fără rotire · transversal {y} mm",
+  "Uwaga: nawet po obrocie o {a}° łuk ma w poprzek {y} mm i nie mieści się na płycie {b} mm — potrzebna szersza płyta.": "Atenție: chiar rotit cu {a}°, arcul are transversal {y} mm și nu încape pe placa de {b} mm — este nevoie de o placă mai lată.",
+  "Łuk nie mieścił się w poprzek płyty {b} mm, więc program ustawia go jak kopułę, oba końce na dole (obrót {a}° wzdłuż płyty): gabaryt {x} × {y} mm, w poprzek płyty zostaje {s} mm zapasu. Start i finish konturu na środku dolnego końca języka. DXF i .mpr mają tę samą pozycję.": "Arcul nu încăpea transversal pe placa de {b} mm, așa că programul îl așază ca o cupolă, ambele capete jos (rotit {a}° de-a lungul plăcii): gabarit {x} × {y} mm, transversal pe placă rămâne o rezervă de {s} mm. Startul și finishul conturului în mijlocul capătului de jos al limbii. DXF și .mpr au aceeași poziție.",
+  "Płyta i pozycja na maszynie": "Placa și poziția pe mașină",
+  "Szerokość płyty MDF (mm)": "Lățimea plăcii MDF (mm)",
+  "Łuk szerszy niż płyta (domyślnie MDF 1220 mm) program sam ustawia jak kopułę wzdłuż płyty, oba końce na dole, start na środku dolnego końca języka — tak samo w DXF i .mpr. Łuk mieszczący się w poprzek płyty zostaje w starej pozycji. Wpisz 0, żeby wyłączyć obrót.": "Un arc mai lat decât placa (implicit MDF 1220 mm) este așezat ca o cupolă de-a lungul plăcii, ambele capete jos, start în mijlocul capătului de jos al limbii — la fel în DXF și .mpr. Un arc care încape transversal pe placă rămâne în poziția veche. Introdu 0 ca să oprești rotirea.",
   "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "Desenul arată și 32,5 mm la limbă. Implicit limba stă în mijlocul profilului (33,5 mm de la ambele margini, ca în secțiune) — dacă trebuie să fie 32,5 mm de la marginea interioară, introdu 32,5 în câmpul distanței limbii.",
   "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Średnica freza w projekcie musi zgadzać się z narzędziem TNO przy pobieraniu .mpr; rogi kieszeni wyjdą zaokrąglone promieniem freza. Ilość jest tylko informacją — program robi jeden element.": "În .mpr șanțurile și treptele limbilor se frezează înainte de tăierea conturului, deci piesa rămâne în placă până la sfârșit. Diametrul frezei din proiect trebuie să corespundă sculei TNO la descărcarea .mpr; colțurile buzunarelor ies rotunjite cu raza frezei. Cantitatea este doar informativă — programul face o singură piesă.",
   "np. Profil łukowy R1050": "de ex. Profil curbat R1050",
@@ -9951,7 +9997,7 @@ function projectViewOf(p) {
   return p.deletedAt ? "history" : isOtherProject(p) ? "other" : "projects";
 }
 const RULES = [
-  ["Krótkie normalnie, długie w poziomie", "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej"],
+  ["Krótkie normalnie, długie w poziomie", "do 1000 mm góra normalnie na górze; powyżej 1000 mm w poziomie, góra po lewej; łuk szerszy niż płyta 1220 mm jak kopuła, oba końce na dole"],
   ["Tylko rysunek linii", "zamknięte kontury z linii i łuków, resztę ustawiasz na maszynie"],
   ["Wymiary bez przeliczania", "rysuję dokładnie wymiar, który podasz — frezem się nie przejmuję"],
   ["Start i finish od środka", "kontur w .mpr zaczyna i kończy się na środku końcowego odcinka, nie w rogu"],
@@ -11270,7 +11316,19 @@ function sizeMismatch(p) {
 }
 function dimsText(p) {
   const parts = [];
-  if (p.widthMm && p.heightMm) {
+  // Profil łukowy: gabaryt liczymy z parametrów, bo pozycja na
+  // płycie (kopuła) mogła zmienić gabaryt zapisany przy projekcie.
+  const arcDims = p.kind === "arcprofile"
+    ? (() => {
+        const ap = parseArcProfileParams(p.paramsJson);
+        const g = ap ? generateArcProfile(ap) : null;
+        return g && !("error" in g) ? g : null;
+      })()
+    : null;
+  if (arcDims) {
+    parts.push(formatMm(Math.round(arcDims.sizeX * 10) / 10) + " × " +
+      formatMm(Math.round(arcDims.sizeY * 10) / 10) + " mm");
+  } else if (p.widthMm && p.heightMm) {
     const shortUpload = (p.kind === "upload" || p.kind === "image") &&
       orientationForLength(Math.max(p.widthMm, p.heightMm)) === "normalna";
     parts.push(shortUpload
@@ -12461,6 +12519,7 @@ function detailHtml(p) {
     if (g && !("error" in g)) {
       s += '<p class="small" style="margin:.6rem 0 0"><strong>' + esc(arcProfileSummaryText(g)) + "</strong></p>" +
         arcProfileDiagramHtml(g, null) +
+        arcProfileBoardNoteHtml(g) +
         '<p class="tiny dim" style="margin:.3rem 0 0">' +
         esc(t("DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.")) + "</p>";
     } else if (g && "error" in g) {
@@ -14570,6 +14629,14 @@ function grooveMpr(g, thickness, toolNo) {
  * i stopni języków (ZA step, step=t-stopień), na końcu wycięcie
  * obrysu na 3 przejścia — element trzyma się płyty do końca.
  * Start/finish obrysu: środek końcowego odcinka języka.
+ * Pozycja na maszynie (2026-12-18, płyta MDF 1220 mm za wąska
+ * na R1050 w kwadracie 1244,5 × 1244,5): gdy gabaryt w poprzek
+ * płyty (Y) przekracza szerokość płyty, cały element obraca się
+ * wzdłuż płyty o kąt dający najmniejszy gabaryt poprzeczny
+ * (dla łuku 90° to 45°: 1712,6 × 465,9 mm). Obrót dotyczy tak
+ * samo DXF, .mpr i planu; kształt elementu się nie zmienia.
+ * Szerokość płyty 0 wyłącza obrót, a element mieszczący się
+ * w poprzek płyty (np. R850) zostaje w starej pozycji.
  */
 const DEFAULT_ARC_PROFILE = {
   centerRadius: 1050, profileWidth: 89, sweepAngle: 90,
@@ -14578,12 +14645,14 @@ const DEFAULT_ARC_PROFILE = {
   tongueLengthStart: 150, tongueLengthEnd: 150, tongueWidth: 22,
   tongueOffset: 33.5, tongueThickness: 20,
   quantity: 4, cutterDiameter: 12, stepover: 6, groovePasses: 2,
+  boardWidth: 1220,
   millGrooves: true, millTongueStep: true, mirrored: false,
 };
 const ARC_PROFILE_NUM_KEYS = ["centerRadius", "profileWidth", "sweepAngle",
   "grooveWidthInner", "grooveWidthOuter", "flangeThickness", "profileThickness",
   "tongueLengthStart", "tongueLengthEnd", "tongueWidth", "tongueOffset",
-  "tongueThickness", "quantity", "cutterDiameter", "stepover", "groovePasses"];
+  "tongueThickness", "quantity", "cutterDiameter", "stepover", "groovePasses",
+  "boardWidth"];
 function parseArcProfileParams(json) {
   if (!json) return null;
   try {
@@ -14658,6 +14727,8 @@ function generateArcProfile(pInput) {
     return err("Profil łukowy: średnica freza i krok kieszeniowania muszą być większe od zera.");
   if (!Number.isInteger(p.groovePasses) || p.groovePasses < 1 || p.groovePasses > 6)
     return err("Profil łukowy: liczba przejść rowków musi być całkowita, od 1 do 6.");
+  if (!(p.boardWidth === 0 || (p.boardWidth >= 100 && p.boardWidth <= 5000)))
+    return err("Profil łukowy: szerokość płyty musi być 0 (bez obrotu) albo od 100 do 5000 mm.");
   const S = p.sweepAngle;
   const rIn = p.centerRadius - p.profileWidth / 2;
   const rOut = p.centerRadius + p.profileWidth / 2;
@@ -14693,28 +14764,63 @@ function generateArcProfile(pInput) {
   if (tongues.end)
     mathExtra.push({ type: "line", x1: tongues.end[0][0], y1: tongues.end[0][1],
       x2: tongues.end[1][0], y2: tongues.end[1][1] });
-  // Gabaryt dokładnie: końce odcinków i punkty kardynalne łuków.
-  const candidates = [];
-  for (const e of mathOutline) {
-    if (e.type === "line") candidates.push([e.x1, e.y1], [e.x2, e.y2]);
-    else {
-      candidates.push(arcPolar(e.r, e.a1), arcPolar(e.r, e.a2));
-      for (const deg of [0, 90, 180])
-        if (deg >= e.a1 && deg <= e.a2) candidates.push(arcPolar(e.r, deg));
-    }
-  }
+  // Gabaryt dokładnie dla obrotu o rotationDeg: końce odcinków
+  // i punkty łuków, w których kierunek po obrocie jest kardynalny
+  // (kąt w układzie matematycznym: cel po obrocie to
+  // rotationDeg ± kąt punktu, znak zależy od lustra).
   const mirrorPt = ([x, y]) => p.mirrored ? [x, -y] : [x, y];
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const pt of candidates) {
-    const [x, y] = mirrorPt(pt);
-    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-  }
-  const toDrawing = (pt) => {
-    const [x, y] = mirrorPt(pt);
-    return [x - minX, y - minY];
-  };
   const normDeg = (a) => ((a % 360) + 360) % 360;
+  const bboxFor = (rotationDeg) => {
+    const rad = rotationDeg * Math.PI / 180;
+    const cos = Math.cos(rad), sin = Math.sin(rad);
+    let loX = Infinity, loY = Infinity, hiX = -Infinity, hiY = -Infinity;
+    const add = (pt) => {
+      const [mx, my] = mirrorPt(pt);
+      const x = mx * cos - my * sin, y = mx * sin + my * cos;
+      loX = Math.min(loX, x); hiX = Math.max(hiX, x);
+      loY = Math.min(loY, y); hiY = Math.max(hiY, y);
+    };
+    for (const e of mathOutline) {
+      if (e.type === "line") { add([e.x1, e.y1]); add([e.x2, e.y2]); }
+      else {
+        add(arcPolar(e.r, e.a1)); add(arcPolar(e.r, e.a2));
+        for (const target of [0, 90, 180, 270]) {
+          const deg = normDeg(p.mirrored
+            ? rotationDeg - target : target - rotationDeg);
+          if (deg >= e.a1 - 1e-9 && deg <= e.a2 + 1e-9)
+            add(arcPolar(e.r, deg));
+        }
+      }
+    }
+    return { minX: loX, minY: loY, maxX: hiX, maxY: hiY,
+      sizeX: hiX - loX, sizeY: hiY - loY };
+  };
+  // Pozycja na płycie: obrót tylko, gdy element nie mieści się
+  // w poprzek płyty; wtedy kąt z najmniejszym gabarytem
+  // poprzecznym (przy remisie mniejszy gabaryt wzdłuż płyty,
+  // potem mniejszy kąt — dla łuku 90° wychodzi 45°, nie 135°).
+  let rotationDeg = 0;
+  let bbox = bboxFor(0);
+  if (p.boardWidth > 0 && bbox.sizeY > p.boardWidth + 1e-9) {
+    let best = null;
+    for (let deg = 0; deg < 180; deg += 0.5) {
+      const b = bboxFor(deg);
+      if (!best || b.sizeY < best.bbox.sizeY - 1e-9 ||
+          (Math.abs(b.sizeY - best.bbox.sizeY) <= 1e-9 &&
+            b.sizeX < best.bbox.sizeX - 1e-9))
+        best = { deg, bbox: b };
+    }
+    rotationDeg = best.deg;
+    bbox = best.bbox;
+  }
+  const { minX, minY, maxX, maxY } = bbox;
+  const rotRad = rotationDeg * Math.PI / 180;
+  const rotCos = Math.cos(rotRad), rotSin = Math.sin(rotRad);
+  const toDrawing = (pt) => {
+    const [mx, my] = mirrorPt(pt);
+    return [mx * rotCos - my * rotSin - minX,
+      mx * rotSin + my * rotCos - minY];
+  };
   const transformEntity = (e) => {
     if (e.type === "line") {
       const a = toDrawing([e.x1, e.y1]), b = toDrawing([e.x2, e.y2]);
@@ -14722,8 +14828,8 @@ function generateArcProfile(pInput) {
     }
     const c = toDrawing([e.cx, e.cy]);
     return { type: "arc", cx: c[0], cy: c[1], r: e.r,
-      a1: normDeg(p.mirrored ? -e.a2 : e.a1),
-      a2: normDeg(p.mirrored ? -e.a1 : e.a2) };
+      a1: normDeg(rotationDeg + (p.mirrored ? -e.a2 : e.a1)),
+      a2: normDeg(rotationDeg + (p.mirrored ? -e.a1 : e.a2)) };
   };
   const outlineEntities = mathOutline.map(transformEntity);
   const previewEntities = [...outlineEntities, ...mathExtra.map(transformEntity)];
@@ -14738,6 +14844,9 @@ function generateArcProfile(pInput) {
     stepDepth: p.profileThickness - p.tongueThickness,
     tongueOuterOffset: p.profileWidth - p.tongueOffset - p.tongueWidth,
     sizeX: maxX - minX, sizeY: maxY - minY,
+    rotationDeg,
+    fitsBoard: p.boardWidth === 0 || maxY - minY <= p.boardWidth + 1e-9,
+    boardSpare: p.boardWidth > 0 ? p.boardWidth - (maxY - minY) : null,
     outlineEntities, previewEntities, dxfEntities: previewEntities,
     dxf: writeDxf(previewEntities),
     startPoint: toDrawing(startMath), toDrawing, tongues,
@@ -14745,11 +14854,44 @@ function generateArcProfile(pInput) {
 }
 function arcProfileSummaryText(g) {
   const p = g.params;
-  return t("R środek {r} mm · szerokość {w} mm · kąt {a}° · rowki {gi}/{go} mm · języki {l1}/{l2} mm · ilość {q} szt",
+  let s = t("R środek {r} mm · szerokość {w} mm · kąt {a}° · rowki {gi}/{go} mm · języki {l1}/{l2} mm · ilość {q} szt",
     { r: formatMm(p.centerRadius), w: formatMm(p.profileWidth),
       a: formatMm(p.sweepAngle), gi: formatMm(p.grooveWidthInner),
       go: formatMm(p.grooveWidthOuter), l1: formatMm(p.tongueLengthStart),
       l2: formatMm(p.tongueLengthEnd), q: p.quantity });
+  if (g.rotationDeg > 0)
+    s += " · " + t("obrót {a}° na płycie {b} mm",
+      { a: formatMm(g.rotationDeg), b: formatMm(p.boardWidth) });
+  return s;
+}
+/** Krótki opis pozycji na płycie do chipa na rysunku wymiarowym. */
+function arcProfileBoardChipText(g) {
+  const p = g.params, f = (n) => formatMm(Math.round(n * 10) / 10);
+  if (p.boardWidth === 0) return t("płyta: bez limitu szerokości");
+  if (!g.fitsBoard)
+    return t("płyta {b} mm · obrót {a}° · w poprzek {y} mm — NIE mieści się",
+      { b: f(p.boardWidth), a: f(g.rotationDeg), y: f(g.sizeY) });
+  if (g.rotationDeg > 0)
+    return t("płyta {b} mm · obrót {a}° · w poprzek {y} mm · zapas {s} mm",
+      { b: f(p.boardWidth), a: f(g.rotationDeg), y: f(g.sizeY),
+        s: f(g.boardSpare) });
+  return t("płyta {b} mm · bez obrotu · w poprzek {y} mm",
+    { b: f(p.boardWidth), y: f(g.sizeY) });
+}
+/** Zdanie o pozycji na płycie pod rysunkiem (formularz i projekt);
+ *  puste, gdy element mieści się bez obrotu. */
+function arcProfileBoardNoteHtml(g) {
+  const p = g.params, f = (n) => formatMm(Math.round(n * 10) / 10);
+  if (p.boardWidth > 0 && !g.fitsBoard)
+    return '<p class="form-warn" style="margin:.45rem 0 0">' +
+      esc(t("Uwaga: nawet po obrocie o {a}° łuk ma w poprzek {y} mm i nie mieści się na płycie {b} mm — potrzebna szersza płyta.",
+        { a: f(g.rotationDeg), y: f(g.sizeY), b: f(p.boardWidth) })) + "</p>";
+  if (g.rotationDeg > 0)
+    return '<p class="small" style="margin:.45rem 0 0"><strong>' +
+      esc(t("Łuk nie mieścił się w poprzek płyty {b} mm, więc program ustawia go jak kopułę, oba końce na dole (obrót {a}° wzdłuż płyty): gabaryt {x} × {y} mm, w poprzek płyty zostaje {s} mm zapasu. Start i finish konturu na środku dolnego końca języka. DXF i .mpr mają tę samą pozycję.",
+        { b: f(p.boardWidth), a: f(g.rotationDeg), x: f(g.sizeX),
+          y: f(g.sizeY), s: f(g.boardSpare) })) + "</strong></p>";
+  return "";
 }
 /** Ścieżki kieszeniowania rowków i stopni języków z ZA każdej ścieżki. */
 function arcProfilePocketPaths(g, thickness) {
@@ -14857,7 +14999,13 @@ function arcProfileDiagramHtml(g, highlight) {
   const p = g.params, S = p.sweepAngle;
   const f = (n) => formatMm(Math.round(n * 10) / 10);
   // --- Plan ---
-  const pad = 105, vw = 760, vh = 680;
+  // Po obrocie na płytę plan jest szeroki i niski (kopuła), więc
+  // viewBox idzie za proporcjami gabarytu, nie kwadratem.
+  const wide = g.sizeX > g.sizeY * 1.4;
+  const pad = wide ? 80 : 105, vw = wide ? 960 : 760;
+  const vh = wide
+    ? Math.max(340, Math.round((vw - pad * 2) * g.sizeY / Math.max(1, g.sizeX)) + pad * 2)
+    : 680;
   const scale = Math.min((vw - pad * 2) / Math.max(1, g.sizeX),
     (vh - pad * 2) / Math.max(1, g.sizeY));
   const ox = (vw - g.sizeX * scale) / 2, oy = (vh - g.sizeY * scale) / 2;
@@ -14879,8 +15027,13 @@ function arcProfileDiagramHtml(g, highlight) {
   };
   const dim = (key, inner) =>
     '<g class="arc-dim dim-' + key + '">' + inner + "</g>";
+  // Etykiety wymiarów trzymamy w viewBox bieżącego rysunku
+  // (plan, potem przekrój) — po obrocie część odsunięć w mm
+  // wypadłaby poza plan.
+  let labelBounds = [vw, vh];
   const label = (pt, text, anchor) => {
-    const [x, y] = pt;
+    const x = Math.min(Math.max(pt[0], 48), labelBounds[0] - 48);
+    const y = Math.min(Math.max(pt[1], 28), labelBounds[1] - 14);
     return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
       '" text-anchor="' + (anchor || "middle") + '">' + esc(text) + "</text>";
   };
@@ -14907,16 +15060,30 @@ function arcProfileDiagramHtml(g, highlight) {
     if (tongue) plan += '<path d="' + polyPath(tongue) + '" class="arc-fill-tongue"/>';
   plan += '<path d="' + arcPath(p.centerRadius, 0, S) + '" class="arc-centre"/>';
   const centre = mp([0, 0]);
-  plan += '<circle cx="' + centre[0].toFixed(1) + '" cy="' + centre[1].toFixed(1) +
-    '" r="5" class="arc-centre-dot"/>';
   const mid = S / 2;
-  plan += dim("centerRadius",
-    seg(centre, mp(arcPolar(p.centerRadius, mid)), "arc-leader") +
-    label(mp(arcPolar(p.centerRadius * 0.55, Math.max(0, mid - 14))),
-      "R " + f(p.centerRadius)));
-  plan += dim("sweepAngle",
-    '<path d="' + arcPath(Math.min(g.rIn * 0.42, 420), 0, S) + '" class="arc-leader"/>' +
-    label(mp(arcPolar(Math.min(g.rIn * 0.42, 420) + 150, mid)), f(S) + "°"));
+  if (g.rotationDeg > 0) {
+    // Kopuła na płycie: środek łuku leży daleko pod planem, więc
+    // wymiar R i kąt pokazujemy wewnątrz kopuły, bez linii do środka.
+    const rDim = Math.max(60, g.rIn - 170);
+    const inset = Math.min(8, S * 0.2);
+    plan += dim("centerRadius",
+      seg(mp(arcPolar(rDim, mid)), mp(arcPolar(p.centerRadius, mid)), "arc-leader") +
+      label(mp(arcPolar(Math.max(60, g.rIn - 270), mid)),
+        "R " + f(p.centerRadius)));
+    plan += dim("sweepAngle",
+      '<path d="' + arcPath(rDim, inset, S - inset) + '" class="arc-leader"/>' +
+      label(mp(arcPolar(Math.max(60, g.rIn - 380), mid)), f(S) + "°"));
+  } else {
+    plan += '<circle cx="' + centre[0].toFixed(1) + '" cy="' + centre[1].toFixed(1) +
+      '" r="5" class="arc-centre-dot"/>';
+    plan += dim("centerRadius",
+      seg(centre, mp(arcPolar(p.centerRadius, mid)), "arc-leader") +
+      label(mp(arcPolar(p.centerRadius * 0.55, Math.max(0, mid - 14))),
+        "R " + f(p.centerRadius)));
+    plan += dim("sweepAngle",
+      '<path d="' + arcPath(Math.min(g.rIn * 0.42, 420), 0, S) + '" class="arc-leader"/>' +
+      label(mp(arcPolar(Math.min(g.rIn * 0.42, 420) + 150, mid)), f(S) + "°"));
+  }
   plan += dim("profileWidth",
     seg(mp(arcPolar(g.rIn, mid)), mp(arcPolar(g.rOut, mid))) +
     label(mp(arcPolar(g.rOut + 95, mid)), f(p.profileWidth)));
@@ -14953,6 +15120,7 @@ function arcProfileDiagramHtml(g, highlight) {
   plan += "</svg>";
   // --- Przekrój ---
   const sw = 1000, sh = 360;
+  labelBounds = [sw, sh];
   const sx0 = 190, sx1 = 760, syBase = 250;
   const xScale = (sx1 - sx0) / p.profileWidth;
   const yScale = 150 / Math.max(1, p.profileThickness);
@@ -15029,6 +15197,7 @@ function arcProfileDiagramHtml(g, highlight) {
     chip("groovePasses", t("przejścia rowków: {n}", { n: p.groovePasses })) +
     '<span class="chip mono">' + esc(t("gabaryt {x} × {y} mm",
       { x: f(g.sizeX), y: f(g.sizeY) })) + "</span>" +
+    chip("boardWidth", arcProfileBoardChipText(g)) +
     "</div></div></div>";
 }
 /** Podgląd 3D profilu łukowego: żebro, rowki i języki na wysokości. */
@@ -15387,7 +15556,9 @@ function formPreviewHtml(f) {
     if ("error" in g) return '<p class="form-error">' + esc(translateMessage(state.lang, g.error)) + "</p>";
     return previewSvg(g.entities, true, t("Podgląd łuku")) +
       '<p class="tiny dim" style="margin:.5rem 0 0">' +
-      esc(g.orientation === "normalna" ? t("Krótka rzecz (do 1000 mm): góra normalnie na górze. ")
+      esc(f.archOnly.width > BOARD_WIDTH_MM && g.orientation === "normalna"
+        ? t("Łuk szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ")
+        : g.orientation === "normalna" ? t("Krótka rzecz (do 1000 mm): góra normalnie na górze. ")
         : t("Długa rzecz (powyżej 1000 mm): rysunek w poziomie, góra po lewej. ")) +
       esc(t("Start i finish konturu: ({x}, {y}) — środek dolnego odcinka. ",
         { x: formatMm(g.startPoint[0]), y: formatMm(g.startPoint[1]) })) +
@@ -15403,6 +15574,7 @@ function formPreviewHtml(f) {
         Math.min(ap.grooveWidthInner || Infinity, ap.grooveWidthOuter || Infinity)) ||
       (ap.millTongueStep && ap.cutterDiameter > ap.tongueWidth);
     return arcProfileDiagramHtml(g, f.arcHighlight) +
+      arcProfileBoardNoteHtml(g) +
       (cutterWarn
         ? '<p class="form-warn" style="margin:.45rem 0 0">' +
           esc(t("Frez jest szerszy od rowka albo języka — program .mpr się nie wygeneruje. Zmniejsz średnicę freza albo poszerz rowek/język.")) + "</p>"
@@ -15429,7 +15601,9 @@ function formPreviewHtml(f) {
       '<p class="tiny dim" style="margin:.5rem 0 0">' +
       esc(t("Start i finish konturu: ({x}, {y}) — środek dolnego odcinka. ",
         { x: formatMm(g.startPoint[0]), y: formatMm(g.startPoint[1]) })) +
-      esc(g.orientation === "normalna" ? t("Krótka rzecz (do 1000 mm): góra normalnie na górze. ")
+      esc(parseNum(f.width) > BOARD_WIDTH_MM && g.orientation === "normalna"
+        ? t("Element szerszy niż 1220 mm: jak kopuła, oba końce na dole, szerokość wzdłuż płyty. ")
+        : g.orientation === "normalna" ? t("Krótka rzecz (do 1000 mm): góra normalnie na górze. ")
         : t("Długa rzecz (powyżej 1000 mm): rysunek w poziomie, góra po lewej. ")) + "</p>";
   }
   if (f.kind === "upload") {
@@ -16180,6 +16354,10 @@ function formBodyHtml(f) {
         arcField("cutterDiameter", "Frez — średnica Ø (mm)", 3, 25, 0.5, " mm") +
         arcField("stepover", "Krok kieszeniowania (mm)", 1, 20, 0.5, " mm") +
         arcField("groovePasses", "Przejścia rowków (liczba)", 1, 6, 1, "")) +
+      arcGroup("Płyta i pozycja na maszynie",
+        arcField("boardWidth", "Szerokość płyty MDF (mm)", 0, 2000, 10, " mm")) +
+      '<p class="tiny dim" style="margin:.35rem 0 0">' +
+      esc(t("Łuk szerszy niż płyta (domyślnie MDF 1220 mm) program sam ustawia jak kopułę wzdłuż płyty, oba końce na dole, start na środku dolnego końca języka — tak samo w DXF i .mpr. Łuk mieszczący się w poprzek płyty zostaje w starej pozycji. Wpisz 0, żeby wyłączyć obrót.")) + "</p>" +
       '<p class="tiny dim" style="margin:.6rem 0 0">' +
       esc(t("Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.")) + "</p>" +
       '<p class="tiny dim" style="margin:.35rem 0 0">' +

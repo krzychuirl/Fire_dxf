@@ -51,6 +51,11 @@
   wypukłych liter — wtedy litery są grawerem w materiale):
   obracanie palcem/myszką, zoom szczypaniem/kółkiem, grubość.
 
+  Wskaźnik „Online: N" w pasku synchronizacji pokazuje, ile kart
+  strony jest otwartych teraz (Supabase Realtime Presence, kanał
+  nazwany haszem kodu firmy — bez nowego SQL). Zespół to 3 osoby,
+  więc liczba powyżej 3 podświetla się na bursztynowo.
+
   Wspólna baza: wypełnij CONFIG na początku skryptu na dole pliku
   (SUPABASE_URL i SUPABASE_ANON_KEY) i wykonaj w Supabase SQL
   z konstantej SETUP_SQL w kodzie (instrukcji nie ma na stronie —
@@ -144,6 +149,11 @@ header.hero{margin-top:.75rem;overflow:hidden;border-radius:18px;border:1px soli
   border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:.7rem .9rem}
 .sync-dot{width:.65rem;height:.65rem;border-radius:999px;background:var(--amber-bg);flex-shrink:0}
 .sync-dot.ok{background:var(--green)} .sync-dot.err{background:var(--red)}
+.online-pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--border);border-radius:999px;
+  background:var(--surface2);padding:.3rem .7rem;font-size:.85rem;font-weight:700;color:var(--text);white-space:nowrap}
+.online-dot{width:.55rem;height:.55rem;border-radius:999px;background:var(--green);flex-shrink:0;animation:dot-pulse 2s ease-out infinite}
+.online-pill.warn{border-color:var(--amber);background:rgba(245,158,11,.18);color:var(--amber-hi)}
+.online-pill.warn .online-dot{background:var(--amber-bg);animation:none}
 .sync-bar .spacer{flex:1}
 .alert{margin-top:.75rem;border-radius:var(--radius);border:1px solid var(--red);padding:.6rem .8rem;font-size:.9rem;color:var(--red);background:var(--surface)}
 .alert-amber{border-color:var(--amber);color:var(--text)}
@@ -483,7 +493,7 @@ button:active:not(:disabled){transform:translateY(0) scale(.99)}
 .big-dxf .word .x{text-shadow:0 0 34px rgba(245,166,35,.8)}
 @media (prefers-reduced-motion:reduce){
   .kicker,.hero-title,.hero-title .fire,.hero-title::after,.hero-sub,.hero-actions,
-  .sync-bar,.sync-dot.ok,.big-dxf,header.hero::after,
+  .sync-bar,.sync-dot.ok,.online-dot,.big-dxf,header.hero::after,
   .project-cards.cards-in .project-card{animation:none}
   button,.project-card,.project-card .preview-svg,.project-card .preview-empty{transition:none}
   .project-card:hover,.btn-primary:hover:not(:disabled),.btn-amber:hover:not(:disabled),
@@ -523,6 +533,7 @@ button:active:not(:disabled){transform:translateY(0) scale(.99)}
 </main>
 <div id="modal-root"></div>
 <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -537,8 +548,8 @@ button:active:not(:disabled){transform:translateY(0) scale(.99)}
    z zespołu wpisuje go raz na swoim urządzeniu (zapisuje się lokalnie).
    ===================================================================== */
 const CONFIG = {
-  SUPABASE_URL: "https://cajdwgfrmsyggllcbxuq.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_IegVy1NM13vKStjITTx2dA_nUApZ4SS",
+  SUPABASE_URL: 'https://cajdwgfrmsyggllcbxuq.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_IegVy1NM13vKStjITTx2dA_nUApZ4SS',
 };
 </script>
 <script>
@@ -8376,6 +8387,9 @@ const EXTRA_EN = {
   "Odświeżam…": "Refreshing…",
   "Wyloguj": "Log out",
   "Do wysłania: {n}": "Waiting to send: {n}",
+  "Online: {n}": "Online: {n}",
+  "Osoby na stronie teraz. Zespół to 3 osoby — większa liczba znaczy, że ktoś jeszcze ma kod firmy (albo ktoś ma otwartą stronę w dwóch kartach).":
+    "People on the page right now. The team is 3 people — a higher number means someone else has the company code (or someone has the page open in two tabs).",
   "Wyślij ponownie": "Send again",
   "Błąd synchronizacji": "Sync error",
   "Nie udało się połączyć ze wspólną bazą. Projekty są zapisane na tym urządzeniu i wyślą się po ponownej próbie.":
@@ -8992,6 +9006,9 @@ const EXTRA_MD = {
   "Odświeżam…": "Se reîmprospătează…",
   "Wyloguj": "Deconectare",
   "Do wysłania: {n}": "De trimis: {n}",
+  "Online: {n}": "Online: {n}",
+  "Osoby na stronie teraz. Zespół to 3 osoby — większa liczba znaczy, że ktoś jeszcze ma kod firmy (albo ktoś ma otwartą stronę w dwóch kartach).":
+    "Persoane pe pagină acum. Echipa are 3 persoane — un număr mai mare înseamnă că altcineva are codul firmei (sau cineva are pagina deschisă în două file).",
   "Wyślij ponownie": "Trimite din nou",
   "Błąd synchronizacji": "Eroare de sincronizare",
   "Nie udało się połączyć ze wspólną bazą. Projekty są zapisane na tym urządzeniu i wyślą się po ponownej próbie.":
@@ -9656,6 +9673,7 @@ const state = {
   actionError: null,
   sync: { status: "local", lastSync: null, busy: false }, // local|ok|error|busy|nocode
   companyCode: "",
+  onlineCount: null, // ile kart strony jest otwartych teraz (null = jeszcze nie wiadomo)
   mprTool: "136", // TNO groove / główne narzędzie .mpr (wpisywane przed pobraniem)
   mprShapeTool: "", // TNO wycinania kształtu w Pisaniu; puste = jak groove
   thicknessDraft: null, // {projectId, value}
@@ -11343,7 +11361,81 @@ function renderHeader() {
     '<div class="rule"><h3><span>' + String(i + 1).padStart(2, "0") + "</span>" + esc(t(title)) +
     "</h3><p>" + esc(t(desc)) + "</p></div>").join("") + "</div>";
 }
+// --- Wskaźnik osób online (Supabase Realtime Presence) ---
+// Każda otwarta karta zgłasza się w kanale nazwanym haszem kodu
+// firmy, więc widzą się tylko osoby z kodem, a sam kod nie wychodzi
+// w nazwie kanału. Bez nowego SQL — presence działa na kluczu anon.
+// Zespół to 3 osoby: liczba powyżej 3 podświetla się na bursztynowo.
+let presenceClient = null;
+let presenceChannel = null;
+let presenceCode = "";
+function presenceRoomName(code) {
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  for (let i = 0; i < code.length; i++) {
+    h1 = Math.imul(h1 ^ code.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + code.charCodeAt(i), 0x85ebca6b) >>> 0;
+  }
+  return "fire-dxf-online-" + h1.toString(36) + "-" + h2.toString(36);
+}
+function presenceLibReady() {
+  return typeof window.supabase !== "undefined" && Boolean(window.supabase.createClient);
+}
+function onlinePillHtml() {
+  const n = state.onlineCount;
+  const warn = typeof n === "number" && n > 3;
+  const hint = t("Osoby na stronie teraz. Zespół to 3 osoby — większa liczba znaczy, że ktoś jeszcze ma kod firmy (albo ktoś ma otwartą stronę w dwóch kartach).");
+  return '<span class="online-pill' + (warn ? " warn" : "") + '" id="online-pill" title="' + esc(hint) +
+    '" aria-label="' + esc(hint) + '">' +
+    '<span class="online-dot" aria-hidden="true"></span>' +
+    esc(t("Online: {n}", { n: n === null ? "…" : n })) + "</span>";
+}
+function updateOnlinePill() {
+  const el = $("#online-pill");
+  if (el) el.outerHTML = onlinePillHtml();
+}
+function stopPresence() {
+  const channel = presenceChannel;
+  presenceChannel = null;
+  presenceCode = "";
+  state.onlineCount = null;
+  if (channel && presenceClient) {
+    try { channel.untrack(); } catch {}
+    try { presenceClient.removeChannel(channel); } catch {}
+  }
+}
+// Wołane z renderSyncBar (start strony, wpisanie kodu, wylogowanie);
+// samo w sobie nic nie rysuje, więc nie ma pętli renderów.
+function ensurePresence() {
+  if (!supabaseConfigured() || !state.companyCode || !presenceLibReady()) {
+    if (presenceChannel) stopPresence();
+    return;
+  }
+  if (presenceChannel && presenceCode === state.companyCode) return;
+  stopPresence();
+  try {
+    if (!presenceClient) {
+      presenceClient = window.supabase.createClient(
+        CONFIG.SUPABASE_URL.trim(), CONFIG.SUPABASE_ANON_KEY.trim());
+    }
+    presenceCode = state.companyCode;
+    const channel = presenceClient.channel(presenceRoomName(state.companyCode), {
+      config: { presence: { key: newId() } },
+    });
+    presenceChannel = channel;
+    channel.on("presence", { event: "sync" }, () => {
+      if (presenceChannel !== channel) return;
+      state.onlineCount = Object.keys(channel.presenceState()).length;
+      updateOnlinePill();
+    });
+    channel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED" && presenceChannel === channel) {
+        try { await channel.track({ online_at: new Date().toISOString() }); } catch {}
+      }
+    });
+  } catch { /* wskaźnik jest dodatkiem — strona działa też bez niego */ }
+}
 function renderSyncBar() {
+  ensurePresence();
   const bar = $("#sync-bar");
   const configured = supabaseConfigured();
   const pending = pendingCount();
@@ -11366,6 +11458,7 @@ function renderSyncBar() {
   let s = '<span class="sync-dot ' + dot + '" aria-hidden="true"></span>' +
     '<span><strong>' + esc(title) + '</strong> <span class="dim small">' + esc(desc) + "</span></span>";
   if (pending > 0) s += '<span class="chip chip-amber">' + esc(t("Do wysłania: {n}", { n: pending })) + "</span>";
+  if (configured && state.companyCode && presenceLibReady()) s += onlinePillHtml();
   s += '<span class="spacer"></span>';
   s += '<button type="button" class="btn btn-ghost" id="backup-export">' +
     esc(t("Kopia zapasowa")) + "</button>" +

@@ -13209,6 +13209,7 @@ function openRelief3d(tp, entities, thickness, name) {
     thickness: assumed ? (tp.raised ? relief + 12 : 18) : thickness,
     assumed,
     view: { yaw: -24, tilt: 38, zoom: 1 },
+    defaultView: { yaw: -24, tilt: 38, zoom: 1 },
   };
   renderModal();
 }
@@ -13257,11 +13258,12 @@ function drawRelief3d(canvas, model) {
   const cy = Math.cos(yaw * Math.PI / 180), sy = Math.sin(yaw * Math.PI / 180);
   const ct = Math.cos(tilt * Math.PI / 180), st = Math.sin(tilt * Math.PI / 180);
   // Model: x w prawo, y w górę materiału, z do widza (0 = tył deski).
-  // Obrót wokół osi y (yaw), potem pochylenie jak oglądanie z góry.
+  // Obrót wokół osi y (yaw), potem pochylenie: dodatni tilt to
+  // kamera nad tabliczką (widać górę), ujemny — kamera pod spodem.
   const rotate = (x, y, z) => {
     const x1 = x * cy + z * sy;
     const z1 = -x * sy + z * cy;
-    return [x1, y * ct + z1 * st, -y * st + z1 * ct];
+    return [x1, y * ct - z1 * st, y * st + z1 * ct];
   };
   const focal = Math.max(W, H) * 3.2;
   const projectRaw = (x, y, z) => {
@@ -13409,7 +13411,10 @@ function bindRelief3d(canvas, model) {
       return;
     }
     model.view.yaw = Math.max(-70, Math.min(70, model.view.yaw + (e.clientX - prev.x) * 0.35));
-    model.view.tilt = Math.max(4, Math.min(78, model.view.tilt - (e.clientY - prev.y) * 0.3));
+    // Pionowo prawie pełny obrót: przeciągnięcie w górę wchodzi
+    // kamerą nad element (widok z góry, tilt do 88°), w dół
+    // schodzi pod spód (tilt do -80°).
+    model.view.tilt = Math.max(-80, Math.min(88, model.view.tilt - (e.clientY - prev.y) * 0.3));
     redraw();
   });
   const release = (e) => { pointers.delete(e.pointerId); lastPinch = 0; };
@@ -13422,15 +13427,16 @@ function bindRelief3d(canvas, model) {
     redraw();
   }, { passive: false });
   canvas.addEventListener("dblclick", () => {
-    model.view = { yaw: -24, tilt: 38, zoom: 1 };
+    Object.assign(model.view,
+      model.defaultView || { yaw: -24, tilt: 38, zoom: 1 });
     redraw();
   });
   canvas.addEventListener("keydown", (e) => {
     const step = 6;
     if (e.key === "ArrowLeft") model.view.yaw = Math.max(-70, model.view.yaw - step);
     else if (e.key === "ArrowRight") model.view.yaw = Math.min(70, model.view.yaw + step);
-    else if (e.key === "ArrowUp") model.view.tilt = Math.min(78, model.view.tilt + step);
-    else if (e.key === "ArrowDown") model.view.tilt = Math.max(4, model.view.tilt - step);
+    else if (e.key === "ArrowUp") model.view.tilt = Math.min(88, model.view.tilt + step);
+    else if (e.key === "ArrowDown") model.view.tilt = Math.max(-80, model.view.tilt - step);
     else return;
     e.preventDefault();
     redraw();
@@ -13986,10 +13992,11 @@ function drawShelf3d(canvas, model) {
   const cyaw = Math.cos(yaw * Math.PI / 180), syaw = Math.sin(yaw * Math.PI / 180);
   const ctilt = Math.cos(tilt * Math.PI / 180), stilt = Math.sin(tilt * Math.PI / 180);
   // Model: x wzdłuż półki, y w górę, z od ściany do widza.
+  // Dodatni tilt: kamera nad półką (widać górę), ujemny: pod spodem.
   const rotate = (x, y, z) => {
     const x1 = x * cyaw + z * syaw;
     const z1 = -x * syaw + z * cyaw;
-    return [x1, y * ctilt + z1 * stilt, -y * stilt + z1 * ctilt];
+    return [x1, y * ctilt - z1 * stilt, y * stilt + z1 * ctilt];
   };
   const focal = Math.max(L, D) * 3.4;
   const projectRaw = (x, y, z) => {
@@ -14022,23 +14029,29 @@ function drawShelf3d(canvas, model) {
     return "rgb(" + base.map((v) => Math.round(Math.min(255, v * k))).join(",") + ")";
   };
   const faces = [];
-  const addFace = (pts3d, fill) => {
+  // behind: ściana i płyta tylna zawsze rysowane przed warstwami —
+  // przy widoku prawie z góry średnia głębokość ściany potrafi
+  // wyjść przed warstwy i zasłonić półkę.
+  const addFace = (pts3d, fill, behind) => {
     let depth = 0;
     const projected = pts3d.map(([x, y, z]) => {
       const pt = project(x, y, z);
       depth += pt[2];
       return pt;
     });
-    faces.push({ pts: projected, fill, depth: depth / Math.max(1, projected.length) });
+    faces.push({ pts: projected, fill,
+      depth: behind ? behind : depth / Math.max(1, projected.length) });
   };
   // Ściana za półką.
   const wallZ = -(p.backPlate ? p.plateThickness + 14 : 8);
   addFace([[-L * 0.16, g.minY - 110, wallZ], [L * 1.16, g.minY - 110, wallZ],
-    [L * 1.16, g.maxY + 150, wallZ], [-L * 0.16, g.maxY + 150, wallZ]], "#232f40");
+    [L * 1.16, g.maxY + 150, wallZ], [-L * 0.16, g.maxY + 150, wallZ]],
+    "#232f40", -1e9);
   // Płyta tylna.
   if (g.back) {
     const outline = g.back.outline;
-    addFace(outline.map(([x, y]) => [x, y, -2]), shade([168, 128, 84], [0, 0, 1]));
+    addFace(outline.map(([x, y]) => [x, y, -2]),
+      shade([168, 128, 84], [0, 0, 1]), -1e9 + 1);
   }
   const step = Math.max(1, Math.ceil(g.count / 110));
   for (let i = 0; i < g.layers.length; i += step) {
@@ -15240,10 +15253,12 @@ function drawArcProfile3d(canvas, model) {
   const ctilt = Math.cos(tilt * Math.PI / 180), stilt = Math.sin(tilt * Math.PI / 180);
   // Model: x w prawo planu, y wysokość profilu, z do widza
   // (plan y na północ = z ujemne, czyli dalej od widza).
+  // Dodatni tilt: kamera nad profilem (widać górę z rowkami),
+  // ujemny: kamera pod spodem.
   const rotate = (x, y, z) => {
     const x1 = x * cyaw + z * syaw;
     const z1 = -x * syaw + z * cyaw;
-    return [x1, y * ctilt + z1 * stilt, -y * stilt + z1 * ctilt];
+    return [x1, y * ctilt - z1 * stilt, y * stilt + z1 * ctilt];
   };
   const focal = Math.max(maxX - minX, maxY - minY) * 3.2;
   const projectRaw = (x, y, h) => {
@@ -15702,7 +15717,8 @@ function bindShelfCanvas(f) {
   if (!canvas || f.kind !== "shelf") return;
   const g = generateShelf(f.shelf);
   if ("error" in g) return;
-  bindRelief3d(canvas, { shelf: g, view: f.shelfView, draw: drawShelf3d });
+  bindRelief3d(canvas, { shelf: g, view: f.shelfView, draw: drawShelf3d,
+    defaultView: { yaw: -30, tilt: 24, zoom: 1 } });
 }
 function scaleOptions(f) {
   return { targetX: parseNum(f.targetX), targetY: parseNum(f.targetY),

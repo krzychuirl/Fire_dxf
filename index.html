@@ -375,13 +375,21 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .arc-plan,.arc-section{display:block;width:100%;height:auto;max-height:min(30dvh,15rem);
   border-radius:var(--radius);border:1px solid var(--border);background:var(--canvas)}
 .arc-section{max-height:min(22dvh,10.5rem)}
-@media (max-width:640px){
-  .arc-preview-sticky .arc-plan{max-height:19dvh}
-  .arc-preview-sticky .arc-section{max-height:13.5dvh}
-  .arc-preview-sticky .chips{display:none}
-  .arc-preview-sticky .btn-3d{padding:.5rem .8rem}
-  .arc-preview-sticky .btn-3d-hint{display:none}
-  .arc-preview-sticky .arc-diagram-head{margin:.3rem 0 .15rem}
+/* Przyklejony podgląd profilu ma być zwarty na każdym ekranie —
+   pola pod nim muszą być widać przy przewijaniu. Na szerszym
+   ekranie plan i przekrój stoją obok siebie, nie jeden pod drugim. */
+.arc-preview-sticky .arc-plan{max-height:21dvh}
+.arc-preview-sticky .arc-section{max-height:14dvh}
+.arc-preview-sticky .chips{display:none}
+.arc-preview-sticky .btn-3d{padding:.55rem .8rem;font-size:.98rem}
+.arc-preview-sticky .btn-3d-hint{display:none}
+.arc-preview-sticky .arc-diagram-head{margin:.3rem 0 .15rem}
+@media (min-width:760px){
+  .arc-preview-sticky .arc-diagram{display:grid;align-items:start;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:.25rem 1rem}
+  .arc-preview-sticky .arc-plan{max-height:34dvh}
+  .arc-preview-sticky .arc-section{max-height:21dvh}
+  .arc-preview-sticky .chips{display:flex}
 }
 .arc-plan text,.arc-section text{font-family:ui-monospace,Menlo,monospace;font-size:30px;
   fill:var(--amber);paint-order:stroke;stroke:var(--canvas);stroke-width:6px}
@@ -14903,9 +14911,11 @@ function arcProfileDiagramHtml(g, highlight) {
   const chip = (key, text) =>
     '<span class="chip mono arc-chip dim-' + key + '">' + esc(text) + "</span>";
   return '<div class="arc-diagram' + (highlight ? " hl-" + highlight : "") + '">' +
-    '<p class="arc-diagram-head"><strong>' + esc(t("Plan")) + "</strong> · " +
-    esc(arcProfileSummaryText(g)) + "</p>" + plan +
-    '<p class="arc-diagram-head"><strong>' + esc(t("Przekrój profilu")) +
+    '<div class="arc-plan-wrap"><p class="arc-diagram-head"><strong>' +
+    esc(t("Plan")) + "</strong> · " +
+    esc(arcProfileSummaryText(g)) + "</p>" + plan + "</div>" +
+    '<div class="arc-sec-wrap"><p class="arc-diagram-head"><strong>' +
+    esc(t("Przekrój profilu")) +
     "</strong> <span class=\"dim\">" +
     esc(t("wewnętrzna krawędź po lewej")) + "</span></p>" + sec +
     '<div class="chips" style="margin-top:.5rem">' +
@@ -14920,7 +14930,7 @@ function arcProfileDiagramHtml(g, highlight) {
     chip("groovePasses", t("przejścia rowków: {n}", { n: p.groovePasses })) +
     '<span class="chip mono">' + esc(t("gabaryt {x} × {y} mm",
       { x: f(g.sizeX), y: f(g.sizeY) })) + "</span>" +
-    "</div></div>";
+    "</div></div></div>";
 }
 /** Podgląd 3D profilu łukowego: żebro, rowki i języki na wysokości. */
 function drawArcProfile3d(canvas, model) {

@@ -9256,7 +9256,7 @@ const EXTRA_EN = {
   "Wpisz grubość materiału, numer narzędzia TNO i grubość narzędzia Ø dla maszyny, na której będziesz frezował. Przejścia liczą się z wpisanej grubości narzędzia, więc cały rebate jest wybrany także narzędziem węższym od rebate (np. Ø12 mm na rebate 16 mm — przejścia obok siebie). Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar.": "Enter the material thickness, the TNO tool number and the tool thickness Ø for the machine you will mill on. The passes are calculated from the entered tool thickness, so the whole rebate is cleared even with a tool narrower than the rebate (e.g. Ø12 mm on a 16 mm rebate — passes side by side). The grooves are pocketed at ZA groove (groove = t minus groove depth, intermediate passes also t-xxx), the tongue steps at ZA step (step = t minus step), and the outline is cut at the end in 3 passes. The lines sit on the rebate wall and the tongue shoulder with the cutter on one side of the line (left/right), so the groove wall and the end of the tongue step keep their dimension.",
   "Grubość narzędzia Ø (mm)": "Tool thickness Ø (mm)",
   "prawdziwa średnica narzędzia TNO — przejścia przeliczą się na cały rebate": "the real TNO tool diameter — the passes recalculate for the whole rebate",
-  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.": "Rebate {w} mm · cutter Ø{d} mm · passes side by side: {n} — the whole rebate is cleared, the rebate wall keeps its dimension.",
+  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ostatnie przejście wychodzi 1,5 mm za krawędź, ściana rebate trzyma wymiar.": "Rebate {w} mm · cutter Ø{d} mm · passes side by side: {n} — the whole rebate is cleared, the last pass runs 1.5 mm past the edge, the rebate wall keeps its dimension.",
   "Profil łukowy: wpisz grubość narzędzia Ø większą od zera (do 50 mm) — przejścia do rebate liczą się z tej średnicy.": "Curved profile: enter a tool thickness Ø greater than zero (up to 50 mm) — the rebate passes are calculated from this diameter.",
   "Rowki ZA:": "Grooves ZA:",
   "(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)": "(groove {d} mm deep, {n} passes down, cutter Ø{tool} mm, step {step} mm)",
@@ -9985,7 +9985,7 @@ const EXTRA_MD = {
   "Wpisz grubość materiału, numer narzędzia TNO i grubość narzędzia Ø dla maszyny, na której będziesz frezował. Przejścia liczą się z wpisanej grubości narzędzia, więc cały rebate jest wybrany także narzędziem węższym od rebate (np. Ø12 mm na rebate 16 mm — przejścia obok siebie). Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka, przejścia pośrednie też t-xxx), stopnie języków na ZA step (step=t-stopień), a obrys wycina się na końcu na 3 przejścia. Linie stoją na ścianie rebate i ramieniu języka, frez po jednej stronie linii (lewo/prawo), więc ściana rowka i koniec stopnia języka trzymają wymiar.": "Introdu grosimea materialului, numărul sculei TNO și grosimea sculei Ø pentru mașina pe care vei freza. Trecerile se calculează din grosimea sculei introdusă, deci tot rebate-ul este curățat și cu o sculă mai îngustă decât rebate-ul (de ex. Ø12 mm pe rebate de 16 mm — treceri una lângă alta). Șanțurile se buzunăresc la ZA groove (groove=t-adâncimea șanțului, trecerile intermediare tot t-xxx), treptele limbilor la ZA step (step=t-treapta), iar conturul se taie la sfârșit în 3 treceri. Liniile stau pe peretele rebate și pe umărul limbii, freza pe o parte a liniei (stânga/dreapta), deci peretele șanțului și capătul treptei limbii își păstrează cota.",
   "Grubość narzędzia Ø (mm)": "Grosimea sculei Ø (mm)",
   "prawdziwa średnica narzędzia TNO — przejścia przeliczą się na cały rebate": "diametrul real al sculei TNO — trecerile se recalculează pentru tot rebate-ul",
-  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.": "Rebate {w} mm · freză Ø{d} mm · treceri una lângă alta: {n} — tot rebate-ul este curățat, peretele rebate își păstrează cota.",
+  "Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ostatnie przejście wychodzi 1,5 mm za krawędź, ściana rebate trzyma wymiar.": "Rebate {w} mm · freză Ø{d} mm · treceri una lângă alta: {n} — tot rebate-ul este curățat, ultima trecere iese cu 1,5 mm dincolo de margine, peretele rebate își păstrează cota.",
   "Profil łukowy: wpisz grubość narzędzia Ø większą od zera (do 50 mm) — przejścia do rebate liczą się z tej średnicy.": "Profil curbat: introdu o grosime a sculei Ø mai mare decât zero (până la 50 mm) — trecerile pentru rebate se calculează din acest diametru.",
   "Rowki ZA:": "Șanțuri ZA:",
   "(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)": "(șanț adânc de {d} mm, {n} treceri în adâncime, freză Ø{tool} mm, pas {step} mm)",
@@ -12943,7 +12943,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
             step: dia > 0 ? formatMm(Math.min(ap.stepover, dia * 0.8)) : "—" })) + "</p>" +
         (preview && !("error" in preview) && preview.arcRebateLines > 0
           ? '<p class="small" style="margin:.4rem 0 0"><strong>' +
-            esc(t("Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ściana rebate trzyma wymiar.",
+            esc(t("Rebate {w} mm · frez Ø{d} mm · przejść obok siebie: {n} — cały rebate wybrany, ostatnie przejście wychodzi 1,5 mm za krawędź, ściana rebate trzyma wymiar.",
               { w: formatMm(preview.arcRebateWidth), d: formatMm(dia),
                 n: preview.arcRebateLines })) + "</strong></p>"
           : "") +
@@ -15149,32 +15149,34 @@ function arcProfilePocketPaths(g, thickness, cutterDiameter) {
       const towardWall = wall === rb ? 1 : -1;
       // Pierwsza linia stoi na ścianie rebate (16 mm od krawędzi
       // profilu), frez cały w rowku; kolejne linie czyszczące
-      // idą co krok w stronę krawędzi profilu, ostatnia tak, że
-      // dysk freza o średnicy z projektu dochodzi dokładnie do
-      // krawędzi. Żadna linia nie stoi na krawędzi profilu, więc
-      // grubszy frez niż rowek wychodzi tylko na odpad za
+      // idą w stronę krawędzi profilu co najwyżej o krok, a
+      // ostatnia stoi tak, że dysk freza wychodzi 1,5 mm za
+      // krawędź profilu (Chris 2026-12-18: przy dysku kończącym
+      // się dokładnie na krawędzi Ø12 nie sięgało końca rebate
+      // w woodWOP, więc druga linia ma być bliżej krawędzi i
+      // narzędzie ma wychodzić 1-2 mm za nią). Dla Ø12 na
+      // rebate 16 mm druga linia stoi więc 5,5 mm od ściany
+      // zamiast 4 mm, a dysk nadal zachodzi na pierwsze
+      // przejście. Żadna linia nie stoi na krawędzi profilu,
+      // więc grubszy frez niż rowek wychodzi tylko na odpad za
       // krawędzią i nie wchodzi w żebro, a ściana rebate
-      // trzyma wymiar przy każdej średnicy. Frez szerszy od
-      // rowka robi rowek jednym przejazdem po linii ściany.
-      // Narzędzie węższe od rebate (np. Ø12 na 16 mm) dostaje
-      // tyle przejść obok siebie, ile trzeba na cały rebate.
+      // trzyma wymiar przy każdej średnicy. Frez, który już
+      // sam wychodzi co najmniej 1 mm za krawędź, robi rowek
+      // jednym przejazdem po linii ściany. Narzędzie węższe od
+      // rebate dostaje tyle przejść obok siebie, ile trzeba na
+      // cały rebate z wyjściem za krawędź.
       const bandWidth = rb - ra;
       rebateWidth = Math.max(rebateWidth, bandWidth);
-      const passes = [];
-      for (let offset = 0; ; offset += stepEff) {
-        if (offset + D >= bandWidth - 1e-9) {
-          passes.push({ lineR: wall - towardWall *
-            Math.max(0, bandWidth - D), toolRadial: -towardWall });
-          break;
-        }
-        passes.push({ lineR: wall - towardWall * offset,
-          toolRadial: -towardWall });
-        if (offset + stepEff + D >= bandWidth - 1e-9) {
-          passes.push({ lineR: wall - towardWall * (bandWidth - D),
-            toolRadial: -towardWall });
-          break;
-        }
+      const offsets = [0];
+      if (D < bandWidth + 1 - 1e-9) {
+        const lastOffset = bandWidth + 1.5 - D;
+        const intervals = Math.max(1,
+          Math.ceil(lastOffset / stepEff - 1e-9));
+        for (let i = 1; i <= intervals; i++)
+          offsets.push(lastOffset * i / intervals);
       }
+      const passes = offsets.map((offset) => ({
+        lineR: wall - towardWall * offset, toolRadial: -towardWall }));
       rebateLines = Math.max(rebateLines, passes.length);
       for (const pass of passes) {
         const centreR = pass.lineR + pass.toolRadial * D / 2;

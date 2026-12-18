@@ -5857,16 +5857,38 @@ function repairDxfUncached(content) {
 // każde przejście zdejmuje t/3, a ostatnie idzie 3 mm pod materiał
 // (jak t-47 przy t = 44 w jego szablonie). Przejścia liczą się same
 // z grubości — nie ma ręcznych pól ZA.
+//
+// Podkład pod materiałem (2026-12-18): przy wycinaniu takich
+// rzeczy w MDF pod materiał kładzie się drugi MDF, więc stos ma
+// np. 40 mm przy materiale 22 mm. W programie t jest wtedy całym
+// stosem (materiał + podkład), a na górze stoją zmienne base
+// (podkład) i mat=t-base (sam materiał). Groove/step dalej są
+// t-głębokość, więc liczą się od góry materiału i ich głębokość
+// się nie zmienia. Wycinanie dzieli na 3 tylko materiał
+// (cut1=t-mat/3, cut2=t-2*mat/3), a ostatnie przejście kończy
+// się 3 mm pod materiałem w podkładzie (cut3=base-3), a nie
+// 3 mm pod całym stosem — podkładu nie przecina na wylot.
 /**
- * Trzy przejścia wycinania z grubości t: 2*t/3, t/3 i -3
- * (ostatnie 3 mm pod materiał). W pliku każde przejście ma
- * własną zmienną na górze programu (cut1/cut2/cut3, zasada
- * Chrisa z 2026-12-18), a makra mają ZA cut1/cut2/cut3 —
- * w woodWOP zmienia jedno przejście w jednym wpisie, nie
- * w każdym makrze osobno. Wyrażenia z t zostają w zmiennych,
- * więc zmiana t przelicza przejścia sama.
+ * Trzy przejścia wycinania z grubości materiału: bez podkładu
+ * 2*t/3, t/3 i -3 (ostatnie 3 mm pod materiał), z podkładem
+ * t-mat/3, t-2*mat/3 i base-3 (t = cały stos, mat = materiał,
+ * base = podkład). W pliku każde przejście ma własną zmienną
+ * na górze programu (cut1/cut2/cut3, zasada Chrisa
+ * z 2026-12-18), a makra mają ZA cut1/cut2/cut3 — w woodWOP
+ * zmienia jedno przejście w jednym wpisie, nie w każdym makrze
+ * osobno. Wyrażenia zostają w zmiennych, więc zmiana t, base
+ * albo mat przelicza przejścia sama.
  */
-function mprPassDepths(thickness) {
+function mprPassDepths(thickness, baseThickness = 0) {
+    const base = baseThickness > 0 ? baseThickness : 0;
+    if (base > 0) {
+        const total = thickness + base;
+        return [
+            { name: "cut1", expression: "t-mat/3", value: total - thickness / 3 },
+            { name: "cut2", expression: "t-2*mat/3", value: total - (2 * thickness) / 3 },
+            { name: "cut3", expression: "base-3", value: base - 3 },
+        ];
+    }
     return [
         { name: "cut1", expression: "2*t/3", value: (2 * thickness) / 3 },
         { name: "cut2", expression: "t/3", value: thickness / 3 },
@@ -6372,9 +6394,18 @@ function buildMpr(entities, options) {
         return { error: "Głębokość groove musi być większa od zera." };
     if (!(thickness > 0))
         return { error: "Wpisz grubość materiału t większą od zera." };
+    // Podkład (drugi MDF pod materiałem, 2026-12-18): thickness
+    // to sam materiał (np. 22), baseThickness to podkład pod nim
+    // (np. 18), a t w programie to cały stos (40). Groove/step
+    // jako t-głębokość dalej liczą się od góry materiału.
+    // Puste/0 = bez podkładu, program dokładnie jak dotąd.
+    const baseThickness = options.baseThickness ?? 0;
+    if (!(baseThickness >= 0 && baseThickness <= 100))
+        return { error: "Podkład pod materiałem: wpisz grubość drugiego MDF pod spodem (puste albo 0 = bez podkładu), np. 18 mm przy materiale 22 mm — razem 40 mm." };
+    const totalThickness = thickness + baseThickness;
     if (!Number.isInteger(toolNo) || toolNo <= 0)
         return { error: "Wpisz numer narzędzia TNO (każda maszyna ma inny)." };
-    const depths = options.depths ?? mprPassDepths(thickness);
+    const depths = options.depths ?? mprPassDepths(thickness, baseThickness);
     const pocketPaths = options.pocketPaths ?? [];
     const bbox = entitiesBBox(entities);
     if (!bbox && !options.workpiece)
@@ -6466,7 +6497,8 @@ function buildMpr(entities, options) {
             comment: "cut tool number TNO" }
         : null;
     const shapeToolVariableName = shapeToolVariable ? shapeToolVariable.name : toolVariable.name;
-    const declaredZa = new Set(["l", "w", "t", toolVariable.name,
+    const declaredZa = new Set(["l", "w", "t",
+        ...(baseThickness > 0 ? ["base", "mat"] : []), toolVariable.name,
         ...(shapeToolVariable ? [shapeToolVariable.name] : []),
         ...(grooveVariable ? ["groove"] : []),
         ...(options.extraVariables || []).map((v) => v.name)]);
@@ -6536,7 +6568,7 @@ function buildMpr(entities, options) {
         'ENT="0"',
         `_BSX=${fmt6(sizeX)}`,
         `_BSY=${fmt6(sizeY)}`,
-        `_BSZ=${fmt6(thickness)}`,
+        `_BSZ=${fmt6(totalThickness)}`,
         "_FNX=0.000000",
         "_FNY=0.000000",
         "_RNX=0.000000",
@@ -6551,8 +6583,18 @@ function buildMpr(entities, options) {
         'KM="length"',
         `w="${fmt(sizeY)}"`,
         'KM="width"',
-        `t="${fmt(thickness)}"`,
-        'KM="thickness"',
+        `t="${fmt(totalThickness)}"`,
+        `KM="${baseThickness > 0 ? "total thickness material plus base" : "thickness"}"`,
+        // Podkład i sam materiał raz na górze, jak tool i groove:
+        // base zmienia się w jednym wpisie, mat=t-base i przejścia
+        // cut1/cut2/cut3 przeliczają się same. Groove/step dalej
+        // t-głębokość, czyli od góry materiału.
+        ...(baseThickness > 0 ? [
+            `base="${fmt(baseThickness)}"`,
+            'KM="sacrificial board under material"',
+            'mat="t-base"',
+            'KM="material thickness"',
+        ] : []),
         ...(grooveVariable ? [
             `groove="t-${fmt(grooveVariable.value)}"`,
             `KM="${grooveVariable.comment}"`,
@@ -6635,10 +6677,20 @@ function buildMpr(entities, options) {
         pocketStartPoints: pocketBlocks.map((b) => b.start),
         shapeStartPoint: cutBlocks.length ? cutBlocks[0].start : null,
         depths,
+        materialThickness: thickness,
+        baseThickness,
+        totalThickness,
         grooveVariable,
         toolVariable,
         shapeToolVariable,
-        mprVariables: [toolVariable,
+        mprVariables: [
+            ...(baseThickness > 0 ? [
+                { name: "base", expression: fmt(baseThickness),
+                    comment: "sacrificial board under material" },
+                { name: "mat", expression: "t-base",
+                    comment: "material thickness" },
+            ] : []),
+            toolVariable,
             ...(shapeToolVariable ? [shapeToolVariable] : []),
             ...(grooveVariable ? [{ name: "groove",
                 expression: "t-" + fmt(grooveVariable.value),
@@ -9262,6 +9314,15 @@ const EXTRA_EN = {
   "grubość profilu t {t} mm": "profile thickness t {t} mm",
   "język {t} mm gruby": "tongue {t} mm thick",
   "Przeciągnij palcem albo myszką, żeby obrócić profil. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Środkowe żebro jest na pełną grubość, rowki po bokach niżej, języki na końcach proste.": "Drag with your finger or mouse to rotate the profile. Pinch or the mouse wheel zooms, double-click returns to the starting view. The centre rib is at full thickness, the side grooves lower, the tongues at the ends straight.",
+  "Drugi MDF pod materiałem — podkład (mm)": "Second MDF under the material — sacrificial board (mm)",
+  "puste albo 0 = bez podkładu; np. materiał 22 + podkład 18 = razem 40": "empty or 0 = no sacrificial board; e.g. material 22 + board 18 = 40 in total",
+  "Podkład {base} mm: w programie t = materiał {mat} + podkład {base} = {total} mm (cały stos na maszynie). Groove i step dalej liczą się od góry materiału, więc ich głębokość się nie zmienia.": "Sacrificial board {base} mm: in the program t = material {mat} + board {base} = {total} mm (the whole stack on the machine). Groove and step are still measured from the top of the material, so their depth does not change.",
+  "Wycinanie idzie przez materiał i kończy się 3 mm pod materiałem w podkładzie (cut3=base-3) — nie pod całym stosem.": "The cut-out goes through the material and ends 3 mm below the material, in the sacrificial board (cut3=base-3) — not below the whole stack.",
+  "Obrys ZA (materiał na 3, na końcu):": "Outline ZA (material in 3, at the end):",
+  "Przejścia ZA (materiał na 3):": "Passes ZA (material in 3):",
+  "Podkład pod materiałem: wpisz grubość drugiego MDF pod spodem (puste albo 0 = bez podkładu), np. 18 mm przy materiale 22 mm — razem 40 mm.": "Sacrificial board under the material: enter the thickness of the second MDF underneath (empty or 0 = no board), e.g. 18 mm under 22 mm material — 40 mm in total.",
+  "Podkład pod materiałem w .mpr": "Sacrificial board under the material in the .mpr",
+  "drugi MDF pod spodem wpisujesz przy pobieraniu .mpr, np. materiał 22 + podkład 18 = t 40 w programie (zmienne base i mat na górze); groove i step dalej liczą się od góry materiału, a wycinanie kończy się 3 mm pod materiałem w podkładzie (cut3=base-3), nie pod całym stosem; puste pole podkładu = bez podkładu, program jak dotąd": "enter the second MDF underneath when downloading the .mpr, e.g. material 22 + board 18 = t 40 in the program (base and mat variables at the top); groove and step are still measured from the top of the material, and the cut-out ends 3 mm below the material, in the board (cut3=base-3), not below the whole stack; an empty board field = no board, the program as before",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -9982,6 +10043,15 @@ const EXTRA_MD = {
   "grubość profilu t {t} mm": "grosimea profilului t {t} mm",
   "język {t} mm gruby": "limba groasă de {t} mm",
   "Przeciągnij palcem albo myszką, żeby obrócić profil. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Środkowe żebro jest na pełną grubość, rowki po bokach niżej, języki na końcach proste.": "Trage cu degetul sau mouse-ul ca să rotești profilul. Ciupirea sau rotița mouse-ului apropie, dublu clic revine la vederea inițială. Nervura centrală este la grosime plină, șanțurile laterale mai jos, limbile de la capete drepte.",
+  "Drugi MDF pod materiałem — podkład (mm)": "Al doilea MDF sub material — placă de sacrificiu (mm)",
+  "puste albo 0 = bez podkładu; np. materiał 22 + podkład 18 = razem 40": "gol sau 0 = fără placă de sacrificiu; de ex. material 22 + placă 18 = 40 în total",
+  "Podkład {base} mm: w programie t = materiał {mat} + podkład {base} = {total} mm (cały stos na maszynie). Groove i step dalej liczą się od góry materiału, więc ich głębokość się nie zmienia.": "Placă de sacrificiu {base} mm: în program t = material {mat} + placă {base} = {total} mm (tot teancul pe mașină). Groove și step se măsoară în continuare de la partea de sus a materialului, deci adâncimea lor nu se schimbă.",
+  "Wycinanie idzie przez materiał i kończy się 3 mm pod materiałem w podkładzie (cut3=base-3) — nie pod całym stosem.": "Tăierea trece prin material și se termină cu 3 mm sub material, în placa de sacrificiu (cut3=base-3) — nu sub tot teancul.",
+  "Obrys ZA (materiał na 3, na końcu):": "Contur ZA (materialul în 3, la sfârșit):",
+  "Przejścia ZA (materiał na 3):": "Treceri ZA (materialul în 3):",
+  "Podkład pod materiałem: wpisz grubość drugiego MDF pod spodem (puste albo 0 = bez podkładu), np. 18 mm przy materiale 22 mm — razem 40 mm.": "Placă de sacrificiu sub material: introdu grosimea celui de-al doilea MDF de dedesubt (gol sau 0 = fără placă), de ex. 18 mm sub material de 22 mm — 40 mm în total.",
+  "Podkład pod materiałem w .mpr": "Placă de sacrificiu sub material în .mpr",
+  "drugi MDF pod spodem wpisujesz przy pobieraniu .mpr, np. materiał 22 + podkład 18 = t 40 w programie (zmienne base i mat na górze); groove i step dalej liczą się od góry materiału, a wycinanie kończy się 3 mm pod materiałem w podkładzie (cut3=base-3), nie pod całym stosem; puste pole podkładu = bez podkładu, program jak dotąd": "introdu al doilea MDF de dedesubt la descărcarea .mpr, de ex. material 22 + placă 18 = t 40 în program (variabilele base și mat la început); groove și step se măsoară în continuare de la partea de sus a materialului, iar tăierea se termină cu 3 mm sub material, în placă (cut3=base-3), nu sub tot teancul; câmpul plăcii gol = fără placă, programul ca până acum",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -10022,6 +10092,7 @@ const RULES = [
   ["Dodatkowe opcje domyślnie wyłączone", "suwaki obrysowania, frame radius i podobne włączasz tylko, gdy są potrzebne"],
   ["Grubość t zawsze na 3 przejścia", "ZA: 2*t/3, t/3 i -3 (3 mm pod materiał); numer narzędzia TNO wpisujesz przed pobraniem .mpr"],
   ["Narzędzia i głębokości raz na górze .mpr", "każdy program .mpr ma na górze zmienne tool (i tool2 dla osobnego narzędzia wycinania), groove/step oraz cut1/cut2/cut3 — w woodWOP zmieniasz jeden wpis, a wszystkie makra biorą z niego narzędzie TNO i głębokość ZA"],
+  ["Podkład pod materiałem w .mpr", "drugi MDF pod spodem wpisujesz przy pobieraniu .mpr, np. materiał 22 + podkład 18 = t 40 w programie (zmienne base i mat na górze); groove i step dalej liczą się od góry materiału, a wycinanie kończy się 3 mm pod materiałem w podkładzie (cut3=base-3), nie pod całym stosem; puste pole podkładu = bez podkładu, program jak dotąd"],
   ["Historia usuniętych projektów", "usunięty projekt trafia do folderu Historia; stamtąd można go przywrócić albo usunąć na stałe po czerwonym potwierdzeniu"],
   ["Pisanie / grawer tekstu", "tekst na materiale o podanej wielkości i grubości; kształt materiału do wyboru (prostokąt, owal, koło, łuk u góry, zaokrąglone rogi, łuk jako pas łukowy o podanej szerokości, wysokości i szerokości pasa, z napisem wzdłuż pasa), font z kilkudziesięciu do wyboru, wielkość liter i odstępy ustawiasz sam; w .mpr litery jednym przejazdem ZA t-0.5, a przełącznik Wytnij kształt (domyślnie wyłączony) wycina kontur kształtu na końcu na 3 przejścia"],
   ["Wypukłe litery", "w Pisaniu domyślnie wyłączone; włączone frezują tło wokół liter niżej na ZA t-głębokość reliefu, a litery i ramka o ustawionej szerokości zostają na wysokości materiału"],
@@ -10054,6 +10125,7 @@ const state = {
   mprShapeTool: "", // TNO wycinania kształtu w Pisaniu; puste = jak groove
   thicknessDraft: null, // {projectId, value}
   toolDiameterDraft: null, // {projectId, value} — grubość narzędzia Ø przy .mpr profilu łukowego
+  mprBaseDraft: null, // {projectId, value} — podkład (drugi MDF) pod materiałem przy .mpr; puste = bez podkładu, nie zapisuje się przy projekcie
   form: null, // {editing, data...}
   view: "projects", // projects (drzwiowe) | other (Inne projekty) | history (folder usuniętych)
   deleteTarget: null,
@@ -11594,8 +11666,22 @@ function toolDiameterValue(p, arcParams) {
   return state.toolDiameterDraft && state.toolDiameterDraft.projectId === p.id
     ? state.toolDiameterDraft.value : numStr(arcParams.cutterDiameter);
 }
+/** Podkład pod materiałem wpisany przy robieniu .mpr (drugi MDF
+ * pod spodem, np. materiał 22 + podkład 18 = razem 40). Puste
+ * pole albo 0 = bez podkładu i program dokładnie jak dotąd.
+ * Wartość żyje tylko w tej sesji przy tym projekcie — zapisany
+ * projekt i jego grubość materiału się nie zmieniają. */
+function baseThicknessValue(p) {
+  return state.mprBaseDraft && state.mprBaseDraft.projectId === p.id
+    ? state.mprBaseDraft.value : "";
+}
+function mprBaseThickness(p) {
+  const v = baseThicknessValue(p);
+  return v.trim() ? parseNum(v) : 0;
+}
 function mprPreviewFor(eff, mismatch) {
   if (!eff) return null;
+  const baseMm = mprBaseThickness(eff);
   if (eff.kind === "arcprofile") {
     const params = parseArcProfileParams(eff.paramsJson);
     if (!params) return { error: "Profil łukowy: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
@@ -11605,7 +11691,7 @@ function mprPreviewFor(eff, mismatch) {
     const tArc = tvArc.trim() ? parseNum(tvArc) : NaN;
     const diaArc = toolDiameterValue(eff, params);
     return arcProfileMpr(g, tArc, parseNum(state.mprTool),
-      diaArc.trim() ? parseNum(diaArc) : NaN);
+      diaArc.trim() ? parseNum(diaArc) : NaN, baseMm);
   }
   if (eff.kind === "groove") {
     const params = parseGrooveParams(eff.paramsJson);
@@ -11614,7 +11700,7 @@ function mprPreviewFor(eff, mismatch) {
     if ("error" in g) return g;
     const tvGroove = thicknessValue(eff);
     const tGroove = tvGroove.trim() ? parseNum(tvGroove) : NaN;
-    return grooveMpr(g, tGroove, parseNum(state.mprTool));
+    return grooveMpr(g, tGroove, parseNum(state.mprTool), baseMm);
   }
   if (eff.kind === "shelf") {
     const params = parseShelfParams(eff.paramsJson);
@@ -11623,7 +11709,7 @@ function mprPreviewFor(eff, mismatch) {
     if ("error" in g) return g;
     const tvShelf = thicknessValue(eff);
     const tShelf = tvShelf.trim() ? parseNum(tvShelf) : NaN;
-    return shelfBoardMpr(g, 0, tShelf, parseNum(state.mprTool));
+    return shelfBoardMpr(g, 0, tShelf, parseNum(state.mprTool), baseMm);
   }
   let base;
   if (eff.dxfContent) {
@@ -11654,8 +11740,9 @@ function mprPreviewFor(eff, mismatch) {
     if (!tp) {
       return buildMpr(letters, {
         thickness: tmm,
+        baseThickness: baseMm,
         toolNo: parseNum(state.mprTool),
-        depths: [{ expression: "groove", value: tmm - 0.5 }],
+        depths: [{ expression: "groove", value: tmm + (baseMm > 0 ? baseMm : 0) - 0.5 }],
         grooveVariable: { value: 0.5, comment: "writing groove" },
         maxSegments: 12000,
       });
@@ -11664,7 +11751,7 @@ function mprPreviewFor(eff, mismatch) {
     if (layout.error) return layout;
     const holes = screwHolePositions(tp);
     if (!Array.isArray(holes)) return holes;
-    const passDepths = mprPassDepths(tmm);
+    const passDepths = mprPassDepths(tmm, baseMm);
     const cutContours = tp.cutShape ? layout.positions.map(([dx, dy]) => ({
       pts: shapeOutlinePoints(tp).map(([x, y]) => [x + dx, y + dy]),
       depths: passDepths,
@@ -11693,6 +11780,7 @@ function mprPreviewFor(eff, mismatch) {
           pocketPaths.push(path.map(([x, y]) => [x + dx, y + dy]));
       const preview = buildMpr(letters, {
         thickness: tmm,
+        baseThickness: baseMm,
         toolNo: parseNum(state.mprTool),
         depths: [],
         skipContours: true,
@@ -11715,8 +11803,9 @@ function mprPreviewFor(eff, mismatch) {
         lettersAll.push(translateEntity(e, dx, dy));
     const preview = buildMpr(lettersAll, {
       thickness: tmm,
+      baseThickness: baseMm,
       toolNo: parseNum(state.mprTool),
-      depths: [{ expression: "groove", value: tmm - 0.5 }],
+      depths: [{ expression: "groove", value: tmm + (baseMm > 0 ? baseMm : 0) - 0.5 }],
       grooveVariable: { value: 0.5, comment: "writing groove" },
       cutContours,
       holeContours,
@@ -11730,6 +11819,7 @@ function mprPreviewFor(eff, mismatch) {
   }
   return buildMpr(base, {
     thickness: tmm,
+    baseThickness: baseMm,
     toolNo: parseNum(state.mprTool),
     startPoint: manual && !("error" in manual) ? manual.startPoint : undefined,
   });
@@ -12772,6 +12862,12 @@ function mprBoxHtml(p, eff, mismatch) {
     '" aria-label="' + esc(t("Grubość materiału t w milimetrach")) + '">' +
     '<span class="hint">' + esc(changed ? t("Niezapisana — zapisz poniżej albo przy pobraniu .mpr")
       : p.thicknessMm ? t("Zapisana przy projekcie") : t("Zapisze się przy projekcie")) + "</span></label>" +
+    // Podkład: drugi MDF pod materiałem (np. 22 + 18 = 40).
+    // Domyślnie puste = bez podkładu, program jak dotąd.
+    '<label class="field"><span>' + esc(t("Drugi MDF pod materiałem — podkład (mm)")) + "</span>" +
+    '<input class="input" id="mpr-base" inputmode="decimal" value="' + esc(baseThicknessValue(p)) + '" placeholder="18"' +
+    ' aria-label="' + esc(t("Drugi MDF pod materiałem — podkład (mm)")) + '">' +
+    '<span class="hint">' + esc(t("puste albo 0 = bez podkładu; np. materiał 22 + podkład 18 = razem 40")) + "</span></label>" +
     '<label class="field"><span>' + esc(grooveLabel) + "</span>" +
     '<input class="input" id="mpr-tool" inputmode="numeric" value="' + esc(state.mprTool) + '" placeholder="' + esc(t("np. 136")) +
     '" aria-label="' + esc(grooveLabel) + '">' +
@@ -12802,17 +12898,34 @@ function mprBoxHtml(p, eff, mismatch) {
 function mprInfoHtml(p, preview, mismatch, tmm, changed) {
   let s = "";
   const raisedTp = raisedPreviewOf(p);
+  // Podkład pod materiałem: t w programie to cały stos, więc
+  // pokazywane ZA liczą się od dołu stosu (materiał + podkład),
+  // a głębokości groove/step dalej od góry materiału.
+  const baseRaw = mprBaseThickness(p);
+  const baseMm = baseRaw > 0 && baseRaw <= 100 ? baseRaw : 0;
+  const totalMm = tmm + baseMm;
+  const shapeTpEarly = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
+  const hasCut = p.kind !== "groove" &&
+    (p.kind !== "text" || Boolean(shapeTpEarly &&
+      (shapeTpEarly.cutShape || shapeTpEarly.screwHolesOn)));
+  if (tmm > 0 && baseMm > 0) {
+    s += '<p class="small" style="margin:.75rem 0 0"><strong>' +
+      esc(t("Podkład {base} mm: w programie t = materiał {mat} + podkład {base} = {total} mm (cały stos na maszynie). Groove i step dalej liczą się od góry materiału, więc ich głębokość się nie zmienia.",
+        { base: formatMm(baseMm), mat: formatMm(tmm), total: formatMm(totalMm) })) +
+      (hasCut ? " " + esc(t("Wycinanie idzie przez materiał i kończy się 3 mm pod materiałem w podkładzie (cut3=base-3) — nie pod całym stosem.")) : "") +
+      "</strong></p>";
+  }
   if (tmm > 0 && raisedTp) {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Kieszeniowanie tła ZA:")) +
       ' <span class="mono"><strong>groove (groove=t-' + (Math.round(raisedTp.reliefDepth * 1000) / 1000) + ") = " +
-      formatMm(tmm - raisedTp.reliefDepth) + " mm</strong></span> " +
+      formatMm(totalMm - raisedTp.reliefDepth) + " mm</strong></span> " +
       esc(t("(relief {d} mm, frez Ø{tool} mm, krok {step} mm)",
         { d: formatMm(raisedTp.reliefDepth), tool: formatMm(raisedTp.toolDiameter), step: formatMm(raisedTp.stepover) })) + "</p>";
   } else if (tmm > 0 && p.kind === "groove") {
     const gp = parseGrooveParams(p.paramsJson);
     if (gp) s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Groove ZA:")) +
       ' <span class="mono"><strong>groove (groove=t-' + formatMm(gp.depth) + ") = " +
-      formatMm(tmm - gp.depth) + " mm</strong></span> " +
+      formatMm(totalMm - gp.depth) + " mm</strong></span> " +
       esc(t("(głębokość groove {d} mm, jeden przejazd środkiem freza)", { d: formatMm(gp.depth) })) + "</p>";
   } else if (tmm > 0 && p.kind === "arcprofile") {
     const ap = parseArcProfileParams(p.paramsJson);
@@ -12823,7 +12936,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
         : parseNum(toolDiameterValue(p, ap));
       s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Rowki ZA:")) +
         ' <span class="mono"><strong>groove (groove=t-' + formatMm(gd) + ") = " +
-        formatMm(ap.flangeThickness) + " mm</strong></span> " +
+        formatMm(baseMm + ap.flangeThickness) + " mm</strong></span> " +
         esc(t("(rowek {d} mm głęboki, {n} przejścia w głąb, frez Ø{tool} mm, krok {step} mm)",
           { d: formatMm(gd), n: ap.groovePasses,
             tool: dia > 0 ? formatMm(dia) : "—",
@@ -12836,28 +12949,32 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
           : "") +
         '<p class="small" style="margin:.4rem 0 0">' + esc(t("Stopnie języków ZA:")) +
         ' <span class="mono"><strong>step (step=t-' + formatMm(sd) + ") = " +
-        formatMm(ap.tongueThickness) + " mm</strong></span> " +
+        formatMm(baseMm + ap.tongueThickness) + " mm</strong></span> " +
         esc(t("(język {d} mm poniżej góry profilu)", { d: formatMm(sd) })) + "</p>" +
-        '<p class="small" style="margin:.4rem 0 0">' + esc(t("Obrys ZA (t na 3, na końcu):")) +
+        '<p class="small" style="margin:.4rem 0 0">' + esc(baseMm > 0
+          ? t("Obrys ZA (materiał na 3, na końcu):")
+          : t("Obrys ZA (t na 3, na końcu):")) +
         ' <span class="mono"><strong>' +
-        mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
+        mprPassDepths(tmm, baseMm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
         "</strong></span></p>";
     }
   } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
-      ' <span class="mono"><strong>groove (groove=t-0.5) = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
+      ' <span class="mono"><strong>groove (groove=t-0.5) = ' + formatMm(totalMm - 0.5) + " mm</strong></span> " +
       esc(t("(0,5 mm pod powierzchnią, jeden przejazd)")) + "</p>";
   } else if (tmm > 0) {
-    s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejścia ZA (t na 3):")) +
+    s += '<p class="small" style="margin:.75rem 0 0">' + esc(baseMm > 0
+      ? t("Przejścia ZA (materiał na 3):")
+      : t("Przejścia ZA (t na 3):")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm, baseMm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span></p>";
   }
   const shapeTp = p.kind === "text" ? parseTextParams(p.paramsJson) : null;
   if (tmm > 0 && shapeTp && shapeTp.cutShape) {
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Kontur kształtu ZA:")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm, baseMm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span> " + esc(preview && preview.shapeToolNo
         ? t("(cięcie kształtu na końcu programu, 3 przejścia, narzędzie TNO {tool})", { tool: preview.shapeToolNo })
         : t("(cięcie kształtu na końcu programu, 3 przejścia)")) + "</p>";
@@ -12866,7 +12983,7 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
     const holeCount = preview && preview.holeCount ? preview.holeCount : 0;
     s += '<p class="small" style="margin:.4rem 0 0">' + esc(t("Otwory na wkręty ZA:")) +
       ' <span class="mono"><strong>' +
-      mprPassDepths(tmm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
+      mprPassDepths(tmm, baseMm).map((d) => d.name + " (" + d.expression + ") = " + formatMm(d.value) + " mm").join(" · ") +
       "</strong></span> " + esc(t("(otworów: {n}, Ø{d} mm, 3 przejścia przed wycięciem kształtu; frez musi być mniejszy niż średnica otworu)",
         { n: holeCount, d: formatMm(shapeTp.screwDiameter) })) + "</p>";
   }
@@ -12969,9 +13086,15 @@ function refreshMprInfo(p) {
 function bindDetail(selected) {
   bindActions(document, selected);
   const th = $("#mpr-thickness"), tool = $("#mpr-tool"), shapeTool = $("#mpr-shape-tool"),
-    toolDia = $("#mpr-tool-diameter");
+    toolDia = $("#mpr-tool-diameter"), baseInput = $("#mpr-base");
   if (th && selected) th.oninput = () => {
     state.thicknessDraft = { projectId: selected.id, value: th.value };
+    refreshMprInfo(selected);
+  };
+  if (baseInput && selected) baseInput.oninput = () => {
+    // Podkład pod materiałem: t w programie i przejścia
+    // przeliczają się od razu w podglądzie programu.
+    state.mprBaseDraft = { projectId: selected.id, value: baseInput.value };
     refreshMprInfo(selected);
   };
   if (tool && selected) tool.oninput = () => {
@@ -13067,7 +13190,7 @@ async function handleAction(action, id, selected) {
     }
     const tvB = thicknessValue(p);
     const tB = tvB.trim() ? parseNum(tvB) : NaN;
-    const previewB = shelfBoardMpr(g, boardIndex, tB, parseNum(state.mprTool));
+    const previewB = shelfBoardMpr(g, boardIndex, tB, parseNum(state.mprTool), mprBaseThickness(p));
     if (!previewB || "error" in previewB) {
       state.actionError = previewB && "error" in previewB
         ? translateMessage(state.lang, previewB.error)
@@ -13947,11 +14070,11 @@ function generateShelf(p) {
 /** Program .mpr jednej deski układu: kontury na 3 przejścia
  *  (cut1/cut2/cut3), otwory przed konturami, numery warstw
  *  grawerem ZA groove (groove=t-0.5), narzędzie jako tool. */
-function shelfBoardMpr(g, boardIndex, thickness, toolNo) {
+function shelfBoardMpr(g, boardIndex, thickness, toolNo, baseThickness = 0) {
   const b = g.boards[boardIndex];
   if (!b) return { error: "Półka falowa: nie ma takiej deski w układzie." };
   const entities = [], holeContours = [], pocketPaths = [];
-  const depths = mprPassDepths(thickness);
+  const depths = mprPassDepths(thickness, baseThickness);
   for (const { part, x, y } of b.placements) {
     entities.push({ type: "poly", closed: true,
       pts: part.pts.map(([px, py]) => [x + px, y + py]) });
@@ -13961,7 +14084,7 @@ function shelfBoardMpr(g, boardIndex, thickness, toolNo) {
       pocketPaths.push(stroke.map(([px, py]) => [x + px, y + py]));
   }
   const preview = buildMpr(entities, {
-    thickness, toolNo, holeContours, pocketPaths, pocketDepth: "groove",
+    thickness, baseThickness, toolNo, holeContours, pocketPaths, pocketDepth: "groove",
     grooveVariable: pocketPaths.length
       ? { value: 0.5, comment: "layer numbers" } : null,
     workpiece: { sizeX: g.params.boardWidth, sizeY: g.params.boardHeight, offset: [0, 0] },
@@ -14659,11 +14782,11 @@ function grooveSummaryText(g) {
   parts.push(t("głębokość {d} mm", { d: formatMm(p.depth) }));
   return parts.join(" · ");
 }
-function grooveMpr(g, thickness, toolNo) {
+function grooveMpr(g, thickness, toolNo, baseThickness = 0) {
   if (thickness > 0 && g.params.depth >= thickness)
     return { error: "Groove designer: głębokość groove musi być mniejsza niż grubość drzwi t." };
   const preview = buildMpr(g.dxfEntities, {
-    thickness, toolNo, depths: [], skipContours: true,
+    thickness, baseThickness, toolNo, depths: [], skipContours: true,
     pocketPaths: g.paths, pocketDepth: "groove",
     grooveVariable: { value: g.params.depth, comment: "door groove" },
     workpiece: { sizeX: g.sizeX, sizeY: g.sizeY, offset: [0, 0] },
@@ -15165,7 +15288,7 @@ function arcProfilePocketPaths(g, thickness, cutterDiameter) {
   return { entries, grooveDepth, stepDepth, toolDiameter: D,
     rebateLines, rebateWidth };
 }
-function arcProfileMpr(g, thickness, toolNo, cutterDiameter) {
+function arcProfileMpr(g, thickness, toolNo, cutterDiameter, baseThickness = 0) {
   if (!(thickness > 0))
     return { error: "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka." };
   const pockets = arcProfilePocketPaths(g, thickness, cutterDiameter);
@@ -15182,7 +15305,7 @@ function arcProfileMpr(g, thickness, toolNo, cutterDiameter) {
     extraVariables.push({ name: "step",
       expression: "t-" + fmt(pockets.stepDepth), comment: "tongue step" });
   const preview = buildMpr(g.outlineEntities, {
-    thickness, toolNo,
+    thickness, baseThickness, toolNo,
     pocketPaths: pockets.entries,
     pocketDepth: "groove",
     pocketsBeforeContours: true,

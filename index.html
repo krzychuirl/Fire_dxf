@@ -368,6 +368,35 @@ figure.orig figcaption{margin-top:.3rem;font-size:.78rem;color:var(--dim);overfl
 .shelf3d-canvas:active{cursor:grabbing}
 .shelf3d-canvas:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .text-preview-sticky .shelf3d-canvas{height:min(32dvh,14rem)}
+
+/* Profil łukowy: rysunek wymiarowy plan + przekrój. Wymiar pola,
+   które użytkownik właśnie zmienia, świeci na złoto. */
+.arc-diagram-head{margin:.5rem 0 .25rem;font-size:.85rem}
+.arc-plan,.arc-section{display:block;width:100%;height:auto;max-height:min(30dvh,15rem);
+  border-radius:var(--radius);border:1px solid var(--border);background:var(--canvas)}
+.arc-section{max-height:min(22dvh,10.5rem)}
+@media (max-width:640px){
+  .arc-preview-sticky .arc-plan{max-height:19dvh}
+  .arc-preview-sticky .arc-section{max-height:13.5dvh}
+  .arc-preview-sticky .chips{display:none}
+  .arc-preview-sticky .btn-3d{padding:.5rem .8rem}
+  .arc-preview-sticky .btn-3d-hint{display:none}
+  .arc-preview-sticky .arc-diagram-head{margin:.3rem 0 .15rem}
+}
+.arc-plan text,.arc-section text{font-family:ui-monospace,Menlo,monospace;font-size:30px;
+  fill:var(--amber);paint-order:stroke;stroke:var(--canvas);stroke-width:6px}
+.arc-dim line,.arc-dim path{stroke:var(--amber);stroke-width:2;fill:none;opacity:.75}
+.arc-leader{stroke-dasharray:9 7}
+.arc-fill-flange{fill:#8a6b42;stroke:#5d4726;stroke-width:2}
+.arc-fill-groove{fill:#4a3820;stroke:#2e2113;stroke-width:1.5}
+.arc-fill-rib{fill:#c9a876;stroke:#8a6b42;stroke-width:2}
+.arc-fill-tongue{fill:#a8b06a;stroke:#6b7238;stroke-width:2}
+.arc-centre{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:14 9;opacity:.8}
+.arc-centre-dot{fill:var(--amber)}
+.arc-diagram.hl-centerRadius .dim-centerRadius,.arc-diagram.hl-profileWidth .dim-profileWidth,.arc-diagram.hl-sweepAngle .dim-sweepAngle,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter,.arc-diagram.hl-flangeThickness .dim-flangeThickness,.arc-diagram.hl-profileThickness .dim-profileThickness,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd,.arc-diagram.hl-tongueWidth .dim-tongueWidth,.arc-diagram.hl-tongueOffset .dim-tongueOffset,.arc-diagram.hl-tongueThickness .dim-tongueThickness,.arc-diagram.hl-quantity .dim-quantity,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter,.arc-diagram.hl-stepover .dim-stepover,.arc-diagram.hl-groovePasses .dim-groovePasses,.arc-diagram.hl-millGrooves .dim-millGrooves,.arc-diagram.hl-millTongueStep .dim-millTongueStep,.arc-diagram.hl-mirrored .dim-mirrored{opacity:1}
+.arc-diagram.hl-centerRadius .dim-centerRadius text,.arc-diagram.hl-profileWidth .dim-profileWidth text,.arc-diagram.hl-sweepAngle .dim-sweepAngle text,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner text,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter text,.arc-diagram.hl-flangeThickness .dim-flangeThickness text,.arc-diagram.hl-profileThickness .dim-profileThickness text,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart text,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd text,.arc-diagram.hl-tongueWidth .dim-tongueWidth text,.arc-diagram.hl-tongueOffset .dim-tongueOffset text,.arc-diagram.hl-tongueThickness .dim-tongueThickness text,.arc-diagram.hl-quantity .dim-quantity text,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter text,.arc-diagram.hl-stepover .dim-stepover text,.arc-diagram.hl-groovePasses .dim-groovePasses text,.arc-diagram.hl-millGrooves .dim-millGrooves text,.arc-diagram.hl-millTongueStep .dim-millTongueStep text,.arc-diagram.hl-mirrored .dim-mirrored text{fill:#ffd166;font-weight:700;font-size:36px}
+.arc-diagram.hl-centerRadius .dim-centerRadius line,.arc-diagram.hl-centerRadius .dim-centerRadius path,.arc-diagram.hl-profileWidth .dim-profileWidth line,.arc-diagram.hl-profileWidth .dim-profileWidth path,.arc-diagram.hl-sweepAngle .dim-sweepAngle line,.arc-diagram.hl-sweepAngle .dim-sweepAngle path,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner line,.arc-diagram.hl-grooveWidthInner .dim-grooveWidthInner path,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter line,.arc-diagram.hl-grooveWidthOuter .dim-grooveWidthOuter path,.arc-diagram.hl-flangeThickness .dim-flangeThickness line,.arc-diagram.hl-flangeThickness .dim-flangeThickness path,.arc-diagram.hl-profileThickness .dim-profileThickness line,.arc-diagram.hl-profileThickness .dim-profileThickness path,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart line,.arc-diagram.hl-tongueLengthStart .dim-tongueLengthStart path,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd line,.arc-diagram.hl-tongueLengthEnd .dim-tongueLengthEnd path,.arc-diagram.hl-tongueWidth .dim-tongueWidth line,.arc-diagram.hl-tongueWidth .dim-tongueWidth path,.arc-diagram.hl-tongueOffset .dim-tongueOffset line,.arc-diagram.hl-tongueOffset .dim-tongueOffset path,.arc-diagram.hl-tongueThickness .dim-tongueThickness line,.arc-diagram.hl-tongueThickness .dim-tongueThickness path,.arc-diagram.hl-quantity .dim-quantity line,.arc-diagram.hl-quantity .dim-quantity path,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter line,.arc-diagram.hl-cutterDiameter .dim-cutterDiameter path,.arc-diagram.hl-stepover .dim-stepover line,.arc-diagram.hl-stepover .dim-stepover path,.arc-diagram.hl-groovePasses .dim-groovePasses line,.arc-diagram.hl-groovePasses .dim-groovePasses path,.arc-diagram.hl-millGrooves .dim-millGrooves line,.arc-diagram.hl-millGrooves .dim-millGrooves path,.arc-diagram.hl-millTongueStep .dim-millTongueStep line,.arc-diagram.hl-millTongueStep .dim-millTongueStep path,.arc-diagram.hl-mirrored .dim-mirrored line,.arc-diagram.hl-mirrored .dim-mirrored path{stroke:#ffd166;stroke-width:4;opacity:1}
+.arc-diagram.hl-centerRadius .arc-chip.dim-centerRadius,.arc-diagram.hl-profileWidth .arc-chip.dim-profileWidth,.arc-diagram.hl-sweepAngle .arc-chip.dim-sweepAngle,.arc-diagram.hl-grooveWidthInner .arc-chip.dim-grooveWidthInner,.arc-diagram.hl-grooveWidthOuter .arc-chip.dim-grooveWidthOuter,.arc-diagram.hl-flangeThickness .arc-chip.dim-flangeThickness,.arc-diagram.hl-profileThickness .arc-chip.dim-profileThickness,.arc-diagram.hl-tongueLengthStart .arc-chip.dim-tongueLengthStart,.arc-diagram.hl-tongueLengthEnd .arc-chip.dim-tongueLengthEnd,.arc-diagram.hl-tongueWidth .arc-chip.dim-tongueWidth,.arc-diagram.hl-tongueOffset .arc-chip.dim-tongueOffset,.arc-diagram.hl-tongueThickness .arc-chip.dim-tongueThickness,.arc-diagram.hl-quantity .arc-chip.dim-quantity,.arc-diagram.hl-cutterDiameter .arc-chip.dim-cutterDiameter,.arc-diagram.hl-stepover .arc-chip.dim-stepover,.arc-diagram.hl-groovePasses .arc-chip.dim-groovePasses,.arc-diagram.hl-millGrooves .arc-chip.dim-millGrooves,.arc-diagram.hl-millTongueStep .arc-chip.dim-millTongueStep,.arc-diagram.hl-mirrored .arc-chip.dim-mirrored{border-color:#ffd166;color:#ffd166;box-shadow:0 0 0 2px rgba(255,209,102,.45)}
 .template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 @media(min-width:640px){.template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .template-btn{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);
@@ -1690,7 +1719,7 @@ function round2(n) {
 function physicalElementSize(kind, widthMm, heightMm) {
     if (!(widthMm && widthMm > 0) || !(heightMm && heightMm > 0))
         return null;
-    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text" || kind === "shelf" || kind === "groove")
+    if (kind === "generator" || kind === "manual" || kind === "arch" || kind === "text" || kind === "shelf" || kind === "groove" || kind === "arcprofile")
         return { width: widthMm, height: heightMm };
     return orientationForLength(Math.max(widthMm, heightMm)) === "normalna"
         ? { width: heightMm, height: widthMm }
@@ -6330,8 +6359,13 @@ function buildMpr(entities, options) {
     const sizeX = options.workpiece ? options.workpiece.sizeX : bbox.maxX - bbox.minX;
     const sizeY = options.workpiece ? options.workpiece.sizeY : bbox.maxY - bbox.minY;
     const offset = options.workpiece ? options.workpiece.offset : [bbox.minX, bbox.minY];
-    const pocketBlocks = pocketPaths.map((pts, i) =>
-        pocketPathBlock(prepared.length + i + 1, pts, offset));
+    // Ścieżka kieszeni może nieść własne ZA ({path, za}) — profil
+    // łukowy frezuje rowki i stopnie języków na różnych głębokościach
+    // w jednym programie. Zwykłe ścieżki idą na options.pocketDepth.
+    const pocketItems = pocketPaths.map((item) =>
+        item && item.path ? item : { path: item, za: options.pocketDepth });
+    const pocketBlocks = pocketItems.map((item, i) =>
+        pocketPathBlock(prepared.length + i + 1, item.path, offset));
     // Pisanie: kontury kształtu materiału (też prostokąt/kwadrat,
     // przy kopiach obrys każdej kopii) tną się na końcu programu,
     // po literach i kieszeniowaniu, na 3 przejścia jak inne
@@ -6418,6 +6452,10 @@ function buildMpr(entities, options) {
             `groove="t-${fmt(grooveVariable.value)}"`,
             `KM="${grooveVariable.comment}"`,
         ] : []),
+        ...(options.extraVariables || []).flatMap((v) => [
+            `${v.name}="${v.expression}"`,
+            `KM="${v.comment}"`,
+        ]),
     ].join("\r\n");
     const contourBlocks = [];
     const startPoints = [];
@@ -6442,15 +6480,21 @@ function buildMpr(entities, options) {
         'AY="0"',
     ].join("\r\n");
     const macros = [];
+    const contourMacros = [];
     prepared.forEach((_, i) => {
         for (const depth of depths) {
-            macros.push(macroBlock(i + 1, elementCounts[i] ?? 0, toolNo, depth.expression));
+            contourMacros.push(macroBlock(i + 1, elementCounts[i] ?? 0, toolNo, depth.expression));
         }
     });
+    const pocketMacros = [];
     pocketBlocks.forEach((block, i) => {
-        macros.push(macroBlock(prepared.length + i + 1, block.elementCount,
-            toolNo, options.pocketDepth, "NOWRK"));
+        pocketMacros.push(macroBlock(prepared.length + i + 1, block.elementCount,
+            toolNo, pocketItems[i].za ?? options.pocketDepth, "NOWRK"));
     });
+    // Profil łukowy: kieszenie przed wycięciem obrysu, bo element
+    // ma trzymać się płyty do końca. Inne projekty jak dotąd.
+    if (options.pocketsBeforeContours) macros.push(...pocketMacros, ...contourMacros);
+    else macros.push(...contourMacros, ...pocketMacros);
     holeBlocks.forEach((block, i) => {
         for (const depth of holeContours[i].depths) {
             macros.push(macroBlock(baseIndex + i + 1,
@@ -8989,7 +9033,92 @@ const EXTRA_EN = {
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Diagonal lines are clipped to the margin rectangle. A positive angle rises to the right (/), a negative angle falls to the right (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Lines end at the margins. Groove width depends on the TNO cutter diameter entered when downloading the .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA groove (groove=t-głębokość), a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "The DXF contains the door outline and groove lines. The .mpr program mills only the groove lines{ramka} with the cutter centre at ZA groove (groove = t minus groove depth), and long doors go horizontal in the DXF and .mpr, top on the left.",
-  "Grubość drzwi t. Linie groove frezują się na ZA groove (groove=t-głębokość), więc t musi być większe od głębokości groove.": "Door thickness t. Groove lines are milled at ZA groove (groove = t minus groove depth), so t must be greater than the groove depth.",
+  "Grubość drzwi t. Linie groove frezują się na ZA groove (groove=t-głębokość), więc t musi być większe od głębokości groove.": "Door thickness t. Groove lines are milled at ZA groove (groove = t minus groove depth), so t must be greater than the groove depth.",  "Profil łukowy": "Curved profile",
+  "Profil łukowy z językami": "Curved profile with tongues",
+  "łuk o podanym promieniu środkowym R, szerokości i kącie, z rowkami po bokach profilu i prostymi językami na końcach; każda wartość z rysunku ma swoje pole, a rysunek wymiarowy (plan i przekrój) podświetla wymiar, który właśnie zmieniasz; podgląd 3D obraca się palcem, DXF ma obrys i ściany rowków, a .mpr najpierw kieszeniuję rowki i stopnie języków, na końcu wycina obrys na 3 przejścia": "an arc with a given centre radius R, width and angle, with grooves along both sides of the profile and straight tongues at the ends; every value from the drawing has its own field, and the dimension drawing (plan and section) highlights the dimension you are changing; the 3D preview rotates with your finger, the DXF holds the outline and groove walls, and the .mpr pockets the grooves and tongue steps first, then cuts the outline in 3 passes",
+  "R środek {r} mm · szerokość {w} mm · kąt {a}° · rowki {gi}/{go} mm · języki {l1}/{l2} mm · ilość {q} szt": "Centre R {r} mm · width {w} mm · angle {a}° · grooves {gi}/{go} mm · tongues {l1}/{l2} mm · quantity {q} pcs",
+  "Profil łukowy: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Curved profile: project parameters are missing — open the edit form and save the project again.",
+  "Profil łukowy: promień środkowy R musi być od 100 do 5000 mm.": "Curved profile: the centre radius R must be from 100 to 5000 mm.",
+  "Profil łukowy: szerokość profilu musi być od 10 do 400 mm i zostawiać dodatni promień wewnętrzny.": "Curved profile: the profile width must be from 10 to 400 mm and leave a positive inner radius.",
+  "Profil łukowy: kąt łuku musi być od 10° do 180°.": "Curved profile: the arc angle must be from 10° to 180°.",
+  "Profil łukowy: rowki są za szerokie — środkowe żebro musi mieć co najmniej 5 mm.": "Curved profile: the grooves are too wide — the centre rib must be at least 5 mm.",
+  "Profil łukowy: grubość profilu musi być większa od zera.": "Curved profile: the profile thickness must be greater than zero.",
+  "Profil łukowy: grubość podstawy pod rowkiem musi być większa od zera i mniejsza od grubości profilu.": "Curved profile: the base thickness under the groove must be greater than zero and smaller than the profile thickness.",
+  "Profil łukowy: język nie mieści się w szerokości profilu — zmniejsz jego szerokość albo odległość od wewnętrznej krawędzi.": "Curved profile: the tongue does not fit in the profile width — reduce its width or its distance from the inner edge.",
+  "Profil łukowy: długość języka musi być od 0 do 1000 mm (0 = bez języka na tym końcu).": "Curved profile: the tongue length must be from 0 to 1000 mm (0 = no tongue at that end).",
+  "Profil łukowy: grubość języka musi być większa od zera.": "Curved profile: the tongue thickness must be greater than zero.",
+  "Profil łukowy: przy frezowaniu stopnia język musi być cieńszy od profilu — zmniejsz grubość języka albo wyłącz stopień.": "Curved profile: with the tongue step on, the tongue must be thinner than the profile — reduce the tongue thickness or turn the step off.",
+  "Profil łukowy: ilość musi być całkowita, od 1 do 999.": "Curved profile: the quantity must be a whole number from 1 to 999.",
+  "Profil łukowy: średnica freza i krok kieszeniowania muszą być większe od zera.": "Curved profile: the cutter diameter and pocket stepover must be greater than zero.",
+  "Profil łukowy: liczba przejść rowków musi być całkowita, od 1 do 6.": "Curved profile: the number of groove passes must be a whole number from 1 to 6.",
+  "Profil łukowy: grubość materiału t musi być większa od grubości podstawy pod rowkiem.": "Curved profile: the material thickness t must be greater than the base thickness under the groove.",
+  "Profil łukowy: frez jest szerszy od rowka — zmniejsz średnicę freza w projekcie albo poszerz rowek.": "Curved profile: the cutter is wider than the groove — reduce the cutter diameter in the project or widen the groove.",
+  "Profil łukowy: kąt łuku jest za mały dla tego freza w rowku.": "Curved profile: the arc angle is too small for this cutter in the groove.",
+  "Profil łukowy: grubość materiału t musi być większa od grubości języka.": "Curved profile: the material thickness t must be greater than the tongue thickness.",
+  "Profil łukowy: frez jest szerszy od języka — zmniejsz średnicę freza w projekcie albo poszerz język.": "Curved profile: the cutter is wider than the tongue — reduce the cutter diameter in the project or widen the tongue.",
+  "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język.": "Curved profile: the cutter is longer than the tongue — reduce the cutter diameter in the project or lengthen the tongue.",
+  "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka.": "Curved profile: enter the material thickness t — the grooves are milled down to the base thickness and the tongues to the tongue thickness.",
+  "Rysunek wymiarowy profilu łukowego — plan": "Dimension drawing of the curved profile — plan",
+  "Rysunek wymiarowy profilu łukowego — przekrój": "Dimension drawing of the curved profile — section",
+  "Plan": "Plan",
+  "Przekrój profilu": "Profile section",
+  "wewnętrzna krawędź po lewej": "inner edge on the left",
+  "żebro {w} mm": "rib {w} mm",
+  "rowek {d} mm głęboki": "groove {d} mm deep",
+  "stopień języka {d} mm": "tongue step {d} mm",
+  "ilość {q} szt": "quantity {q} pcs",
+  "krok {s} mm": "step {s} mm",
+  "przejścia rowków: {n}": "groove passes: {n}",
+  "gabaryt {x} × {y} mm": "overall {x} × {y} mm",
+  "Zobacz profil łukowy w 3D i obróć go palcem albo myszką": "See the curved profile in 3D and rotate it with your finger or mouse",
+  "DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.": "The DXF contains the outline, groove walls and tongue shoulder lines. The .mpr program pockets the grooves (ZA groove) and tongue steps (ZA step) first, then cuts the outline in 3 passes, so the part stays in the board to the end. The quantity is information only — the program makes one part. Check the program in woodWOP before cutting.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka), stopnie języków na ZA step, a obrys wycina się na końcu na 3 przejścia. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Enter the material thickness and the TNO tool number for the machine you will mill on. The grooves are pocketed at ZA groove (groove = t minus groove depth), the tongue steps at ZA step, and the outline is cut at the end in 3 passes. The cutter diameter in the project (Ø{tool} mm) must match the TNO tool.",
+  "ten frez musi mieć Ø{d} mm jak w projekcie": "this cutter must be Ø{d} mm as in the project",
+  "Rowki ZA:": "Grooves ZA:",
+  "(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)": "(groove {d} mm deep, {n} passes, cutter Ø{tool} mm, step {step} mm)",
+  "Stopnie języków ZA:": "Tongue steps ZA:",
+  "(język {d} mm poniżej góry profilu)": "(tongue {d} mm below the profile top)",
+  "Obrys ZA (t na 3, na końcu):": "Outline ZA (t in 3, at the end):",
+  "Głębokości zmienisz w dwóch wpisach na górze programu: groove dla rowków i step dla języków (w woodWOP w zmiennych).": "Change the depths in two entries at the top of the program: groove for the grooves and step for the tongues (in the woodWOP variables).",
+  "ścieżek kieszeniowania: {n}": "pocket paths: {n}",
+  "Frez jest szerszy od rowka albo języka — program .mpr się nie wygeneruje. Zmniejsz średnicę freza albo poszerz rowek/język.": "The cutter is wider than the groove or tongue — the .mpr program will not generate. Reduce the cutter diameter or widen the groove/tongue.",
+  "Wariant z rysunku": "Drawing variant",
+  "Rysunek R1050 — 4 szt": "Drawing R1050 — 4 pcs",
+  "Rysunek R850 — 2 szt": "Drawing R850 — 2 pcs",
+  "Profil jak z rysunku: łuk z rowkami po bokach i prostymi językami na końcach. Każda wartość ma swoje pole — kliknij pole, a jego wymiar podświetli się na złoto na rysunku u góry (plan i przekrój).": "The profile from the drawing: an arc with grooves along both sides and straight tongues at the ends. Every value has its own field — click a field and its dimension lights up gold on the drawing at the top (plan and section).",
+  "Frezuj rowki po bokach profilu": "Mill the grooves along both sides of the profile",
+  "Frezuj stopień języków (język cieńszy od profilu)": "Mill the tongue step (tongue thinner than the profile)",
+  "Lustro — druga ręka elementu": "Mirror — the other hand of the part",
+  "Łuk": "Arc",
+  "Promień środkowy R (mm)": "Centre radius R (mm)",
+  "Szerokość profilu (mm)": "Profile width (mm)",
+  "Kąt łuku (°)": "Arc angle (°)",
+  "Ilość (szt)": "Quantity (pcs)",
+  "Rowki i grubość": "Grooves and thickness",
+  "Rowek wewnętrzny — szerokość (mm)": "Inner groove — width (mm)",
+  "Rowek zewnętrzny — szerokość (mm)": "Outer groove — width (mm)",
+  "Podstawa pod rowkiem (mm)": "Base under the groove (mm)",
+  "Grubość profilu (mm)": "Profile thickness (mm)",
+  "Języki": "Tongues",
+  "Język na początku łuku — długość (mm)": "Tongue at the arc start — length (mm)",
+  "Język na końcu łuku — długość (mm)": "Tongue at the arc end — length (mm)",
+  "Język — szerokość (mm)": "Tongue — width (mm)",
+  "Język — odległość od wewnętrznej krawędzi (mm)": "Tongue — distance from the inner edge (mm)",
+  "Język — grubość (mm)": "Tongue — thickness (mm)",
+  "Frezowanie": "Milling",
+  "Frez — średnica Ø (mm)": "Cutter — diameter Ø (mm)",
+  "Krok kieszeniowania (mm)": "Pocket stepover (mm)",
+  "Przejścia rowków (liczba)": "Groove passes (count)",
+  "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "The drawing also shows 32.5 mm at the tongue. By default the tongue sits in the middle of the profile (33.5 mm from both edges, as in the section) — if it should be 32.5 mm from the inner edge, enter 32.5 in the tongue distance field.",
+  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Średnica freza w projekcie musi zgadzać się z narzędziem TNO przy pobieraniu .mpr; rogi kieszeni wyjdą zaokrąglone promieniem freza. Ilość jest tylko informacją — program robi jeden element.": "In the .mpr the grooves and tongue steps are milled before the outline is cut, so the part stays in the board to the end. The cutter diameter in the project must match the TNO tool when downloading the .mpr; pocket corners come out rounded by the cutter radius. The quantity is information only — the program makes one part.",
+  "np. Profil łukowy R1050": "e.g. Curved profile R1050",
+  "Profil łukowy R{r}": "Curved profile R{r}",
+  "Grubość profilu t — ta sama co pole grubości profilu powyżej. Rowki frezują się do grubości podstawy, a języki do grubości języka.": "Profile thickness t — the same as the profile thickness field above. The grooves are milled down to the base thickness and the tongues to the tongue thickness.",
+  "Podgląd 3D profilu łukowego": "3D preview of the curved profile",
+  "Trójwymiarowy podgląd profilu łukowego z rowkami i językami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Three-dimensional preview of the curved profile with grooves and tongues. Drag with your finger or mouse to rotate; arrow keys rotate too.",
+  "grubość profilu t {t} mm": "profile thickness t {t} mm",
+  "język {t} mm gruby": "tongue {t} mm thick",
+  "Przeciągnij palcem albo myszką, żeby obrócić profil. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Środkowe żebro jest na pełną grubość, rowki po bokach niżej, języki na końcach proste.": "Drag with your finger or mouse to rotate the profile. Pinch or the mouse wheel zooms, double-click returns to the starting view. The centre rib is at full thickness, the side grooves lower, the tongues at the ends straight.",
 };
 const EXTRA_MD = {
   "Wersja firmowa — wspólna baza projektów dla 3 osób. Rysunki linii do wycięcia, wymiary, grubość materiału i programy .mpr.":
@@ -9608,7 +9737,92 @@ const EXTRA_MD = {
   "Linie na ukos przycinają się do prostokąta marginesów. Kąt dodatni to linie wznoszące się w prawo (/), ujemny opadające w prawo (\\).": "Liniile diagonale se taie la dreptunghiul marginilor. Unghiul pozitiv urcă spre dreapta (/), cel negativ coboară spre dreapta (\\).",
   "Linie kończą się na marginesach. Szerokość groove zależy od średnicy freza TNO wpisanego przy pobieraniu .mpr.": "Liniile se termină la margini. Lățimea groove depinde de diametrul frezei TNO introdus la descărcarea .mpr.",
   "DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA groove (groove=t-głębokość), a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.": "DXF conține conturul ușii și liniile groove. Programul .mpr frezează doar liniile groove{ramka} cu centrul frezei la ZA groove (groove=t-adâncime), iar ușile lungi merg pe orizontală în DXF și .mpr, partea de sus în stânga.",
-  "Grubość drzwi t. Linie groove frezują się na ZA groove (groove=t-głębokość), więc t musi być większe od głębokości groove.": "Grosimea ușii t. Liniile groove se frezează la ZA groove (groove=t-adâncime), deci t trebuie să fie mai mare decât adâncimea groove.",
+  "Grubość drzwi t. Linie groove frezują się na ZA groove (groove=t-głębokość), więc t musi być większe od głębokości groove.": "Grosimea ușii t. Liniile groove se frezează la ZA groove (groove=t-adâncime), deci t trebuie să fie mai mare decât adâncimea groove.",  "Profil łukowy": "Profil curbat",
+  "Profil łukowy z językami": "Profil curbat cu limbi",
+  "łuk o podanym promieniu środkowym R, szerokości i kącie, z rowkami po bokach profilu i prostymi językami na końcach; każda wartość z rysunku ma swoje pole, a rysunek wymiarowy (plan i przekrój) podświetla wymiar, który właśnie zmieniasz; podgląd 3D obraca się palcem, DXF ma obrys i ściany rowków, a .mpr najpierw kieszeniuję rowki i stopnie języków, na końcu wycina obrys na 3 przejścia": "un arc cu raza centrală R, lățimea și unghiul date, cu șanțuri pe ambele părți ale profilului și limbi drepte la capete; fiecare valoare din desen are câmpul ei, iar desenul cotat (plan și secțiune) evidențiază cota pe care o schimbi; previzualizarea 3D se rotește cu degetul, DXF conține conturul și pereții șanțurilor, iar .mpr buzunărește întâi șanțurile și treptele limbilor, apoi taie conturul în 3 treceri",
+  "R środek {r} mm · szerokość {w} mm · kąt {a}° · rowki {gi}/{go} mm · języki {l1}/{l2} mm · ilość {q} szt": "R centru {r} mm · lățime {w} mm · unghi {a}° · șanțuri {gi}/{go} mm · limbi {l1}/{l2} mm · cantitate {q} buc",
+  "Profil łukowy: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie.": "Profil curbat: lipsesc parametrii proiectului — deschide editarea și salvează proiectul din nou.",
+  "Profil łukowy: promień środkowy R musi być od 100 do 5000 mm.": "Profil curbat: raza centrală R trebuie să fie între 100 și 5000 mm.",
+  "Profil łukowy: szerokość profilu musi być od 10 do 400 mm i zostawiać dodatni promień wewnętrzny.": "Profil curbat: lățimea profilului trebuie să fie între 10 și 400 mm și să lase o rază interioară pozitivă.",
+  "Profil łukowy: kąt łuku musi być od 10° do 180°.": "Profil curbat: unghiul arcului trebuie să fie între 10° și 180°.",
+  "Profil łukowy: rowki są za szerokie — środkowe żebro musi mieć co najmniej 5 mm.": "Profil curbat: șanțurile sunt prea late — nervura centrală trebuie să aibă cel puțin 5 mm.",
+  "Profil łukowy: grubość profilu musi być większa od zera.": "Profil curbat: grosimea profilului trebuie să fie mai mare decât zero.",
+  "Profil łukowy: grubość podstawy pod rowkiem musi być większa od zera i mniejsza od grubości profilu.": "Profil curbat: grosimea bazei sub șanț trebuie să fie mai mare decât zero și mai mică decât grosimea profilului.",
+  "Profil łukowy: język nie mieści się w szerokości profilu — zmniejsz jego szerokość albo odległość od wewnętrznej krawędzi.": "Profil curbat: limba nu încape în lățimea profilului — micșorează lățimea ei sau distanța de la marginea interioară.",
+  "Profil łukowy: długość języka musi być od 0 do 1000 mm (0 = bez języka na tym końcu).": "Profil curbat: lungimea limbii trebuie să fie între 0 și 1000 mm (0 = fără limbă la acel capăt).",
+  "Profil łukowy: grubość języka musi być większa od zera.": "Profil curbat: grosimea limbii trebuie să fie mai mare decât zero.",
+  "Profil łukowy: przy frezowaniu stopnia język musi być cieńszy od profilu — zmniejsz grubość języka albo wyłącz stopień.": "Profil curbat: cu treapta limbii pornită, limba trebuie să fie mai subțire decât profilul — micșorează grosimea limbii sau oprește treapta.",
+  "Profil łukowy: ilość musi być całkowita, od 1 do 999.": "Profil curbat: cantitatea trebuie să fie întreagă, între 1 și 999.",
+  "Profil łukowy: średnica freza i krok kieszeniowania muszą być większe od zera.": "Profil curbat: diametrul frezei și pasul buzunarului trebuie să fie mai mari decât zero.",
+  "Profil łukowy: liczba przejść rowków musi być całkowita, od 1 do 6.": "Profil curbat: numărul de treceri ale șanțurilor trebuie să fie întreg, între 1 și 6.",
+  "Profil łukowy: grubość materiału t musi być większa od grubości podstawy pod rowkiem.": "Profil curbat: grosimea materialului t trebuie să fie mai mare decât grosimea bazei sub șanț.",
+  "Profil łukowy: frez jest szerszy od rowka — zmniejsz średnicę freza w projekcie albo poszerz rowek.": "Profil curbat: freza este mai lată decât șanțul — micșorează diametrul frezei în proiect sau lărgește șanțul.",
+  "Profil łukowy: kąt łuku jest za mały dla tego freza w rowku.": "Profil curbat: unghiul arcului este prea mic pentru această freză în șanț.",
+  "Profil łukowy: grubość materiału t musi być większa od grubości języka.": "Profil curbat: grosimea materialului t trebuie să fie mai mare decât grosimea limbii.",
+  "Profil łukowy: frez jest szerszy od języka — zmniejsz średnicę freza w projekcie albo poszerz język.": "Profil curbat: freza este mai lată decât limba — micșorează diametrul frezei în proiect sau lărgește limba.",
+  "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język.": "Profil curbat: freza este mai lungă decât limba — micșorează diametrul frezei în proiect sau lungește limba.",
+  "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka.": "Profil curbat: introdu grosimea materialului t — șanțurile se frezează până la grosimea bazei, iar limbile până la grosimea limbii.",
+  "Rysunek wymiarowy profilu łukowego — plan": "Desen cotat al profilului curbat — plan",
+  "Rysunek wymiarowy profilu łukowego — przekrój": "Desen cotat al profilului curbat — secțiune",
+  "Plan": "Plan",
+  "Przekrój profilu": "Secțiunea profilului",
+  "wewnętrzna krawędź po lewej": "marginea interioară în stânga",
+  "żebro {w} mm": "nervură {w} mm",
+  "rowek {d} mm głęboki": "șanț adânc de {d} mm",
+  "stopień języka {d} mm": "treapta limbii {d} mm",
+  "ilość {q} szt": "cantitate {q} buc",
+  "krok {s} mm": "pas {s} mm",
+  "przejścia rowków: {n}": "treceri șanțuri: {n}",
+  "gabaryt {x} × {y} mm": "gabarit {x} × {y} mm",
+  "Zobacz profil łukowy w 3D i obróć go palcem albo myszką": "Vezi profilul curbat în 3D și rotește-l cu degetul sau mouse-ul",
+  "DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.": "DXF conține conturul, pereții șanțurilor și liniile umerilor limbilor. Programul .mpr buzunărește întâi șanțurile (ZA groove) și treptele limbilor (ZA step), apoi taie conturul în 3 treceri, deci piesa rămâne în placă până la sfârșit. Cantitatea este doar informativă — programul face o singură piesă. Verifică programul în woodWOP înainte de tăiere.",
+  "Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka), stopnie języków na ZA step, a obrys wycina się na końcu na 3 przejścia. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.": "Introdu grosimea materialului și numărul sculei TNO pentru mașina pe care vei freza. Șanțurile se buzunăresc la ZA groove (groove=t-adâncimea șanțului), treptele limbilor la ZA step, iar conturul se taie la sfârșit în 3 treceri. Diametrul frezei din proiect (Ø{tool} mm) trebuie să corespundă sculei TNO.",
+  "ten frez musi mieć Ø{d} mm jak w projekcie": "această freză trebuie să aibă Ø{d} mm ca în proiect",
+  "Rowki ZA:": "Șanțuri ZA:",
+  "(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)": "(șanț adânc de {d} mm, {n} treceri, freză Ø{tool} mm, pas {step} mm)",
+  "Stopnie języków ZA:": "Treptele limbilor ZA:",
+  "(język {d} mm poniżej góry profilu)": "(limba cu {d} mm sub partea de sus a profilului)",
+  "Obrys ZA (t na 3, na końcu):": "Contur ZA (t în 3, la sfârșit):",
+  "Głębokości zmienisz w dwóch wpisach na górze programu: groove dla rowków i step dla języków (w woodWOP w zmiennych).": "Adâncimile le schimbi în două intrări la începutul programului: groove pentru șanțuri și step pentru limbi (în variabilele woodWOP).",
+  "ścieżek kieszeniowania: {n}": "trasee de buzunar: {n}",
+  "Frez jest szerszy od rowka albo języka — program .mpr się nie wygeneruje. Zmniejsz średnicę freza albo poszerz rowek/język.": "Freza este mai lată decât șanțul sau limba — programul .mpr nu se va genera. Micșorează diametrul frezei sau lărgește șanțul/limba.",
+  "Wariant z rysunku": "Varianta din desen",
+  "Rysunek R1050 — 4 szt": "Desen R1050 — 4 buc",
+  "Rysunek R850 — 2 szt": "Desen R850 — 2 buc",
+  "Profil jak z rysunku: łuk z rowkami po bokach i prostymi językami na końcach. Każda wartość ma swoje pole — kliknij pole, a jego wymiar podświetli się na złoto na rysunku u góry (plan i przekrój).": "Profilul din desen: un arc cu șanțuri pe ambele părți și limbi drepte la capete. Fiecare valoare are câmpul ei — apasă un câmp și cota lui se aprinde auriu pe desenul de sus (plan și secțiune).",
+  "Frezuj rowki po bokach profilu": "Frezează șanțurile pe ambele părți ale profilului",
+  "Frezuj stopień języków (język cieńszy od profilu)": "Frezează treapta limbilor (limba mai subțire decât profilul)",
+  "Lustro — druga ręka elementu": "Oglindă — cealaltă mână a piesei",
+  "Łuk": "Arc",
+  "Promień środkowy R (mm)": "Raza centrală R (mm)",
+  "Szerokość profilu (mm)": "Lățimea profilului (mm)",
+  "Kąt łuku (°)": "Unghiul arcului (°)",
+  "Ilość (szt)": "Cantitate (buc)",
+  "Rowki i grubość": "Șanțuri și grosime",
+  "Rowek wewnętrzny — szerokość (mm)": "Șanțul interior — lățime (mm)",
+  "Rowek zewnętrzny — szerokość (mm)": "Șanțul exterior — lățime (mm)",
+  "Podstawa pod rowkiem (mm)": "Baza sub șanț (mm)",
+  "Grubość profilu (mm)": "Grosimea profilului (mm)",
+  "Języki": "Limbi",
+  "Język na początku łuku — długość (mm)": "Limba la începutul arcului — lungime (mm)",
+  "Język na końcu łuku — długość (mm)": "Limba la sfârșitul arcului — lungime (mm)",
+  "Język — szerokość (mm)": "Limba — lățime (mm)",
+  "Język — odległość od wewnętrznej krawędzi (mm)": "Limba — distanța de la marginea interioară (mm)",
+  "Język — grubość (mm)": "Limba — grosime (mm)",
+  "Frezowanie": "Frezare",
+  "Frez — średnica Ø (mm)": "Freza — diametru Ø (mm)",
+  "Krok kieszeniowania (mm)": "Pasul buzunarului (mm)",
+  "Przejścia rowków (liczba)": "Treceri șanțuri (număr)",
+  "Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.": "Desenul arată și 32,5 mm la limbă. Implicit limba stă în mijlocul profilului (33,5 mm de la ambele margini, ca în secțiune) — dacă trebuie să fie 32,5 mm de la marginea interioară, introdu 32,5 în câmpul distanței limbii.",
+  "W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Średnica freza w projekcie musi zgadzać się z narzędziem TNO przy pobieraniu .mpr; rogi kieszeni wyjdą zaokrąglone promieniem freza. Ilość jest tylko informacją — program robi jeden element.": "În .mpr șanțurile și treptele limbilor se frezează înainte de tăierea conturului, deci piesa rămâne în placă până la sfârșit. Diametrul frezei din proiect trebuie să corespundă sculei TNO la descărcarea .mpr; colțurile buzunarelor ies rotunjite cu raza frezei. Cantitatea este doar informativă — programul face o singură piesă.",
+  "np. Profil łukowy R1050": "de ex. Profil curbat R1050",
+  "Profil łukowy R{r}": "Profil curbat R{r}",
+  "Grubość profilu t — ta sama co pole grubości profilu powyżej. Rowki frezują się do grubości podstawy, a języki do grubości języka.": "Grosimea profilului t — aceeași ca în câmpul grosimii profilului de mai sus. Șanțurile se frezează până la grosimea bazei, iar limbile până la grosimea limbii.",
+  "Podgląd 3D profilu łukowego": "Previzualizare 3D a profilului curbat",
+  "Trójwymiarowy podgląd profilu łukowego z rowkami i językami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.": "Previzualizare tridimensională a profilului curbat cu șanțuri și limbi. Trage cu degetul sau mouse-ul ca să rotești; săgețile de la tastatură rotesc și ele.",
+  "grubość profilu t {t} mm": "grosimea profilului t {t} mm",
+  "język {t} mm gruby": "limba groasă de {t} mm",
+  "Przeciągnij palcem albo myszką, żeby obrócić profil. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Środkowe żebro jest na pełną grubość, rowki po bokach niżej, języki na końcach proste.": "Trage cu degetul sau mouse-ul ca să rotești profilul. Ciupirea sau rotița mouse-ului apropie, dublu clic revine la vederea inițială. Nervura centrală este la grosime plină, șanțurile laterale mai jos, limbile de la capete drepte.",
 };
 
 const LS_PROJECTS = "cnc-dxf-firma-projects";
@@ -9622,6 +9836,7 @@ const KIND_LABEL = {
   text: "Pisanie",
   shelf: "Półka falowa",
   groove: "Groove designer",
+  arcprofile: "Profil łukowy",
 };
 // Zakładki listy: „Projekty" to projekty drzwiowe, „Inne projekty"
 // to projekty niezwiązane z drzwiami (Pisanie i Półka falowa),
@@ -9660,6 +9875,7 @@ const RULES = [
   ["Szablony tabliczek", "w Pisaniu jeden klik ustawia gotową tabliczkę (fire doors, numer domu, napis na drzwi, tabliczka z nazwiskiem), potem edytujesz tekst i wymiary jak zwykle"],
   ["Czas frezowania (szacunek)", "kalkulator tylko dla projektów Pisania i dingbats: długość ścieżek graweru, reliefu, otworów i wycinania dzielona przez wpisane posuwy, osobno każda czynność — szacunek do wyceny, bez wymiany narzędzia i mocowania"],
   ["Groove designer", "linie groove na drzwiach: pionowe, poziome albo na ukos z regulowanym kątem — każdy układ także w ramce; opcjonalnie drzwi z łukiem na górze (wysokość i promień łuku), do którego linie i ramka przycinają się same; liczbę linii i odstęp ustawiasz ręcznie albo automatycznie z minimalnego gapu dopasowanego do drzwi, a DXF i .mpr powstają z podglądu"],
+  ["Profil łukowy z językami", "łuk o podanym promieniu środkowym R, szerokości i kącie, z rowkami po bokach profilu i prostymi językami na końcach; każda wartość z rysunku ma swoje pole, a rysunek wymiarowy (plan i przekrój) podświetla wymiar, który właśnie zmieniasz; podgląd 3D obraca się palcem, DXF ma obrys i ściany rowków, a .mpr najpierw kieszeniuję rowki i stopnie języków, na końcu wycina obrys na 3 przejścia"],
   ["Półka falowa", "parametryczna półka z ponumerowanych warstw: długość, głębokość, wysokość i liczba fal, siła wygięcia, grubość płyty, odstęp warstw i promień zaokrąglenia rogów warstw i podstawy ustawiasz suwakami z podglądem 3D; pręty przez warstwy, płyta tylna z zawieszką francuską i ukrytymi śrubami, układ części na desce, DXF i .mpr każdej deski oraz lista części"],
 ];
 
@@ -10902,6 +11118,12 @@ function manualGenerated(p) {
   return generateManualElement(size.width, size.height, p.radiusMm);
 }
 function projectBaseEntities(p) {
+  if (p.kind === "arcprofile") {
+    const params = parseArcProfileParams(p.paramsJson);
+    const g = params ? generateArcProfile(params) : null;
+    if (g && !("error" in g)) return g.previewEntities;
+    return p.dxfContent ? parseDxf(p.dxfContent) : [];
+  }
   if (p.kind === "groove") {
     const params = parseGrooveParams(p.paramsJson);
     const g = params ? generateGroove(params) : null;
@@ -10979,6 +11201,11 @@ function dimsText(p) {
     const gp = parseGrooveParams(p.paramsJson);
     const g = gp ? generateGroove(gp) : null;
     if (g && !("error" in g)) parts.push(grooveSummaryText(g));
+  }
+  if (p.kind === "arcprofile") {
+    const ap = parseArcProfileParams(p.paramsJson);
+    const g = ap ? generateArcProfile(ap) : null;
+    if (g && !("error" in g)) parts.push(arcProfileSummaryText(g));
   }
   if (p.kind === "shelf") {
     const sp = parseShelfParams(p.paramsJson);
@@ -11123,6 +11350,12 @@ function repairReportHtml(repair, note) {
  *  wgrany plik po automatycznej naprawie. */
 function effectiveProject(p) {
   if (!p) return null;
+  if (p.kind === "arcprofile") {
+    const params = parseArcProfileParams(p.paramsJson);
+    const g = params ? generateArcProfile(params) : null;
+    if (g && !("error" in g)) return Object.assign({}, p, { dxfContent: g.dxf });
+    return p;
+  }
   if (p.kind === "groove") {
     const params = parseGrooveParams(p.paramsJson);
     const g = params ? generateGroove(params) : null;
@@ -11172,7 +11405,7 @@ function filteredProjects() {
   return base.filter((p) =>
     p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) ||
     Object.values(p.notesTranslations || {}).some((v) => v.toLowerCase().includes(q)) ||
-    ((p.kind === "text" || p.kind === "shelf" || p.kind === "groove" || p.kind === "groove") && (p.paramsJson || "").toLowerCase().includes(q)) ||
+    ((p.kind === "text" || p.kind === "shelf" || p.kind === "groove" || p.kind === "arcprofile") && (p.paramsJson || "").toLowerCase().includes(q)) ||
     dimsText(p).toLowerCase().includes(q));
 }
 function thicknessValue(p) {
@@ -11181,6 +11414,15 @@ function thicknessValue(p) {
 }
 function mprPreviewFor(eff, mismatch) {
   if (!eff) return null;
+  if (eff.kind === "arcprofile") {
+    const params = parseArcProfileParams(eff.paramsJson);
+    if (!params) return { error: "Profil łukowy: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
+    const g = generateArcProfile(params);
+    if ("error" in g) return g;
+    const tvArc = thicknessValue(eff);
+    const tArc = tvArc.trim() ? parseNum(tvArc) : NaN;
+    return arcProfileMpr(g, tArc, parseNum(state.mprTool));
+  }
   if (eff.kind === "groove") {
     const params = parseGrooveParams(eff.paramsJson);
     if (!params) return { error: "Groove designer: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
@@ -12008,6 +12250,12 @@ function detailHtml(p) {
         '<span class="btn-3d-hint">' +
         esc(t("Zobacz półkę falową w 3D i obróć ją palcem albo myszką")) +
         "</span></button>"
+      : p.kind === "arcprofile"
+      ? '<button type="button" class="btn btn-amber btn-3d" data-action="arcprofile-3d">' +
+        esc(t("Podgląd 3D — obracaj palcem")) +
+        '<span class="btn-3d-hint">' +
+        esc(t("Zobacz profil łukowy w 3D i obróć go palcem albo myszką")) +
+        "</span></button>"
       : "");
   if (p.kind === "text") {
     const tp = parseTextParams(p.paramsJson);
@@ -12101,6 +12349,18 @@ function detailHtml(p) {
           ? "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Długie drzwi w DXF i .mpr idą w poziomie, góra po lewej. Sprawdź program w woodWOP przed cięciem."
           : "Podgląd pokazuje drzwi pionowo. DXF zawiera obrys drzwi i linie groove, a .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA t-{d} — obrys drzwi nie jest frezowany. Szerokość groove zależy od średnicy freza TNO. Krótkie drzwi w DXF i .mpr mają górę normalnie na górze. Sprawdź program w woodWOP przed cięciem.",
           { ramka: gp.mode.startsWith("framed-") ? t(" i ramkę") : "", d: formatMm(gp.depth) })) + "</p>";
+    } else if (g && "error" in g) {
+      s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
+    }
+  }
+  if (p.kind === "arcprofile") {
+    const ap = parseArcProfileParams(p.paramsJson);
+    const g = ap ? generateArcProfile(ap) : null;
+    if (g && !("error" in g)) {
+      s += '<p class="small" style="margin:.6rem 0 0"><strong>' + esc(arcProfileSummaryText(g)) + "</strong></p>" +
+        arcProfileDiagramHtml(g, null) +
+        '<p class="tiny dim" style="margin:.3rem 0 0">' +
+        esc(t("DXF zawiera obrys, ściany rowków i linie ramion języków. Program .mpr najpierw kieszeniuję rowki (ZA groove) i stopnie języków (ZA step), a na końcu wycina obrys na 3 przejścia, więc element trzyma się płyty do końca. Ilość jest tylko informacją — program robi jeden element. Sprawdź program w woodWOP przed cięciem.")) + "</p>";
     } else if (g && "error" in g) {
       s += '<p class="form-warn" style="margin-top:.6rem">' + esc(translateMessage(state.lang, g.error)) + "</p>";
     }
@@ -12303,6 +12563,7 @@ function mprBoxHtml(p, eff, mismatch) {
     ? t("Numer narzędzia TNO — otwory na wkręty")
     : t("Numer narzędzia TNO — wycinanie kształtu");
   const grooveParams = p.kind === "groove" ? parseGrooveParams(p.paramsJson) : null;
+  const arcParams = p.kind === "arcprofile" ? parseArcProfileParams(p.paramsJson) : null;
   const grooveLabel = p.kind === "text" ? t("Numer narzędzia TNO — groove (litery)")
     : p.kind === "groove" ? t("Numer narzędzia TNO — groove") : t("Numer narzędzia TNO");
   const shapeToolValue = state.mprShapeTool;
@@ -12317,6 +12578,9 @@ function mprBoxHtml(p, eff, mismatch) {
       : p.kind === "groove" && grooveParams
       ? t("Wpisz grubość drzwi i numer narzędzia TNO dla maszyny, na której będziesz frezował. Linie groove{ramka} frezują się środkiem freza jednym przejazdem ZA groove (groove=t-{d}), a obrys drzwi nie jest frezowany.",
           { ramka: grooveParams.mode.startsWith("framed-") ? t(" i ramka") : "", d: formatMm(grooveParams.depth) })
+      : p.kind === "arcprofile" && arcParams
+      ? t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz frezował. Rowki kieszeniuję się na ZA groove (groove=t-głębokość rowka), stopnie języków na ZA step, a obrys wycina się na końcu na 3 przejścia. Średnica freza w projekcie (Ø{tool} mm) musi zgadzać się z narzędziem TNO.",
+          { tool: formatMm(arcParams.cutterDiameter) })
       : t("Wpisz grubość materiału i numer narzędzia TNO dla maszyny, na której będziesz ciął. Grubość t dzieli się sama na 3 przejścia, a start i finish konturu jest zawsze od środka końcowego odcinka, nie w rogu.")) + "</p>" +
     '<div class="grid2" style="margin-top:.75rem">' +
     '<label class="field"><span>' + esc(t("Grubość materiału t (mm)")) + "</span>" +
@@ -12331,6 +12595,8 @@ function mprBoxHtml(p, eff, mismatch) {
       ? t("groove: grawer liter albo kieszeniowanie reliefu")
       : p.kind === "groove"
       ? t("średnica tego freza ustala szerokość linii groove")
+      : p.kind === "arcprofile" && arcParams
+      ? t("ten frez musi mieć Ø{d} mm jak w projekcie", { d: formatMm(arcParams.cutterDiameter) })
       : t("Każda maszyna ma inny numer")) + "</span></label>" +
     (showShapeTool
       ? '<label class="field"><span>' + esc(shapeToolLabel) + "</span>" +
@@ -12357,6 +12623,27 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
       ' <span class="mono"><strong>groove (groove=t-' + formatMm(gp.depth) + ") = " +
       formatMm(tmm - gp.depth) + " mm</strong></span> " +
       esc(t("(głębokość groove {d} mm, jeden przejazd środkiem freza)", { d: formatMm(gp.depth) })) + "</p>";
+  } else if (tmm > 0 && p.kind === "arcprofile") {
+    const ap = parseArcProfileParams(p.paramsJson);
+    if (ap) {
+      const gd = tmm - ap.flangeThickness, sd = tmm - ap.tongueThickness;
+      s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Rowki ZA:")) +
+        ' <span class="mono"><strong>groove (groove=t-' + formatMm(gd) + ") = " +
+        formatMm(ap.flangeThickness) + " mm</strong></span> " +
+        esc(t("(rowek {d} mm głęboki, {n} przejścia, frez Ø{tool} mm, krok {step} mm)",
+          { d: formatMm(gd), n: ap.groovePasses, tool: formatMm(ap.cutterDiameter),
+            step: formatMm(ap.stepover) })) + "</p>" +
+        '<p class="small" style="margin:.4rem 0 0">' + esc(t("Stopnie języków ZA:")) +
+        ' <span class="mono"><strong>step (step=t-' + formatMm(sd) + ") = " +
+        formatMm(ap.tongueThickness) + " mm</strong></span> " +
+        esc(t("(język {d} mm poniżej góry profilu)", { d: formatMm(sd) })) + "</p>" +
+        '<p class="small" style="margin:.4rem 0 0">' + esc(t("Obrys ZA (t na 3, na końcu):")) +
+        ' <span class="mono"><strong>' +
+        mprPassDepths(tmm).map((d) => d.expression + " = " + formatMm(d.value) + " mm").join(" · ") +
+        "</strong></span></p>" +
+        '<p class="small" style="margin:.4rem 0 0">' +
+        esc(t("Głębokości zmienisz w dwóch wpisach na górze programu: groove dla rowków i step dla języków (w woodWOP w zmiennych).")) + "</p>";
+    }
   } else if (tmm > 0 && p.kind === "text") {
     s += '<p class="small" style="margin:.75rem 0 0">' + esc(t("Przejazd ZA (pisanie):")) +
       ' <span class="mono"><strong>groove (groove=t-0.5) = ' + formatMm(tmm - 0.5) + " mm</strong></span> " +
@@ -12413,6 +12700,14 @@ function mprInfoHtml(p, preview, mismatch, tmm, changed) {
         (preview.groove.frameRect ? " · " + esc(t("ramka")) : "") +
         " · " + esc(t("ścieżek w programie: {n}", { n: preview.pocketPathCount })) +
         (first ? " · start: " + '<span class="mono">(' + formatMm(first[0]) + ", " + formatMm(first[1]) + ")</span>" : "") + "</p>";
+    } else if (p.kind === "arcprofile" && preview.arcProfile) {
+      const first = preview.startPoints && preview.startPoints[0];
+      s += '<p class="small" style="margin:.75rem 0 0">' +
+        esc(t("Element")) +
+        ' <span class="mono"><strong>' + formatMm(preview.sizeX) + " × " + formatMm(preview.sizeY) + " mm</strong></span> · " +
+        esc(t("ścieżek kieszeniowania: {n}", { n: preview.pocketPathCount })) +
+        " · " + esc(t("konturów:")) + " " + preview.contourCount +
+        (first ? " · start/finish: " + '<span class="mono">(' + formatMm(first[0]) + ", " + formatMm(first[1]) + ")</span>" : "") + "</p>";
     } else if (preview.pocketPathCount > 0) {
       const first = preview.pocketStartPoints && preview.pocketStartPoints[0];
       s += '<p class="small" style="margin:.75rem 0 0">' +
@@ -12549,6 +12844,7 @@ async function handleAction(action, id, selected) {
   }
   if (action === "relief-3d") { openRelief3dFromProject(p); return; }
   if (action === "shelf-3d") { openShelf3dFromProject(p); return; }
+  if (action === "arcprofile-3d") { openArcProfile3dFromProject(p); return; }
   if (action === "shelf-mpr") {
     const sp = parseShelfParams(p.paramsJson);
     const g = sp ? generateShelf(sp) : null;
@@ -14150,6 +14446,623 @@ function grooveMpr(g, thickness, toolNo) {
   return preview;
 }
 
+/* ===== Profil łukowy z językami (rysunek Krzysztofa 2026-12-18) =====
+ * Ćwierćłuk (domyślnie 90°) o szerokości profilu 89 mm wokół
+ * promienia środkowego R (rysunki: R1050 — 4 szt i R850 — 2 szt).
+ * Przekrój: środkowe żebro na pełną grubość profilu (22 mm),
+ * po bokach rowki 16 mm szerokie i 14 mm głębokie, więc zostaje
+ * 8 mm podstawy. Na obu końcach łuku proste języki 150 mm
+ * (prosto, 90° od krzywej, czyli stycznie), 22 mm szerokie
+ * i 20 mm grube — 2 mm poniżej góry profilu, równo z podstawą.
+ * Każda wartość z rysunku jest osobnym polem; wartości liczone
+ * (promienie krawędzi i ścian rowków, szerokość żebra, głębokość
+ * rowka i stopnia języka) pokazuje rysunek wymiarowy w formularzu,
+ * a pole, które właśnie zmieniasz, podświetla swój wymiar.
+ * DXF: obrys, ściany rowków i linie ramion języków. .mpr: najpierw
+ * kieszeniowanie rowków (ZA groove, groove=t-głębokość rowka)
+ * i stopni języków (ZA step, step=t-stopień), na końcu wycięcie
+ * obrysu na 3 przejścia — element trzyma się płyty do końca.
+ * Start/finish obrysu: środek końcowego odcinka języka.
+ */
+const DEFAULT_ARC_PROFILE = {
+  centerRadius: 1050, profileWidth: 89, sweepAngle: 90,
+  grooveWidthInner: 16, grooveWidthOuter: 16, flangeThickness: 8,
+  profileThickness: 22,
+  tongueLengthStart: 150, tongueLengthEnd: 150, tongueWidth: 22,
+  tongueOffset: 33.5, tongueThickness: 20,
+  quantity: 4, cutterDiameter: 12, stepover: 6, groovePasses: 2,
+  millGrooves: true, millTongueStep: true, mirrored: false,
+};
+const ARC_PROFILE_NUM_KEYS = ["centerRadius", "profileWidth", "sweepAngle",
+  "grooveWidthInner", "grooveWidthOuter", "flangeThickness", "profileThickness",
+  "tongueLengthStart", "tongueLengthEnd", "tongueWidth", "tongueOffset",
+  "tongueThickness", "quantity", "cutterDiameter", "stepover", "groovePasses"];
+function parseArcProfileParams(json) {
+  if (!json) return null;
+  try {
+    const raw = JSON.parse(json);
+    if (!raw || typeof raw !== "object") return null;
+    const p = Object.assign({}, DEFAULT_ARC_PROFILE);
+    for (const key of ARC_PROFILE_NUM_KEYS)
+      if (typeof raw[key] === "number" && Number.isFinite(raw[key])) p[key] = raw[key];
+    for (const key of ["millGrooves", "millTongueStep", "mirrored"])
+      if (typeof raw[key] === "boolean") p[key] = raw[key];
+    return p;
+  } catch { return null; }
+}
+function arcPolar(r, deg) {
+  const rad = deg * Math.PI / 180;
+  return [r * Math.cos(rad), r * Math.sin(rad)];
+}
+/** Wielokąt wycinka pierścienia (plan, układ matematyczny). */
+function arcSectorPolygon(r1, r2, sweep) {
+  const steps = Math.max(8, Math.ceil(sweep / 2));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) pts.push(arcPolar(r2, sweep * i / steps));
+  for (let i = steps; i >= 0; i--) pts.push(arcPolar(r1, sweep * i / steps));
+  return pts;
+}
+/** Prostokąty języków w planie: {start: [...], end: [...]} albo null. */
+function arcTonguePolygons(p, rIn) {
+  const a = rIn + p.tongueOffset, b = a + p.tongueWidth, S = p.sweepAngle;
+  const uS = arcPolar(1, S), vS = [-uS[1], uS[0]];
+  const start = p.tongueLengthStart > 0
+    ? [[a, 0], [b, 0], [b, -p.tongueLengthStart], [a, -p.tongueLengthStart]] : null;
+  const c = arcPolar(a, S), d = arcPolar(b, S);
+  const end = p.tongueLengthEnd > 0
+    ? [c, d,
+       [d[0] + vS[0] * p.tongueLengthEnd, d[1] + vS[1] * p.tongueLengthEnd],
+       [c[0] + vS[0] * p.tongueLengthEnd, c[1] + vS[1] * p.tongueLengthEnd]] : null;
+  return { start, end };
+}
+function generateArcProfile(pInput) {
+  if (!pInput || typeof pInput !== "object")
+    return { error: "Profil łukowy: brak parametrów projektu — otwórz edycję i zapisz projekt ponownie." };
+  const p = Object.assign({}, DEFAULT_ARC_PROFILE, pInput);
+  const err = (m) => ({ error: m });
+  if (!(p.centerRadius >= 100 && p.centerRadius <= 5000))
+    return err("Profil łukowy: promień środkowy R musi być od 100 do 5000 mm.");
+  if (!(p.profileWidth >= 10 && p.profileWidth <= 400) ||
+      p.centerRadius - p.profileWidth / 2 <= 20)
+    return err("Profil łukowy: szerokość profilu musi być od 10 do 400 mm i zostawiać dodatni promień wewnętrzny.");
+  if (!(p.sweepAngle >= 10 && p.sweepAngle <= 180))
+    return err("Profil łukowy: kąt łuku musi być od 10° do 180°.");
+  if (!(p.grooveWidthInner >= 0 && p.grooveWidthOuter >= 0) ||
+      p.profileWidth - p.grooveWidthInner - p.grooveWidthOuter < 5)
+    return err("Profil łukowy: rowki są za szerokie — środkowe żebro musi mieć co najmniej 5 mm.");
+  if (!(p.profileThickness > 0 && p.profileThickness <= 100))
+    return err("Profil łukowy: grubość profilu musi być większa od zera.");
+  if (!(p.flangeThickness > 0 && p.flangeThickness < p.profileThickness))
+    return err("Profil łukowy: grubość podstawy pod rowkiem musi być większa od zera i mniejsza od grubości profilu.");
+  if (!(p.tongueWidth > 0) || !(p.tongueOffset >= 0) ||
+      p.tongueOffset + p.tongueWidth > p.profileWidth + 1e-9)
+    return err("Profil łukowy: język nie mieści się w szerokości profilu — zmniejsz jego szerokość albo odległość od wewnętrznej krawędzi.");
+  if (!(p.tongueLengthStart >= 0 && p.tongueLengthStart <= 1000) ||
+      !(p.tongueLengthEnd >= 0 && p.tongueLengthEnd <= 1000))
+    return err("Profil łukowy: długość języka musi być od 0 do 1000 mm (0 = bez języka na tym końcu).");
+  if (!(p.tongueThickness > 0))
+    return err("Profil łukowy: grubość języka musi być większa od zera.");
+  if (p.millTongueStep && p.tongueThickness >= p.profileThickness)
+    return err("Profil łukowy: przy frezowaniu stopnia język musi być cieńszy od profilu — zmniejsz grubość języka albo wyłącz stopień.");
+  if (!Number.isInteger(p.quantity) || p.quantity < 1 || p.quantity > 999)
+    return err("Profil łukowy: ilość musi być całkowita, od 1 do 999.");
+  if (!(p.cutterDiameter > 0 && p.cutterDiameter <= 50) ||
+      !(p.stepover > 0 && p.stepover <= 50))
+    return err("Profil łukowy: średnica freza i krok kieszeniowania muszą być większe od zera.");
+  if (!Number.isInteger(p.groovePasses) || p.groovePasses < 1 || p.groovePasses > 6)
+    return err("Profil łukowy: liczba przejść rowków musi być całkowita, od 1 do 6.");
+  const S = p.sweepAngle;
+  const rIn = p.centerRadius - p.profileWidth / 2;
+  const rOut = p.centerRadius + p.profileWidth / 2;
+  const rWallIn = rIn + p.grooveWidthInner;
+  const rWallOut = rOut - p.grooveWidthOuter;
+  const tongues = arcTonguePolygons(p, rIn);
+  // Obrys w układzie matematycznym: środek łuku w (0,0), łuk od
+  // kąta 0 do kąta S przeciwnie do wskazówek zegara, języki stycznie.
+  const mathOutline = [{ type: "arc", cx: 0, cy: 0, r: rIn, a1: 0, a2: S }];
+  const line = (a, b) => {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9)
+      mathOutline.push({ type: "line", x1: a[0], y1: a[1], x2: b[0], y2: b[1] });
+  };
+  if (tongues.end) {
+    const [c, d, dOut, cOut] = tongues.end;
+    line(arcPolar(rIn, S), c); line(c, cOut); line(cOut, dOut);
+    line(dOut, d); line(d, arcPolar(rOut, S));
+  } else line(arcPolar(rIn, S), arcPolar(rOut, S));
+  mathOutline.push({ type: "arc", cx: 0, cy: 0, r: rOut, a1: 0, a2: S });
+  if (tongues.start) {
+    const [a, b, bOut, aOut] = tongues.start;
+    line([rOut, 0], b); line(b, bOut); line(bOut, aOut);
+    line(aOut, a); line(a, [rIn, 0]);
+  } else line([rOut, 0], [rIn, 0]);
+  const mathExtra = [];
+  if (p.grooveWidthInner > 0)
+    mathExtra.push({ type: "arc", cx: 0, cy: 0, r: rWallIn, a1: 0, a2: S });
+  if (p.grooveWidthOuter > 0)
+    mathExtra.push({ type: "arc", cx: 0, cy: 0, r: rWallOut, a1: 0, a2: S });
+  if (tongues.start)
+    mathExtra.push({ type: "line", x1: tongues.start[0][0], y1: 0,
+      x2: tongues.start[1][0], y2: 0 });
+  if (tongues.end)
+    mathExtra.push({ type: "line", x1: tongues.end[0][0], y1: tongues.end[0][1],
+      x2: tongues.end[1][0], y2: tongues.end[1][1] });
+  // Gabaryt dokładnie: końce odcinków i punkty kardynalne łuków.
+  const candidates = [];
+  for (const e of mathOutline) {
+    if (e.type === "line") candidates.push([e.x1, e.y1], [e.x2, e.y2]);
+    else {
+      candidates.push(arcPolar(e.r, e.a1), arcPolar(e.r, e.a2));
+      for (const deg of [0, 90, 180])
+        if (deg >= e.a1 && deg <= e.a2) candidates.push(arcPolar(e.r, deg));
+    }
+  }
+  const mirrorPt = ([x, y]) => p.mirrored ? [x, -y] : [x, y];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const pt of candidates) {
+    const [x, y] = mirrorPt(pt);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const toDrawing = (pt) => {
+    const [x, y] = mirrorPt(pt);
+    return [x - minX, y - minY];
+  };
+  const normDeg = (a) => ((a % 360) + 360) % 360;
+  const transformEntity = (e) => {
+    if (e.type === "line") {
+      const a = toDrawing([e.x1, e.y1]), b = toDrawing([e.x2, e.y2]);
+      return { type: "line", x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+    }
+    const c = toDrawing([e.cx, e.cy]);
+    return { type: "arc", cx: c[0], cy: c[1], r: e.r,
+      a1: normDeg(p.mirrored ? -e.a2 : e.a1),
+      a2: normDeg(p.mirrored ? -e.a1 : e.a2) };
+  };
+  const outlineEntities = mathOutline.map(transformEntity);
+  const previewEntities = [...outlineEntities, ...mathExtra.map(transformEntity)];
+  const startMath = tongues.start
+    ? [(tongues.start[2][0] + tongues.start[3][0]) / 2,
+       (tongues.start[2][1] + tongues.start[3][1]) / 2]
+    : [(rIn + rOut) / 2, 0];
+  return {
+    params: p, rIn, rOut, rWallIn, rWallOut,
+    ribWidth: p.profileWidth - p.grooveWidthInner - p.grooveWidthOuter,
+    grooveDepth: p.profileThickness - p.flangeThickness,
+    stepDepth: p.profileThickness - p.tongueThickness,
+    tongueOuterOffset: p.profileWidth - p.tongueOffset - p.tongueWidth,
+    sizeX: maxX - minX, sizeY: maxY - minY,
+    outlineEntities, previewEntities, dxfEntities: previewEntities,
+    dxf: writeDxf(previewEntities),
+    startPoint: toDrawing(startMath), toDrawing, tongues,
+  };
+}
+function arcProfileSummaryText(g) {
+  const p = g.params;
+  return t("R środek {r} mm · szerokość {w} mm · kąt {a}° · rowki {gi}/{go} mm · języki {l1}/{l2} mm · ilość {q} szt",
+    { r: formatMm(p.centerRadius), w: formatMm(p.profileWidth),
+      a: formatMm(p.sweepAngle), gi: formatMm(p.grooveWidthInner),
+      go: formatMm(p.grooveWidthOuter), l1: formatMm(p.tongueLengthStart),
+      l2: formatMm(p.tongueLengthEnd), q: p.quantity });
+}
+/** Ścieżki kieszeniowania rowków i stopni języków z ZA każdej ścieżki. */
+function arcProfilePocketPaths(g, thickness) {
+  const p = g.params, S = p.sweepAngle, D = p.cutterDiameter;
+  const entries = [];
+  const grooveDepth = thickness - p.flangeThickness;
+  const stepDepth = thickness - p.tongueThickness;
+  if (p.millGrooves && (p.grooveWidthInner > 0 || p.grooveWidthOuter > 0)) {
+    if (!(grooveDepth > 0))
+      return { error: "Profil łukowy: grubość materiału t musi być większa od grubości podstawy pod rowkiem." };
+    const bands = [];
+    if (p.grooveWidthInner > 0) bands.push([g.rIn, g.rWallIn]);
+    if (p.grooveWidthOuter > 0) bands.push([g.rWallOut, g.rOut]);
+    for (const [ra, rb] of bands) {
+      if (D > rb - ra + 1e-9)
+        return { error: "Profil łukowy: frez jest szerszy od rowka — zmniejsz średnicę freza w projekcie albo poszerz rowek." };
+      const first = ra + D / 2, last = rb - D / 2;
+      const intervals = Math.max(0, Math.ceil((last - first) / p.stepover - 1e-9));
+      for (let i = 0; i <= intervals; i++) {
+        const r = intervals === 0 ? (first + last) / 2
+          : first + (last - first) * i / intervals;
+        // Środek freza zatrzymuje się przed płaszczyzną ramienia,
+        // więc dysk freza nie wchodzi w ramię ani język.
+        const delta = Math.asin(Math.min(1, (D / 2) / r)) * 180 / Math.PI;
+        if (S - 2 * delta <= 0)
+          return { error: "Profil łukowy: kąt łuku jest za mały dla tego freza w rowku." };
+        const start = g.toDrawing(arcPolar(r, delta));
+        const end = g.toDrawing(arcPolar(r, S - delta));
+        const centre = g.toDrawing([0, 0]);
+        const path = { start, elements: [{ kind: "arc", to: end,
+          cx: centre[0], cy: centre[1], r, ccw: !p.mirrored }] };
+        for (let pass = 1; pass <= p.groovePasses; pass++) {
+          const za = pass === p.groovePasses ? "groove"
+            : "((" + (p.groovePasses - pass) + "*t+" + pass + "*groove)/" +
+              p.groovePasses + ")";
+          entries.push({ path, za });
+        }
+      }
+    }
+  }
+  if (p.millTongueStep && (g.tongues.start || g.tongues.end)) {
+    if (!(stepDepth > 0))
+      return { error: "Profil łukowy: grubość materiału t musi być większa od grubości języka." };
+    if (D > p.tongueWidth + 1e-9)
+      return { error: "Profil łukowy: frez jest szerszy od języka — zmniejsz średnicę freza w projekcie albo poszerz język." };
+    const frames = [];
+    if (g.tongues.start)
+      frames.push({ origin: g.tongues.start[0], across: [1, 0],
+        out: [0, -1], length: p.tongueLengthStart });
+    if (g.tongues.end) {
+      const uS = arcPolar(1, S);
+      frames.push({ origin: g.tongues.end[0], across: uS,
+        out: [-uS[1], uS[0]], length: p.tongueLengthEnd });
+    }
+    for (const fr of frames) {
+      if (D > fr.length + 1e-9)
+        return { error: "Profil łukowy: frez jest dłuższy od języka — zmniejsz średnicę freza w projekcie albo wydłuż język." };
+      const first = D / 2, last = p.tongueWidth - D / 2;
+      const intervals = Math.max(0, Math.ceil((last - first) / p.stepover - 1e-9));
+      for (let i = 0; i <= intervals; i++) {
+        const across = intervals === 0 ? (first + last) / 2
+          : first + (last - first) * i / intervals;
+        const pt = (out) => g.toDrawing([
+          fr.origin[0] + fr.across[0] * across + fr.out[0] * out,
+          fr.origin[1] + fr.across[1] * across + fr.out[1] * out]);
+        entries.push({ path: [pt(D / 2), pt(fr.length - D / 2)], za: "step" });
+      }
+    }
+  }
+  return { entries, grooveDepth, stepDepth };
+}
+function arcProfileMpr(g, thickness, toolNo) {
+  if (!(thickness > 0))
+    return { error: "Profil łukowy: podaj grubość materiału t — rowki frezują się do grubości podstawy, a języki do grubości języka." };
+  const pockets = arcProfilePocketPaths(g, thickness);
+  if ("error" in pockets) return pockets;
+  const p = g.params;
+  const extraVariables = [];
+  if (p.millTongueStep && (g.tongues.start || g.tongues.end))
+    extraVariables.push({ name: "step",
+      expression: "t-" + fmt(pockets.stepDepth), comment: "tongue step" });
+  const preview = buildMpr(g.outlineEntities, {
+    thickness, toolNo,
+    pocketPaths: pockets.entries,
+    pocketDepth: "groove",
+    pocketsBeforeContours: true,
+    grooveVariable: p.millGrooves &&
+        (p.grooveWidthInner > 0 || p.grooveWidthOuter > 0)
+      ? { value: pockets.grooveDepth, comment: "profile groove" } : null,
+    extraVariables,
+    startPoint: g.startPoint,
+    workpiece: { sizeX: g.sizeX, sizeY: g.sizeY, offset: [0, 0] },
+  });
+  preview.arcProfile = g;
+  preview.arcGrooveDepth = pockets.grooveDepth;
+  preview.arcStepDepth = pockets.stepDepth;
+  return preview;
+}
+/**
+ * Rysunek wymiarowy: plan z promieniami i przekrój profilu.
+ * Każdy wymiar ma klasę dim-<pole>, a kontener hl-<pole> dla pola,
+ * które użytkownik właśnie zmienia — wymiar podświetla się na złoto.
+ */
+function arcProfileDiagramHtml(g, highlight) {
+  const p = g.params, S = p.sweepAngle;
+  const f = (n) => formatMm(Math.round(n * 10) / 10);
+  // --- Plan ---
+  const pad = 105, vw = 760, vh = 680;
+  const scale = Math.min((vw - pad * 2) / Math.max(1, g.sizeX),
+    (vh - pad * 2) / Math.max(1, g.sizeY));
+  const ox = (vw - g.sizeX * scale) / 2, oy = (vh - g.sizeY * scale) / 2;
+  const tx = (pt) => ox + pt[0] * scale;
+  const ty = (pt) => oy + (g.sizeY - pt[1]) * scale;
+  const mp = (pt) => { const d = g.toDrawing(pt); return [tx(d), ty(d)]; };
+  const polyPath = (pts) => pts.map((pt, i) => {
+    const [x, y] = mp(pt);
+    return (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
+  }).join(" ") + " Z";
+  const arcPath = (r, a1, a2) => {
+    const steps = Math.max(8, Math.ceil(Math.abs(a2 - a1) / 3));
+    let d = "";
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = mp(arcPolar(r, a1 + (a2 - a1) * i / steps));
+      d += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
+    }
+    return d;
+  };
+  const dim = (key, inner) =>
+    '<g class="arc-dim dim-' + key + '">' + inner + "</g>";
+  const label = (pt, text, anchor) => {
+    const [x, y] = pt;
+    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
+      '" text-anchor="' + (anchor || "middle") + '">' + esc(text) + "</text>";
+  };
+  const seg = (a, b, cls) => {
+    const [x1, y1] = a, [x2, y2] = b;
+    return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) +
+      '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"' +
+      (cls ? ' class="' + cls + '"' : "") + "/>";
+  };
+  let plan = '<svg viewBox="0 0 ' + vw + " " + vh +
+    '" class="arc-plan" role="img" aria-label="' +
+    esc(t("Rysunek wymiarowy profilu łukowego — plan")) + '">';
+  plan += '<path d="' + polyPath(arcSectorPolygon(g.rIn, g.rOut, S)) +
+    '" class="arc-fill-flange"/>';
+  if (p.grooveWidthInner > 0)
+    plan += '<path d="' + polyPath(arcSectorPolygon(g.rIn, g.rWallIn, S)) +
+      '" class="arc-fill-groove"/>';
+  if (p.grooveWidthOuter > 0)
+    plan += '<path d="' + polyPath(arcSectorPolygon(g.rWallOut, g.rOut, S)) +
+      '" class="arc-fill-groove"/>';
+  plan += '<path d="' + polyPath(arcSectorPolygon(g.rWallIn, g.rWallOut, S)) +
+    '" class="arc-fill-rib"/>';
+  for (const tongue of [g.tongues.start, g.tongues.end])
+    if (tongue) plan += '<path d="' + polyPath(tongue) + '" class="arc-fill-tongue"/>';
+  plan += '<path d="' + arcPath(p.centerRadius, 0, S) + '" class="arc-centre"/>';
+  const centre = mp([0, 0]);
+  plan += '<circle cx="' + centre[0].toFixed(1) + '" cy="' + centre[1].toFixed(1) +
+    '" r="5" class="arc-centre-dot"/>';
+  const mid = S / 2;
+  plan += dim("centerRadius",
+    seg(centre, mp(arcPolar(p.centerRadius, mid)), "arc-leader") +
+    label(mp(arcPolar(p.centerRadius * 0.55, Math.max(0, mid - 14))),
+      "R " + f(p.centerRadius)));
+  plan += dim("sweepAngle",
+    '<path d="' + arcPath(Math.min(g.rIn * 0.42, 420), 0, S) + '" class="arc-leader"/>' +
+    label(mp(arcPolar(Math.min(g.rIn * 0.42, 420) + 150, mid)), f(S) + "°"));
+  plan += dim("profileWidth",
+    seg(mp(arcPolar(g.rIn, mid)), mp(arcPolar(g.rOut, mid))) +
+    label(mp(arcPolar(g.rOut + 95, mid)), f(p.profileWidth)));
+  if (p.grooveWidthInner > 0)
+    plan += dim("grooveWidthInner",
+      seg(mp(arcPolar(g.rIn, S * 0.22)), mp(arcPolar(g.rWallIn, S * 0.22))) +
+      label(mp(arcPolar(g.rIn - 80, S * 0.22)), f(p.grooveWidthInner)));
+  if (p.grooveWidthOuter > 0)
+    plan += dim("grooveWidthOuter",
+      seg(mp(arcPolar(g.rWallOut, S * 0.78)), mp(arcPolar(g.rOut, S * 0.78))) +
+      label(mp(arcPolar(g.rOut + 80, S * 0.78)), f(p.grooveWidthOuter)));
+  if (g.tongues.start) {
+    const a = g.tongues.start[0], aOut = g.tongues.start[3];
+    plan += dim("tongueLengthStart",
+      seg(mp([a[0] - 55, a[1]]), mp([aOut[0] - 55, aOut[1]])) +
+      label(mp([a[0] - 140, aOut[1] / 2]), f(p.tongueLengthStart)));
+    plan += dim("tongueWidth",
+      seg(mp(g.tongues.start[3]), mp(g.tongues.start[2])) +
+      label(mp([(g.tongues.start[3][0] + g.tongues.start[2][0]) / 2 + 40,
+        g.tongues.start[3][1] - 95]), f(p.tongueWidth)));
+    plan += dim("tongueOffset",
+      seg(mp([g.rIn, 0]), mp(a)) +
+      label(mp([(g.rIn + a[0]) / 2 - 30, 135]), f(p.tongueOffset)));
+  }
+  if (g.tongues.end) {
+    const c = g.tongues.end[0], cOut = g.tongues.end[3];
+    const uS = arcPolar(1, S);
+    const off = (pt, d) => [pt[0] - uS[0] * d, pt[1] - uS[1] * d];
+    plan += dim("tongueLengthEnd",
+      seg(mp(off(c, 55)), mp(off(cOut, 55))) +
+      label(mp(off([(c[0] + cOut[0]) / 2, (c[1] + cOut[1]) / 2], 95)),
+        f(p.tongueLengthEnd)));
+  }
+  plan += "</svg>";
+  // --- Przekrój ---
+  const sw = 1000, sh = 360;
+  const sx0 = 190, sx1 = 760, syBase = 250;
+  const xScale = (sx1 - sx0) / p.profileWidth;
+  const yScale = 150 / Math.max(1, p.profileThickness);
+  const X = (v) => sx0 + v * xScale;
+  const Y = (v) => syBase - v * yScale;
+  const rect = (x, y, w, h, cls) =>
+    '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' +
+    Math.max(0, w).toFixed(1) + '" height="' + Math.max(0, h).toFixed(1) +
+    '" class="' + cls + '"/>';
+  let sec = '<svg viewBox="0 0 ' + sw + " " + sh +
+    '" class="arc-section" role="img" aria-label="' +
+    esc(t("Rysunek wymiarowy profilu łukowego — przekrój")) + '">';
+  sec += rect(X(0), Y(p.flangeThickness), p.profileWidth * xScale,
+    p.flangeThickness * yScale, "arc-fill-flange");
+  sec += rect(X(p.grooveWidthInner), Y(p.profileThickness),
+    g.ribWidth * xScale,
+    (p.profileThickness - p.flangeThickness) * yScale, "arc-fill-rib");
+  sec += rect(X(p.tongueOffset), Y(p.tongueThickness),
+    p.tongueWidth * xScale, p.tongueThickness * yScale, "arc-fill-tongue");
+  const hDim = (key, x1, x2, y, text) => dim(key,
+    seg([X(x1), y], [X(x2), y]) +
+    seg([X(x1), y - 7], [X(x1), y + 7]) + seg([X(x2), y - 7], [X(x2), y + 7]) +
+    label([(X(x1) + X(x2)) / 2, y + 30], text));
+  const vDim = (key, x, y1, y2, text) => dim(key,
+    seg([x, Y(y1)], [x, Y(y2)]) +
+    seg([x - 7, Y(y1)], [x + 7, Y(y1)]) + seg([x - 7, Y(y2)], [x + 7, Y(y2)]) +
+    label([x + 14, (Y(y1) + Y(y2)) / 2 + 7], text, "start"));
+  if (p.grooveWidthInner > 0)
+    sec += hDim("grooveWidthInner", 0, p.grooveWidthInner, syBase + 34,
+      f(p.grooveWidthInner));
+  sec += hDim("profileWidth", p.grooveWidthInner,
+    p.profileWidth - p.grooveWidthOuter, syBase + 34, f(g.ribWidth));
+  if (p.grooveWidthOuter > 0)
+    sec += hDim("grooveWidthOuter", p.profileWidth - p.grooveWidthOuter,
+      p.profileWidth, syBase + 34, f(p.grooveWidthOuter));
+  sec += hDim("profileWidth", 0, p.profileWidth, syBase + 78,
+    f(p.profileWidth));
+  sec += hDim("tongueOffset", 0, p.tongueOffset, Y(p.profileThickness) - 42,
+    f(p.tongueOffset));
+  sec += hDim("tongueWidth", p.tongueOffset, p.tongueOffset + p.tongueWidth,
+    Y(p.profileThickness) - 42, f(p.tongueWidth));
+  sec += vDim("profileThickness", sx1 + 130, 0, p.profileThickness,
+    f(p.profileThickness));
+  sec += vDim("flangeThickness", sx1 + 55, 0, p.flangeThickness,
+    f(p.flangeThickness));
+  sec += dim("flangeThickness",
+    label([sx1 + 69, (Y(p.flangeThickness) + Y(p.profileThickness)) / 2 + 7],
+      f(g.grooveDepth), "start"));
+  sec += vDim("tongueThickness", sx0 - 55, 0, p.tongueThickness,
+    f(p.tongueThickness));
+  sec += dim("tongueThickness",
+    label([sx0 - 72, (Y(p.tongueThickness) + Y(p.profileThickness)) / 2 + 7],
+      f(g.stepDepth), "end"));
+  sec += "</svg>";
+  const chip = (key, text) =>
+    '<span class="chip mono arc-chip dim-' + key + '">' + esc(text) + "</span>";
+  return '<div class="arc-diagram' + (highlight ? " hl-" + highlight : "") + '">' +
+    '<p class="arc-diagram-head"><strong>' + esc(t("Plan")) + "</strong> · " +
+    esc(arcProfileSummaryText(g)) + "</p>" + plan +
+    '<p class="arc-diagram-head"><strong>' + esc(t("Przekrój profilu")) +
+    "</strong> <span class=\"dim\">" +
+    esc(t("wewnętrzna krawędź po lewej")) + "</span></p>" + sec +
+    '<div class="chips" style="margin-top:.5rem">' +
+    chip("centerRadius", "R " + f(g.rIn) + " / " + f(g.rWallIn) + " / " +
+      f(p.centerRadius) + " / " + f(g.rWallOut) + " / " + f(g.rOut)) +
+    chip("profileWidth", t("żebro {w} mm", { w: f(g.ribWidth) })) +
+    chip("flangeThickness", t("rowek {d} mm głęboki", { d: f(g.grooveDepth) })) +
+    chip("tongueThickness", t("stopień języka {d} mm", { d: f(g.stepDepth) })) +
+    chip("quantity", t("ilość {q} szt", { q: p.quantity })) +
+    chip("cutterDiameter", "Ø" + f(p.cutterDiameter) + " mm") +
+    chip("stepover", t("krok {s} mm", { s: f(p.stepover) })) +
+    chip("groovePasses", t("przejścia rowków: {n}", { n: p.groovePasses })) +
+    '<span class="chip mono">' + esc(t("gabaryt {x} × {y} mm",
+      { x: f(g.sizeX), y: f(g.sizeY) })) + "</span>" +
+    "</div></div>";
+}
+/** Podgląd 3D profilu łukowego: żebro, rowki i języki na wysokości. */
+function drawArcProfile3d(canvas, model) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const g = model.arc, p = g.params;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw || !ch) return;
+  if (canvas.width !== Math.round(cw * dpr) ||
+      canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const planPt = ([x, y]) => [x, p.mirrored ? -y : y];
+  const solids = [];
+  const addSolid = (poly, z0, z1, base) => {
+    if (!(z1 > z0) || !poly) return;
+    solids.push({ poly: ensureCcw(poly.map(planPt)), z0, z1, base });
+  };
+  addSolid(arcSectorPolygon(g.rIn, g.rOut, p.sweepAngle), 0,
+    p.millGrooves ? p.flangeThickness : p.profileThickness, [148, 104, 62]);
+  if (p.millGrooves)
+    addSolid(arcSectorPolygon(g.rWallIn, g.rWallOut, p.sweepAngle),
+      p.flangeThickness, p.profileThickness, [236, 190, 128]);
+  const tongueTop = p.millTongueStep ? p.tongueThickness : p.profileThickness;
+  addSolid(g.tongues.start, 0, tongueTop, [196, 150, 96]);
+  addSolid(g.tongues.end, 0, tongueTop, [196, 150, 96]);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const s of solids) for (const [x, y] of s.poly) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const cxm = (minX + maxX) / 2, cym = (minY + maxY) / 2;
+  const { yaw, tilt, zoom } = model.view;
+  const cyaw = Math.cos(yaw * Math.PI / 180), syaw = Math.sin(yaw * Math.PI / 180);
+  const ctilt = Math.cos(tilt * Math.PI / 180), stilt = Math.sin(tilt * Math.PI / 180);
+  // Model: x w prawo planu, y wysokość profilu, z do widza
+  // (plan y na północ = z ujemne, czyli dalej od widza).
+  const rotate = (x, y, z) => {
+    const x1 = x * cyaw + z * syaw;
+    const z1 = -x * syaw + z * cyaw;
+    return [x1, y * ctilt + z1 * stilt, -y * stilt + z1 * ctilt];
+  };
+  const focal = Math.max(maxX - minX, maxY - minY) * 3.2;
+  const projectRaw = (x, y, h) => {
+    const [rx, ry, rz] = rotate(x - cxm, h - p.profileThickness / 2,
+      -(y - cym));
+    const persp = focal / Math.max(1, focal - rz);
+    return [rx * persp, ry * persp, rz];
+  };
+  let pMinX = Infinity, pMaxX = -Infinity, pMinY = Infinity, pMaxY = -Infinity;
+  for (const s of solids) for (const h of [s.z0, s.z1])
+    for (const [x, y] of s.poly) {
+      const [px, py] = projectRaw(x, y, h);
+      pMinX = Math.min(pMinX, px); pMaxX = Math.max(pMaxX, px);
+      pMinY = Math.min(pMinY, py); pMaxY = Math.max(pMaxY, py);
+    }
+  const pad = 24;
+  const scale = Math.min((cw - pad * 2) / Math.max(1, pMaxX - pMinX),
+    (ch - pad * 2) / Math.max(1, pMaxY - pMinY)) * zoom;
+  const ccx = cw / 2 - ((pMinX + pMaxX) / 2) * scale;
+  const ccy = ch / 2 + ((pMinY + pMaxY) / 2) * scale;
+  const project = (x, y, h) => {
+    const [px, py, rz] = projectRaw(x, y, h);
+    return [ccx + px * scale, ccy - py * scale, rz];
+  };
+  const light = [-0.4, 0.85, 0.55];
+  const lightLen = Math.hypot(...light);
+  const shade = (base, normal) => {
+    const [nx, ny, nz] = rotate(normal[0], normal[1], normal[2]);
+    const dot = Math.max(0,
+      (nx * light[0] + ny * light[1] + nz * light[2]) / lightLen);
+    const k = 0.5 + 0.52 * dot;
+    return "rgb(" + base.map((v) =>
+      Math.round(Math.min(255, v * k))).join(",") + ")";
+  };
+  const faces = [];
+  const addFace = (pts3d, fill) => {
+    let depth = 0;
+    const projected = pts3d.map(([x, y, h]) => {
+      const pt = project(x, y, h);
+      depth += pt[2];
+      return pt;
+    });
+    faces.push({ pts: projected, fill,
+      depth: depth / Math.max(1, projected.length) });
+  };
+  for (const s of solids) {
+    addFace(s.poly.map(([x, y]) => [x, y, s.z1]), shade(s.base, [0, 1, 0]));
+    addFace(s.poly.map(([x, y]) => [x, y, s.z0]), shade(s.base, [0, -1, 0]));
+    for (let i = 0; i < s.poly.length; i++) {
+      const [x1, y1] = s.poly[i];
+      const [x2, y2] = s.poly[(i + 1) % s.poly.length];
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      if (len < 0.5) continue;
+      // Wielokąt CCW w planie: normalna zewnętrzna (dy, -dx);
+      // w modelu plan y idzie w -z, więc normalna to (nx, 0, -ny).
+      const normal = [dy / len, 0, dx / len];
+      const [, , nz] = rotate(normal[0], normal[1], normal[2]);
+      if (nz <= 0.01) continue;
+      addFace([[x1, y1, s.z0], [x2, y2, s.z0], [x2, y2, s.z1], [x1, y1, s.z1]],
+        shade(s.base, normal));
+    }
+  }
+  faces.sort((a, b) => a.depth - b.depth);
+  for (const face of faces) {
+    ctx.beginPath();
+    face.pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = face.fill;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(80,56,28,.4)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+}
+function openArcProfile3d(g, name) {
+  state.relief3d = {
+    kind: "arcprofile", arc: g, name: name || "", draw: drawArcProfile3d,
+    view: { yaw: -28, tilt: 42, zoom: 1 },
+    defaultView: { yaw: -28, tilt: 42, zoom: 1 },
+  };
+  renderModal();
+}
+function openArcProfile3dFromProject(p) {
+  const params = p && p.kind === "arcprofile"
+    ? parseArcProfileParams(p.paramsJson) : null;
+  if (!params) return;
+  const g = generateArcProfile(params);
+  if ("error" in g) {
+    state.actionError = translateMessage(state.lang, g.error);
+    renderContent();
+    return;
+  }
+  openArcProfile3d(g, p.name);
+}
+
 // --- Formularz projektu (rodzaje projektów, dodatkowe opcje domyślnie wyłączone) ---
 function parseTraceForm(json) {
   const fallback = { settings: Object.assign({}, DEFAULT_TRACE_SETTINGS), targetW: "500", targetH: "", preserveAspect: false };
@@ -14187,6 +15100,9 @@ function openForm(editing) {
     shelfView: { yaw: -30, tilt: 24, zoom: 1 },
     groove: (editing && editing.kind === "groove" && parseGrooveParams(editing.paramsJson)) ||
       Object.assign({}, DEFAULT_GROOVE),
+    arcprofile: (editing && editing.kind === "arcprofile" && parseArcProfileParams(editing.paramsJson)) ||
+      Object.assign({}, DEFAULT_ARC_PROFILE),
+    arcHighlight: null,
     // Domyślne słowo Pisania idzie za językiem interfejsu:
     // PL „Napis", EN/MD „Text" (próbka fontu i podgląd też).
     text: (editing && editing.kind === "text" && parseTextParams(editing.paramsJson)) ||
@@ -14205,6 +15121,8 @@ function openForm(editing) {
   };
   if (!editing && f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
   if (!editing && f.kind === "groove" && !f.thickness.trim()) f.thickness = "44";
+  if (editing && editing.kind === "arcprofile" && !f.thickness.trim())
+    f.thickness = String(f.arcprofile.profileThickness);
   if (editing && editing.kind === "manual") {
     f.width = numStr(editing.widthMm); f.height = numStr(editing.heightMm);
   }
@@ -14368,6 +15286,19 @@ function formPreviewHtml(f) {
   }
   if (f.kind === "text") return textPreviewStickyHtml(f);
   if (f.kind === "shelf") return shelfPreviewHtml(f);
+  if (f.kind === "arcprofile") {
+    const g = generateArcProfile(f.arcprofile);
+    if ("error" in g) return '<p class="form-error" style="margin:0">' + esc(translateMessage(state.lang, g.error)) + "</p>";
+    const ap = f.arcprofile;
+    const cutterWarn = (ap.millGrooves && ap.cutterDiameter >
+        Math.min(ap.grooveWidthInner || Infinity, ap.grooveWidthOuter || Infinity)) ||
+      (ap.millTongueStep && ap.cutterDiameter > ap.tongueWidth);
+    return arcProfileDiagramHtml(g, f.arcHighlight) +
+      (cutterWarn
+        ? '<p class="form-warn" style="margin:.45rem 0 0">' +
+          esc(t("Frez jest szerszy od rowka albo języka — program .mpr się nie wygeneruje. Zmniejsz średnicę freza albo poszerz rowek/język.")) + "</p>"
+        : "");
+  }
   if (f.kind === "groove") {
     const g = generateGroove(f.groove);
     if ("error" in g) return '<p class="form-error" style="margin:0">' + esc(translateMessage(state.lang, g.error)) + "</p>";
@@ -14646,9 +15577,11 @@ function formBodyHtml(f) {
     const kinds = f.fromView === "other"
       ? [["text", t("Pisanie")], ["shelf", t("Półka falowa")]]
       : f.fromView === "projects"
-        ? [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")], ["arch", t("Tylko łuk")],
+        ? [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")],
+           ["arcprofile", t("Profil łukowy")], ["arch", t("Tylko łuk")],
            ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]]
-        : [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")], ["arch", t("Tylko łuk")],
+        : [["generator", t("Generator skrzydła")], ["groove", t("Groove designer")],
+           ["arcprofile", t("Profil łukowy")], ["arch", t("Tylko łuk")],
            ["text", t("Pisanie")], ["shelf", t("Półka falowa")],
            ["upload", t("Wgraj plik DXF")], ["image", t("Wgraj obraz")], ["manual", t("Wpis ręczny")]];
     s += '<div class="kind-group" role="group" aria-label="' + esc(t("Rodzaj projektu")) + '">' +
@@ -14682,13 +15615,24 @@ function formBodyHtml(f) {
     // przy każdej zmianie suwaka, bez przewijania na dół.
     s += '<div class="text-preview-sticky groove-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div></div>";
   }
+  if (f.kind === "arcprofile") {
+    // Rysunek wymiarowy przyklejony u góry formularza — wymiar pola,
+    // które właśnie zmieniasz, podświetla się na nim na złoto.
+    s += '<div class="text-preview-sticky arc-preview-sticky"><div id="f-preview">' + formPreviewHtml(f) + "</div>" +
+      '<button type="button" class="btn btn-amber btn-3d" id="f-arcprofile-3d">' +
+      esc(t("Podgląd 3D — obracaj palcem")) +
+      '<span class="btn-3d-hint">' +
+      esc(t("Zobacz profil łukowy w 3D i obróć go palcem albo myszką")) +
+      "</span></button></div>";
+  }
   s += '<div class="form-grid">' +
     fieldHtml(t("Nazwa projektu"),
       '<input class="input" id="f-name" value="' + esc(f.name) + '" aria-label="' + esc(t("Nazwa projektu")) +
       '" placeholder="' + esc(f.kind === "arch" ? t("np. Sam łuk ramy 900 R450")
         : f.kind === "text" ? t("np. Napis na deskę")
         : f.kind === "shelf" ? t("np. Półka falowa do salonu")
-        : f.kind === "groove" ? t("np. Groove drzwi 813 — ukos w ramce") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
+        : f.kind === "groove" ? t("np. Groove drzwi 813 — ukos w ramce")
+        : f.kind === "arcprofile" ? t("np. Profil łukowy R1050") : t("np. Skrzydło drzwi łukowych — pierwsze")) + '">');
   if (f.kind === "generator") {
     s += '<div class="grid4">' +
       paramFieldHtml(f, t("Wysokość (mm)"), "height") +
@@ -15073,6 +16017,65 @@ function formBodyHtml(f) {
       esc(t("DXF zawiera obrys drzwi i linie groove. Program .mpr frezuje tylko linie groove{ramka} środkiem freza na ZA groove (groove=t-głębokość), a długie drzwi idą w DXF i .mpr w poziomie, góra po lewej.",
         { ramka: gp.mode.startsWith("framed-") ? t(" i ramkę") : "" })) + "</p></section>";
   }
+  if (f.kind === "arcprofile") {
+    const ap = f.arcprofile;
+    const arcField = (key, label, min, max, step, unit) =>
+      '<div class="shelf-param"><span><span>' + esc(t(label)) + '</span><output id="arcprofile-out-' +
+      key + '">' + esc(formatMm(ap[key]) + unit) + "</output></span>" +
+      '<input type="range" data-arcprofile="' + key + '" min="' + min + '" max="' + max +
+      '" step="' + step + '" value="' + ap[key] + '" aria-label="' + esc(t(label)) + '">' +
+      '<input class="input" data-arcprofile-num="' + key + '" inputmode="decimal" value="' +
+      esc(String(ap[key])) + '" aria-label="' + esc(t(label)) + '"></div>';
+    const arcGroup = (title, inner) =>
+      '<h3 style="margin:.9rem 0 .5rem;font-size:.95rem">' + esc(t(title)) + "</h3>" +
+      '<div class="grid2">' + inner + "</div>";
+    s += '<section class="sub-box" aria-label="' + esc(t("Profil łukowy")) + '">' +
+      '<p class="small dim" style="margin:0">' +
+      esc(t("Profil jak z rysunku: łuk z rowkami po bokach i prostymi językami na końcach. Każda wartość ma swoje pole — kliknij pole, a jego wymiar podświetli się na złoto na rysunku u góry (plan i przekrój).")) + "</p>" +
+      '<div class="kind-group" role="group" aria-label="' + esc(t("Wariant z rysunku")) + '" style="margin:.75rem 0 0">' +
+      '<button type="button" data-arc-preset="1050" aria-pressed="' + (ap.centerRadius === 1050) +
+      '" class="' + (ap.centerRadius === 1050 ? "btn-primary" : "btn-ghost") + '">' +
+      esc(t("Rysunek R1050 — 4 szt")) + "</button>" +
+      '<button type="button" data-arc-preset="850" aria-pressed="' + (ap.centerRadius === 850) +
+      '" class="' + (ap.centerRadius === 850 ? "btn-primary" : "btn-ghost") + '">' +
+      esc(t("Rysunek R850 — 2 szt")) + "</button></div>" +
+      '<label class="check" style="margin-top:.75rem"><input type="checkbox" id="f-arc-grooves" ' +
+      (ap.millGrooves ? "checked " : "") + 'aria-label="' +
+      esc(t("Frezuj rowki po bokach profilu")) + '">' +
+      esc(t("Frezuj rowki po bokach profilu")) + "</label>" +
+      '<label class="check"><input type="checkbox" id="f-arc-step" ' +
+      (ap.millTongueStep ? "checked " : "") + 'aria-label="' +
+      esc(t("Frezuj stopień języków (język cieńszy od profilu)")) + '">' +
+      esc(t("Frezuj stopień języków (język cieńszy od profilu)")) + "</label>" +
+      '<label class="check"><input type="checkbox" id="f-arc-mirror" ' +
+      (ap.mirrored ? "checked " : "") + 'aria-label="' +
+      esc(t("Lustro — druga ręka elementu")) + '">' +
+      esc(t("Lustro — druga ręka elementu")) + "</label>" +
+      arcGroup("Łuk",
+        arcField("centerRadius", "Promień środkowy R (mm)", 300, 2000, 5, " mm") +
+        arcField("profileWidth", "Szerokość profilu (mm)", 30, 200, 1, " mm") +
+        arcField("sweepAngle", "Kąt łuku (°)", 10, 180, 1, "°") +
+        arcField("quantity", "Ilość (szt)", 1, 50, 1, "")) +
+      arcGroup("Rowki i grubość",
+        arcField("grooveWidthInner", "Rowek wewnętrzny — szerokość (mm)", 0, 60, 0.5, " mm") +
+        arcField("grooveWidthOuter", "Rowek zewnętrzny — szerokość (mm)", 0, 60, 0.5, " mm") +
+        arcField("flangeThickness", "Podstawa pod rowkiem (mm)", 1, 30, 0.5, " mm") +
+        arcField("profileThickness", "Grubość profilu (mm)", 5, 60, 0.5, " mm")) +
+      arcGroup("Języki",
+        arcField("tongueLengthStart", "Język na początku łuku — długość (mm)", 0, 400, 5, " mm") +
+        arcField("tongueLengthEnd", "Język na końcu łuku — długość (mm)", 0, 400, 5, " mm") +
+        arcField("tongueWidth", "Język — szerokość (mm)", 5, 80, 0.5, " mm") +
+        arcField("tongueOffset", "Język — odległość od wewnętrznej krawędzi (mm)", 0, 80, 0.5, " mm") +
+        arcField("tongueThickness", "Język — grubość (mm)", 1, 50, 0.5, " mm")) +
+      arcGroup("Frezowanie",
+        arcField("cutterDiameter", "Frez — średnica Ø (mm)", 3, 25, 0.5, " mm") +
+        arcField("stepover", "Krok kieszeniowania (mm)", 1, 20, 0.5, " mm") +
+        arcField("groovePasses", "Przejścia rowków (liczba)", 1, 6, 1, "")) +
+      '<p class="tiny dim" style="margin:.6rem 0 0">' +
+      esc(t("Na rysunku przy języku jest też wymiar 32,5 mm. Domyślnie język stoi na środku profilu (33,5 mm od obu krawędzi, jak w przekroju) — jeśli ma być 32,5 mm od wewnętrznej krawędzi, wpisz 32,5 w polu odległości języka.")) + "</p>" +
+      '<p class="tiny dim" style="margin:.35rem 0 0">' +
+      esc(t("W .mpr rowki i stopnie języków frezują się przed wycięciem obrysu, więc element trzyma się płyty do końca. Średnica freza w projekcie musi zgadzać się z narzędziem TNO przy pobieraniu .mpr; rogi kieszeni wyjdą zaokrąglone promieniem freza. Ilość jest tylko informacją — program robi jeden element.")) + "</p></section>";
+  }
   if (f.kind === "manual") {
     s += '<div class="grid3">' +
       fieldHtml(t("Szerokość (mm)"), numInput("f-width", f.width, t("Szerokość w milimetrach"))) +
@@ -15084,7 +16087,9 @@ function formBodyHtml(f) {
   }
   s += fieldHtml(t("Grubość materiału t (mm)"),
       numInput("f-thickness", f.thickness, t("Grubość materiału t w milimetrach"), t("np. 44")),
-      f.kind === "groove"
+      f.kind === "arcprofile"
+        ? t("Grubość profilu t — ta sama co pole grubości profilu powyżej. Rowki frezują się do grubości podstawy, a języki do grubości języka.")
+        : f.kind === "groove"
         ? t("Grubość drzwi t. Linie groove frezują się na ZA groove (groove=t-głębokość), więc t musi być większe od głębokości groove.")
         : f.kind === "shelf"
         ? t("Grubość płyty do wycięcia warstw i podstawy — ta sama co suwak grubości płyty powyżej. Trafia do programów .mpr każdej deski.")
@@ -15199,6 +16204,7 @@ function bindForm(f) {
       if (f.kind === "text" && !f.thickness.trim()) f.thickness = "18";
       if (f.kind === "shelf") f.thickness = String(f.shelf.plateThickness);
       if (f.kind === "groove" && !f.thickness.trim()) f.thickness = "44";
+      if (f.kind === "arcprofile") f.thickness = String(f.arcprofile.profileThickness);
       if (f.kind === "text" && !f.textTouched &&
           ["Napis", "Text"].includes(f.text.text.trim()))
         f.text.text = t("Napis");
@@ -15214,6 +16220,20 @@ function bindForm(f) {
   if (thickness) thickness.oninput = () => {
     f.thickness = thickness.value;
     if (f.kind === "groove") updateFormPreview();
+    if (f.kind === "arcprofile") {
+      const n = parseNum(thickness.value);
+      if (Number.isFinite(n) && n > 0) {
+        f.arcprofile.profileThickness = n;
+        f.arcHighlight = "profileThickness";
+        const range = document.querySelector('[data-arcprofile="profileThickness"]');
+        const num = document.querySelector('[data-arcprofile-num="profileThickness"]');
+        const out = $("#arcprofile-out-profileThickness");
+        if (range) range.value = String(n);
+        if (num) num.value = String(n);
+        if (out) out.textContent = formatMm(n) + " mm";
+        updateFormPreview();
+      }
+    }
     if (f.kind === "shelf") {
       const n = parseNum(thickness.value);
       if (Number.isFinite(n) && n > 0) {
@@ -15317,6 +16337,63 @@ function bindForm(f) {
       updateFormPreview();
     };
   });
+  document.querySelectorAll("[data-arcprofile], [data-arcprofile-num]").forEach((input) => {
+    const key = input.dataset.arcprofile || input.dataset.arcprofileNum;
+    input.onfocus = () => { f.arcHighlight = key; updateFormPreview(); };
+    input.oninput = () => {
+      const n = parseNum(input.value);
+      if (!Number.isFinite(n)) return;
+      f.arcprofile[key] = (key === "quantity" || key === "groovePasses")
+        ? Math.round(n) : n;
+      f.arcHighlight = key;
+      const unit = key === "sweepAngle" ? "°"
+        : (key === "quantity" || key === "groovePasses") ? "" : " mm";
+      const range = document.querySelector('[data-arcprofile="' + key + '"]');
+      const num = document.querySelector('[data-arcprofile-num="' + key + '"]');
+      const out = $("#arcprofile-out-" + key);
+      if (range && range !== input) range.value = String(f.arcprofile[key]);
+      if (num && num !== input) num.value = String(f.arcprofile[key]);
+      if (out) out.textContent = formatMm(f.arcprofile[key]) + unit;
+      if (key === "profileThickness") {
+        f.thickness = String(f.arcprofile[key]);
+        const th = $("#f-thickness");
+        if (th) th.value = String(f.arcprofile[key]);
+      }
+      updateFormPreview();
+    };
+  });
+  document.querySelectorAll("[data-arc-preset]").forEach((btn) => {
+    btn.onclick = () => {
+      const r = Number(btn.dataset.arcPreset);
+      f.arcprofile.centerRadius = r;
+      f.arcprofile.quantity = r === 850 ? 2 : 4;
+      f.arcHighlight = "centerRadius";
+      if (!f.name.trim())
+        f.name = t("Profil łukowy R{r}", { r: formatMm(r) });
+      f.error = null;
+      renderFormBody();
+    };
+  });
+  const arcGrooves = $("#f-arc-grooves"), arcStep = $("#f-arc-step"),
+    arcMirror = $("#f-arc-mirror");
+  if (arcGrooves) arcGrooves.onchange = () => {
+    f.arcprofile.millGrooves = arcGrooves.checked;
+    f.arcHighlight = "millGrooves"; updateFormPreview();
+  };
+  if (arcStep) arcStep.onchange = () => {
+    f.arcprofile.millTongueStep = arcStep.checked;
+    f.arcHighlight = "millTongueStep"; updateFormPreview();
+  };
+  if (arcMirror) arcMirror.onchange = () => {
+    f.arcprofile.mirrored = arcMirror.checked;
+    f.arcHighlight = "mirrored"; updateFormPreview();
+  };
+  const arc3dBtn = $("#f-arcprofile-3d");
+  if (arc3dBtn) arc3dBtn.onclick = () => {
+    const g = generateArcProfile(f.arcprofile);
+    if ("error" in g) { f.error = translateMessage(state.lang, g.error); renderFormBody(); return; }
+    openArcProfile3d(g, f.name);
+  };
   const shelfBack = $("#f-shelf-back"), shelfNumbering = $("#f-shelf-numbering");
   if (shelfBack) shelfBack.onchange = () => { f.shelf.backPlate = shelfBack.checked; updateFormPreview(); };
   if (shelfNumbering) shelfNumbering.onchange = () => { f.shelf.numbering = shelfNumbering.checked; updateFormPreview(); };
@@ -15918,6 +16995,20 @@ async function saveForm() {
         (g.orientation === "normalna" ? "normalnie" : "poziom") + ".dxf",
       dxfContent: g.dxf, paramsJson: JSON.stringify(gp),
       imageName: null, imageDataUrl: null };
+  } else if (f.kind === "arcprofile") {
+    const g = generateArcProfile(f.arcprofile);
+    if ("error" in g) return fail(translateMessage(state.lang, g.error));
+    const ap = Object.assign({}, f.arcprofile);
+    payload = { name, kind: "arcprofile",
+      widthMm: Math.round(g.sizeX * 10) / 10,
+      heightMm: Math.round(g.sizeY * 10) / 10,
+      radiusMm: ap.centerRadius, notes: f.notes,
+      thicknessMm: ap.profileThickness,
+      dxfName: slugifyFileName(name) + "-R" + formatMm(ap.centerRadius) +
+        "-arcprofile-" + ap.quantity + "pcs" +
+        (ap.mirrored ? "-mirror" : "") + ".dxf",
+      dxfContent: g.dxf, paramsJson: JSON.stringify(ap),
+      imageName: null, imageDataUrl: null };
   } else if (f.kind === "shelf") {
     const g = generateShelf(f.shelf);
     if ("error" in g) return fail(translateMessage(state.lang, g.error));
@@ -16042,6 +17133,46 @@ function renderModal() {
       downloadBlob(pending.blob, cleaned + extension);
       state.pendingDownload = null;
       renderModal();
+    };
+    return;
+  }
+  if (state.relief3d && state.relief3d.kind === "arcprofile") {
+    const model = state.relief3d;
+    const g = model.arc, ap = g.params;
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true" aria-label="' +
+      esc(t("Podgląd 3D profilu łukowego")) + '" id="relief3d-back">' +
+      '<div class="modal"><div class="modal-head"><h2>' + esc(t("Podgląd 3D profilu łukowego")) +
+      (model.name ? ' <span class="dim" style="font-size:1rem">' + esc(model.name) + "</span>" : "") +
+      '</h2><button type="button" class="btn btn-ghost" id="relief3d-close" style="border-radius:999px">' +
+      esc(t("✕ Zamknij")) + "</button></div>" +
+      '<p class="small" style="margin:0 0 .6rem"><strong>' +
+      esc(t("Podgląd 3D — obracaj palcem")) + "</strong> " +
+      '<span class="dim">' + esc(t("Zobacz profil łukowy w 3D i obróć go palcem albo myszką")) + "</span></p>" +
+      '<canvas class="relief3d-canvas" id="relief3d-canvas" tabindex="0" role="img" aria-label="' +
+      esc(t("Trójwymiarowy podgląd profilu łukowego z rowkami i językami. Przeciągnij palcem albo myszką, żeby obrócić; strzałki na klawiaturze też obracają.")) +
+      '"></canvas>' +
+      '<div class="chips" style="margin-top:.75rem">' +
+      '<span class="chip chip-accent mono">' + esc(arcProfileSummaryText(g)) + "</span>" +
+      '<span class="chip mono">' + esc(t("grubość profilu t {t} mm", { t: formatMm(ap.profileThickness) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("rowek {d} mm głęboki", { d: formatMm(g.grooveDepth) })) + "</span>" +
+      '<span class="chip mono">' + esc(t("język {t} mm gruby", { t: formatMm(ap.tongueThickness) })) + "</span>" +
+      "</div>" +
+      '<p class="small dim" style="margin:.6rem 0 0">' +
+      esc(t("Przeciągnij palcem albo myszką, żeby obrócić profil. Szczypanie albo kółko myszki przybliża, podwójne kliknięcie wraca do widoku początkowego. Środkowe żebro jest na pełną grubość, rowki po bokach niżej, języki na końcach proste.")) + "</p>" +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+      '<button type="button" class="btn btn-ghost" id="relief3d-reset" style="flex:1">' +
+      esc(t("Widok początkowy")) + "</button>" +
+      '<button type="button" class="btn btn-primary" id="relief3d-ok" style="flex:1">' +
+      esc(t("Zamknij")) + "</button></div></div></div>";
+    const closeArc3d = () => { state.relief3d = null; renderModal(); };
+    $("#relief3d-close").onclick = closeArc3d;
+    $("#relief3d-ok").onclick = closeArc3d;
+    $("#relief3d-back").onclick = (e) => { if (e.target.id === "relief3d-back") closeArc3d(); };
+    const arcCanvas = $("#relief3d-canvas");
+    bindRelief3d(arcCanvas, model);
+    $("#relief3d-reset").onclick = () => {
+      model.view = Object.assign({}, model.defaultView);
+      drawArcProfile3d(arcCanvas, model);
     };
     return;
   }

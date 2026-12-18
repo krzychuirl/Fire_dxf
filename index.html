@@ -64,13 +64,25 @@
   .sub .pl{display:block;color:#9aa0ae;font-size:.88rem}
   form{margin-top:1.5rem;text-align:left}
   label.field{display:block;font-size:.85rem;font-weight:600;color:#c7cad4;margin-bottom:.4rem}
-  input[type="password"]{
+  .pw-wrap{position:relative}
+  .pw-wrap input{
     width:100%;min-height:3rem;
     border-radius:12px;border:1px solid rgba(255,255,255,.18);
     background:#101018;color:#f3f4f6;
-    padding:.7rem .9rem;font-size:1.05rem;letter-spacing:.06em;outline:none;
+    padding:.7rem 3.1rem .7rem .9rem;font-size:1.05rem;letter-spacing:.06em;outline:none;
   }
-  input[type="password"]:focus{border-color:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.35)}
+  .pw-wrap input:focus{border-color:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.35)}
+  .pw-toggle{
+    position:absolute;top:50%;right:.35rem;transform:translateY(-50%);
+    width:2.6rem;height:2.6rem;border:0;border-radius:10px;cursor:pointer;
+    background:transparent;color:#c7cad4;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pw-toggle:hover,.pw-toggle:focus-visible{background:rgba(255,255,255,.08);color:#fff}
+  .pw-toggle svg{width:1.45rem;height:1.45rem;flex:none}
+  .pw-toggle .eye-off{display:none}
+  .pw-toggle[aria-pressed="true"] .eye{display:none}
+  .pw-toggle[aria-pressed="true"] .eye-off{display:block}
   .remember{
     display:flex;align-items:center;gap:.55rem;
     margin-top:.9rem;font-size:.9rem;color:#c7cad4;cursor:pointer;
@@ -107,9 +119,17 @@
   <p class="status hidden" id="lock-status">Unlocking… / Odblokowuję…</p>
   <form id="lock-form" autocomplete="on">
     <label class="field" for="fire-dxf-password">Password / Hasło</label>
-    <input type="password" id="fire-dxf-password" name="fire-dxf-password"
-           autocomplete="current-password" autocapitalize="none"
-           autocorrect="off" spellcheck="false" required />
+    <div class="pw-wrap">
+      <input type="password" id="fire-dxf-password" name="fire-dxf-password"
+             autocomplete="current-password" autocapitalize="none"
+             autocorrect="off" spellcheck="false" required />
+      <button type="button" class="pw-toggle" id="fire-dxf-pw-toggle"
+              aria-pressed="false" aria-label="Show password / Pokaż hasło"
+              title="Show password / Pokaż hasło">
+        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+      </button>
+    </div>
     <label class="remember" for="fire-dxf-remember">
       <input type="checkbox" id="fire-dxf-remember" checked />
       <span>Remember this device / Zapamiętaj to urządzenie</span>
@@ -220,6 +240,16 @@ var errorEl = document.getElementById("lock-error");
 var submitBtn = document.getElementById("lock-submit");
 var passwordInput = document.getElementById("fire-dxf-password");
 var rememberInput = document.getElementById("fire-dxf-remember");
+var pwToggle = document.getElementById("fire-dxf-pw-toggle");
+pwToggle.addEventListener("click", function () {
+  var show = passwordInput.type === "password";
+  passwordInput.type = show ? "text" : "password";
+  pwToggle.setAttribute("aria-pressed", show ? "true" : "false");
+  var label = show ? "Hide password / Ukryj hasło" : "Show password / Pokaż hasło";
+  pwToggle.setAttribute("aria-label", label);
+  pwToggle.title = label;
+  passwordInput.focus();
+});
 
 async function unlockWithKey(key, remember) {
   var html = await decryptWithKey(key); /* rzuca przy złym haśle */

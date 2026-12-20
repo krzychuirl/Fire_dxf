@@ -108,6 +108,71 @@
     padding:.42rem .8rem;cursor:pointer;opacity:.55;
   }
   #fire-lock-btn:hover,#fire-lock-btn:focus{opacity:1}
+  /* Wysuwany opis profilu łukowego (formularz edycji, telefon):
+     stały przycisk + NIEMODALNY arkusz dolny z pełnym opisem. Arkusz
+     zajmuje tylko dolne ~58% ekranu i przechwytuje dotyk wyłącznie na
+     sobie — formularz nad nim zostaje widoczny, klikalny i przewijalny,
+     a opis odświeża się na żywo podczas edycji pól. Style żyją w osłonie,
+     treść panelu jest klonem opisu z odszyfrowanej aplikacji. */
+  #fire-desc-fab{
+    position:fixed;right:.85rem;z-index:10001;
+    bottom:calc(4.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border:1px solid rgba(255,255,255,.22);border-radius:999px;
+    background:linear-gradient(92deg,#f59e0b,#f97316 60%,#ea580c);
+    color:#fff;font:700 .95rem system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:.72rem 1.05rem;cursor:pointer;min-height:3rem;
+    box-shadow:0 10px 28px rgba(0,0,0,.5);
+    display:none;align-items:center;gap:.45rem;
+  }
+  #fire-desc-fab.show{display:flex}
+  #fire-desc-fab:active{transform:scale(.97)}
+  #fire-desc-fab:focus-visible{outline:3px solid rgba(249,115,22,.6);outline-offset:2px}
+  /* Kontener arkusza: tylko pasek przy dole ekranu, bez tła i bez
+     przechwytywania dotyku — dotyk łapie wyłącznie sam arkusz. */
+  #fire-desc-overlay{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:10002;
+    display:none;background:transparent;pointer-events:none;
+  }
+  #fire-desc-overlay.open{display:block}
+  #fire-desc-sheet{
+    pointer-events:auto;
+    box-sizing:border-box;
+    width:100%;max-width:46rem;margin:0 auto;max-height:58dvh;
+    display:flex;flex-direction:column;
+    background:#14151f;color:#f3f4f6;
+    border:1px solid rgba(255,255,255,.14);border-bottom:0;
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -18px 50px rgba(0,0,0,.6);
+    animation:fire-desc-up .26s ease-out;
+  }
+  @keyframes fire-desc-up{from{transform:translateY(48px);opacity:.4}to{transform:translateY(0);opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    #fire-desc-sheet{animation:none}
+    #fire-desc-fab:active{transform:none}
+  }
+  #fire-desc-head{
+    display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+    padding:.85rem 1rem .7rem;border-bottom:1px solid rgba(255,255,255,.1);flex:none;
+  }
+  #fire-desc-title{font-size:1.02rem;font-weight:800;margin:0}
+  #fire-desc-close{
+    flex:none;width:2.75rem;height:2.75rem;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;
+    font-size:1.25rem;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+  #fire-desc-close:focus-visible{outline:3px solid rgba(249,115,22,.6);outline-offset:2px}
+  #fire-desc-body{
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:1rem 1rem calc(1.1rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  #fire-desc-body svg{max-width:100%;height:auto}
+  #fire-desc-body img,#fire-desc-body canvas{max-width:100%}
+  /* Podświetlenie wartości właśnie edytowanej w formularzu. */
+  #fire-desc-body .fire-desc-hl{
+    background:#f97316;color:#fff;border-radius:.25em;
+    padding:0 .18em;font-weight:700;
+  }
+  #fire-desc-body text.fire-desc-hl-svg{fill:#fb923c;font-weight:800}
 </style>
 </head>
 <body>
@@ -207,6 +272,293 @@ function addLockButton() {
   });
   document.body.appendChild(btn);
 }
+/* Wysuwany opis profilu łukowego: w formularzu edycji pełny opis
+   (plan, przekrój i tekst) zajmuje cały ekran telefonu, więc osłona
+   dokłada stały przycisk „📐 Opis / rysunek" i NIEMODALNY arkusz dolny
+   (maks. ~58% wysokości ekranu) z klonem tego opisu. Arkusz nie blokuje
+   formularza: bez nakładki na cały ekran, bez zamrażania body i bez
+   przejmowania fokusu — użytkownik edytuje pola nad arkuszem, a klon
+   odświeża się na żywo z podświetleniem edytowanej wartości.
+   Geometria, DXF i .mpr bez zmian — panel tylko czyta DOM aplikacji. */
+var FIRE_DESC_I18N = {
+  pl: { label: "📐 Opis / rysunek", close: "Zamknij" },
+  en: { label: "📐 Description / drawing", close: "Close" },
+  md: { label: "📐 Descriere / desen", close: "Închide" }
+};
+var fireDescState = { root: null, open: false, raf: 0, sig: null, hl: "" };
+function fireDescLang() {
+  try {
+    var saved = window.localStorage.getItem("cnc-dxf-lang");
+    if (saved === "pl" || saved === "en" || saved === "md") return saved;
+  } catch (e) {}
+  var l = (document.documentElement.lang || "").toLowerCase();
+  if (l.indexOf("pl") === 0) return "pl";
+  if (l.indexOf("ro") === 0) return "md";
+  return "en";
+}
+function fireDescDict() {
+  return FIRE_DESC_I18N[fireDescLang()] || FIRE_DESC_I18N.en;
+}
+/* Blok opisu profilu łukowego: najmniejszy kontener z planem
+   i przekrojem (min. 2 rysunki SVG) oraz tekstem o płycie 1220 mm,
+   bez pól formularza w środku. Działa dla R1050, R850 i starych
+   zapisanych projektów, bo szuka po treści, nie po klasach. */
+function fireDescFindRoot() {
+  if (!document.body) return null;
+  var svgs = document.body.querySelectorAll("svg");
+  var best = null;
+  for (var i = 0; i < svgs.length; i++) {
+    var svg = svgs[i];
+    if (svg.closest && svg.closest("#fire-desc-overlay")) continue;
+    var el = svg, top = null, hops = 0;
+    while (el && el !== document.body && hops < 10) {
+      el = el.parentElement;
+      hops++;
+      if (!el || el === document.body) break;
+      if (el.id && el.id.indexOf("fire-desc") === 0) break;
+      var txt = el.textContent || "";
+      if (txt.length > 6000) break;
+      if (txt.indexOf("1220") === -1) continue;
+      if (el.querySelectorAll("svg").length < 2) continue;
+      if (el.querySelector("input, select, textarea")) break;
+      top = el;
+    }
+    if (top && (!best || (top.textContent || "").length < (best.textContent || "").length)) {
+      best = top;
+    }
+  }
+  if (!best) return null;
+  /* Przycisk tylko w formularzu edycji — w widoku szczegółów
+     opis zostaje inline, bez przycisku. */
+  var inForm = !!(best.closest && best.closest("form"));
+  if (!inForm) {
+    var p = best.parentElement, depth = 0;
+    while (p && depth < 4) {
+      if (p.querySelector && p.querySelector("input, select, textarea")) { inForm = true; break; }
+      p = p.parentElement;
+      depth++;
+    }
+  }
+  return inForm ? best : null;
+}
+/* Podświetlenie edytowanej wartości: wartość z pola formularza, na
+   którym stoi fokus / które właśnie zmieniono, jest zaznaczana w klonie
+   opisu — w tekście HTML jako pomarańczowe tło, w etykietach SVG jako
+   pogrubiona pomarańczowa czcionka. Dopasowanie tylko do całych
+   tokenów (bez cyfr, kropki i przecinka po bokach), żeby np. „16" nie
+   świeciło się w środku „160". */
+function fireDescHlVariants() {
+  var v = (fireDescState.hl || "").trim();
+  if (!v) return [];
+  var out = [v];
+  if (v.indexOf(".") !== -1) out.push(v.replace(".", ","));
+  if (v.indexOf(",") !== -1) out.push(v.replace(",", "."));
+  return out;
+}
+function fireDescTokenAt(text, idx, len) {
+  var before = idx > 0 ? text.charAt(idx - 1) : "";
+  var after = idx + len < text.length ? text.charAt(idx + len) : "";
+  return !/[0-9.,]/.test(before) && !/[0-9.,]/.test(after);
+}
+function fireDescWrapTextNode(node, variants) {
+  var text = node.nodeValue;
+  if (!text) return;
+  var hits = [];
+  for (var vi = 0; vi < variants.length; vi++) {
+    var val = variants[vi], start = 0;
+    while (start <= text.length - val.length) {
+      var i = text.indexOf(val, start);
+      if (i === -1) break;
+      if (fireDescTokenAt(text, i, val.length)) hits.push([i, val.length]);
+      start = i + val.length;
+    }
+  }
+  if (!hits.length) return;
+  hits.sort(function (a, b) { return a[0] - b[0]; });
+  var frag = document.createDocumentFragment();
+  var last = 0;
+  for (var h = 0; h < hits.length; h++) {
+    var at = hits[h][0], len = hits[h][1];
+    if (at < last) continue;
+    if (at > last) frag.appendChild(document.createTextNode(text.slice(last, at)));
+    var mark = document.createElement("span");
+    mark.className = "fire-desc-hl";
+    mark.textContent = text.slice(at, at + len);
+    frag.appendChild(mark);
+    last = at + len;
+  }
+  if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+  node.parentNode.replaceChild(frag, node);
+}
+function fireDescApplyHighlight(clone) {
+  var variants = fireDescHlVariants();
+  if (!variants.length) return;
+  var texts = clone.querySelectorAll("text");
+  for (var i = 0; i < texts.length; i++) {
+    var t = texts[i].textContent || "";
+    for (var vi = 0; vi < variants.length; vi++) {
+      var start = 0, found = false;
+      while (start <= t.length - variants[vi].length) {
+        var at = t.indexOf(variants[vi], start);
+        if (at === -1) break;
+        if (fireDescTokenAt(t, at, variants[vi].length)) { found = true; break; }
+        start = at + variants[vi].length;
+      }
+      if (found) { texts[i].classList.add("fire-desc-hl-svg"); break; }
+    }
+  }
+  if (!document.createTreeWalker) return;
+  var walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      var p = node.parentNode;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      var tag = (p.tagName || "").toLowerCase();
+      if (tag === "script" || tag === "style") return NodeFilter.FILTER_REJECT;
+      if (p.namespaceURI && p.namespaceURI.indexOf("svg") !== -1) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  var nodes = [], n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  for (var k = 0; k < nodes.length; k++) fireDescWrapTextNode(nodes[k], variants);
+}
+function fireDescRenderClone() {
+  var root = fireDescState.root;
+  var body = document.getElementById("fire-desc-body");
+  if (!root || !body) return;
+  var keepScroll = body.scrollTop;
+  var clone = root.cloneNode(true);
+  clone.removeAttribute("id");
+  var all = clone.querySelectorAll("*");
+  for (var i = 0; i < all.length; i++) all[i].removeAttribute("id");
+  /* Martwe przyciski w klonie tylko mylą — opis ma być do oglądania. */
+  var dead = clone.querySelectorAll("button, a, input, select, textarea");
+  for (var j = dead.length - 1; j >= 0; j--) dead[j].remove();
+  fireDescApplyHighlight(clone);
+  body.innerHTML = "";
+  body.appendChild(clone);
+  var srcC = root.querySelectorAll("canvas");
+  var dstC = clone.querySelectorAll("canvas");
+  for (var k = 0; k < srcC.length && k < dstC.length; k++) {
+    try {
+      dstC[k].width = srcC[k].width;
+      dstC[k].height = srcC[k].height;
+      dstC[k].getContext("2d").drawImage(srcC[k], 0, 0);
+    } catch (e) {}
+  }
+  body.scrollTop = keepScroll;
+}
+function fireDescRefresh() {
+  var root = fireDescFindRoot();
+  fireDescState.root = root;
+  var dict = fireDescDict();
+  var fab = document.getElementById("fire-desc-fab");
+  if (fab) {
+    if (fab.textContent !== dict.label) fab.textContent = dict.label;
+    if (root && !fireDescState.open) fab.classList.add("show");
+    else fab.classList.remove("show");
+  }
+  var title = document.getElementById("fire-desc-title");
+  if (title) {
+    var plain = dict.label.replace(/^\S+\s+/, "");
+    if (title.textContent !== plain) title.textContent = plain;
+  }
+  var closeBtn = document.getElementById("fire-desc-close");
+  if (closeBtn && closeBtn.getAttribute("aria-label") !== dict.close) {
+    closeBtn.setAttribute("aria-label", dict.close);
+    closeBtn.title = dict.close;
+  }
+  if (fireDescState.open) {
+    if (!root) { fireDescClose(); return; }
+    var sig = root.innerHTML + "\u0001" + fireDescState.hl;
+    if (sig !== fireDescState.sig) {
+      fireDescState.sig = sig;
+      fireDescRenderClone();
+    }
+  }
+}
+function fireDescSchedule() {
+  if (fireDescState.raf) return;
+  fireDescState.raf = requestAnimationFrame(function () {
+    fireDescState.raf = 0;
+    fireDescRefresh();
+  });
+}
+function fireDescOpen() {
+  var root = fireDescFindRoot();
+  if (!root) return;
+  fireDescState.root = root;
+  fireDescState.open = true;
+  /* Arkusz niemodalny: body bez zmian, scroll i fokus formularza
+     zostają dokładnie tam, gdzie były. */
+  var ov = document.getElementById("fire-desc-overlay");
+  ov.classList.add("open");
+  ov.setAttribute("aria-hidden", "false");
+  var fab = document.getElementById("fire-desc-fab");
+  if (fab) fab.classList.remove("show");
+  fireDescState.sig = root.innerHTML + "\u0001" + fireDescState.hl;
+  fireDescRenderClone();
+}
+function fireDescClose() {
+  if (!fireDescState.open) return;
+  fireDescState.open = false;
+  var ov = document.getElementById("fire-desc-overlay");
+  if (ov) {
+    ov.classList.remove("open");
+    ov.setAttribute("aria-hidden", "true");
+  }
+  /* Bez przywracania scrolla — formularz nigdy się nie ruszał. */
+  fireDescRefresh();
+}
+function setupFireDescSheet() {
+  if (document.getElementById("fire-desc-fab")) return;
+  var fab = document.createElement("button");
+  fab.id = "fire-desc-fab";
+  fab.type = "button";
+  fab.setAttribute("aria-haspopup", "dialog");
+  fab.addEventListener("click", fireDescOpen);
+  document.body.appendChild(fab);
+  var ov = document.createElement("div");
+  ov.id = "fire-desc-overlay";
+  ov.setAttribute("aria-hidden", "true");
+  ov.innerHTML =
+    '<div id="fire-desc-sheet" role="region" aria-labelledby="fire-desc-title">' +
+    '<div id="fire-desc-head"><h2 id="fire-desc-title"></h2>' +
+    '<button type="button" id="fire-desc-close" aria-label="Close">✕</button></div>' +
+    '<div id="fire-desc-body"></div></div>';
+  document.body.appendChild(ov);
+  /* Brak zamykania po kliknięciu poza arkuszem: kliknięcia nad arkuszem
+     należą do formularza i mają edytować pola, nie chować panel. */
+  document.getElementById("fire-desc-close").addEventListener("click", fireDescClose);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || e.key === "Esc") fireDescClose();
+  });
+  /* Śledzenie edytowanego pola: fokus i każda zmiana wartości ustawiają
+     podświetlaną wartość, a klon w arkuszu odświeża się na żywo. */
+  var trackField = function (e) {
+    var el = e.target;
+    if (!el || !el.tagName) return;
+    if (el.closest && el.closest("#fire-desc-overlay")) return;
+    var tag = el.tagName.toLowerCase();
+    if (tag !== "input" && tag !== "select" && tag !== "textarea") return;
+    if (el.type === "checkbox" || el.type === "radio" ||
+        el.type === "button" || el.type === "submit") return;
+    var v = (el.value == null ? "" : String(el.value)).trim();
+    if (v !== fireDescState.hl) {
+      fireDescState.hl = v;
+      if (fireDescState.open) fireDescSchedule();
+    }
+  };
+  document.addEventListener("focusin", trackField);
+  document.addEventListener("input", trackField, true);
+  document.addEventListener("change", trackField, true);
+  var obs = new MutationObserver(fireDescSchedule);
+  obs.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ["class", "style", "fill", "stroke", "opacity"]
+  });
+  fireDescRefresh();
+}
 async function inject(html) {
   var doc = new DOMParser().parseFromString(html, "text/html");
   if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
@@ -217,6 +569,7 @@ async function inject(html) {
   document.body.className = doc.body.className;
   document.body.innerHTML = doc.body.innerHTML;
   addLockButton();
+  setupFireDescSheet();
   for (var i = 0; i < scripts.length; i++) {
     var s = scripts[i];
     await new Promise(function (resolve) {

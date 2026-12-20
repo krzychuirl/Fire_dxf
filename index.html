@@ -108,12 +108,16 @@
     padding:.42rem .8rem;cursor:pointer;opacity:.55;
   }
   #fire-lock-btn:hover,#fire-lock-btn:focus{opacity:1}
-  /* Wysuwany opis profilu łukowego (formularz edycji, telefon):
-     stały przycisk + NIEMODALNY arkusz dolny z pełnym opisem. Arkusz
-     zajmuje tylko dolne ~58% ekranu i przechwytuje dotyk wyłącznie na
-     sobie — formularz nad nim zostaje widoczny, klikalny i przewijalny,
-     a opis odświeża się na żywo podczas edycji pól. Style żyją w osłonie,
-     treść panelu jest klonem opisu z odszyfrowanej aplikacji. */
+  /* Wysuwany opis profilu łukowego (telefon): TYLKO jeden akapit
+     tekstowy spod rysunków Plan / Profile section (ten o ustawieniu
+     łuku jak kopuły na płycie 1220 mm). Akapit jest ukryty w widoku
+     głównym, żeby nie zasłaniał formularza, i wraca przez stały
+     przycisk w NIEMODALNYM arkuszu dolnym — arkusz przechwytuje dotyk
+     wyłącznie na sobie, formularz nad nim zostaje widoczny, klikalny
+     i przewijalny, a treść akapitu odświeża się na żywo podczas edycji
+     pól. Rysunki Plan i Profile section zostają na miejscu. Style żyją
+     w osłonie, treść arkusza jest klonem akapitu z aplikacji. */
+  .fire-desc-src-hidden{display:none!important}
   #fire-desc-fab{
     position:fixed;right:.85rem;z-index:10001;
     bottom:calc(4.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -137,7 +141,7 @@
   #fire-desc-sheet{
     pointer-events:auto;
     box-sizing:border-box;
-    width:100%;max-width:46rem;margin:0 auto;max-height:58dvh;
+    width:100%;max-width:46rem;margin:0 auto;max-height:52dvh;
     display:flex;flex-direction:column;
     background:#14151f;color:#f3f4f6;
     border:1px solid rgba(255,255,255,.14);border-bottom:0;
@@ -165,14 +169,15 @@
     overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     padding:1rem 1rem calc(1.1rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
-  #fire-desc-body svg{max-width:100%;height:auto}
-  #fire-desc-body img,#fire-desc-body canvas{max-width:100%}
+  /* Sam akapit: większa, czytelna czcionka — tylko tekst, bez rysunków. */
+  #fire-desc-body .fire-desc-text{
+    margin:0;font-size:1.12rem;line-height:1.65;font-weight:600;color:#f3f4f6;
+  }
   /* Podświetlenie wartości właśnie edytowanej w formularzu. */
   #fire-desc-body .fire-desc-hl{
     background:#f97316;color:#fff;border-radius:.25em;
     padding:0 .18em;font-weight:700;
   }
-  #fire-desc-body text.fire-desc-hl-svg{fill:#fb923c;font-weight:800}
 </style>
 </head>
 <body>
@@ -272,18 +277,22 @@ function addLockButton() {
   });
   document.body.appendChild(btn);
 }
-/* Wysuwany opis profilu łukowego: w formularzu edycji pełny opis
-   (plan, przekrój i tekst) zajmuje cały ekran telefonu, więc osłona
-   dokłada stały przycisk „📐 Opis / rysunek" i NIEMODALNY arkusz dolny
-   (maks. ~58% wysokości ekranu) z klonem tego opisu. Arkusz nie blokuje
-   formularza: bez nakładki na cały ekran, bez zamrażania body i bez
-   przejmowania fokusu — użytkownik edytuje pola nad arkuszem, a klon
-   odświeża się na żywo z podświetleniem edytowanej wartości.
+/* Wysuwany opis profilu łukowego: poprzedni panel z całym blokiem
+   (plan, przekrój i tekst) wyglądał źle i zasłaniał telefon, więc
+   osłona chowa w widoku głównym TYLKO jeden akapit tekstowy spod
+   rysunków — ten o ustawieniu łuku jak kopuły, obu końcach na dole
+   i płycie 1220 mm — i pokazuje go przez stały przycisk „Opis"
+   w NIEMODALNYM arkuszu dolnym (maks. ~52% wysokości ekranu).
+   W arkuszu jest wyłącznie ten akapit, odświeżany na żywo
+   z podświetleniem edytowanej wartości. Rysunki Plan i Profile
+   section oraz reszta formularza zostają na miejscu. Arkusz nie
+   blokuje formularza: bez nakładki na cały ekran, bez zamrażania
+   body i bez przejmowania fokusu.
    Geometria, DXF i .mpr bez zmian — panel tylko czyta DOM aplikacji. */
 var FIRE_DESC_I18N = {
-  pl: { label: "📐 Opis / rysunek", close: "Zamknij" },
-  en: { label: "📐 Description / drawing", close: "Close" },
-  md: { label: "📐 Descriere / desen", close: "Închide" }
+  pl: { label: "Opis", close: "Zamknij" },
+  en: { label: "Description", close: "Close" },
+  md: { label: "Descriere", close: "Închide" }
 };
 var fireDescState = { root: null, open: false, raf: 0, sig: null, hl: "" };
 function fireDescLang() {
@@ -299,47 +308,30 @@ function fireDescLang() {
 function fireDescDict() {
   return FIRE_DESC_I18N[fireDescLang()] || FIRE_DESC_I18N.en;
 }
-/* Blok opisu profilu łukowego: najmniejszy kontener z planem
-   i przekrojem (min. 2 rysunki SVG) oraz tekstem o płycie 1220 mm,
-   bez pól formularza w środku. Działa dla R1050, R850 i starych
-   zapisanych projektów, bo szuka po treści, nie po klasach. */
+/* Akapit opisu profilu łukowego: najmniejszy czysto tekstowy element
+   (bez rysunków, pól i przycisków) z tekstem o płycie 1220 mm oraz
+   DXF i .mpr — czyli dokładnie akapit „Every arc is set the same way,
+   like a dome…” spod rysunków Plan / Profile section (odpowiednik
+   PL/MD ma te same znaczniki 1220 / DXF / .mpr). Działa dla R1050,
+   R850 i starych zapisanych projektów, bo szuka po treści,
+   nie po klasach. */
 function fireDescFindRoot() {
   if (!document.body) return null;
-  var svgs = document.body.querySelectorAll("svg");
-  var best = null;
-  for (var i = 0; i < svgs.length; i++) {
-    var svg = svgs[i];
-    if (svg.closest && svg.closest("#fire-desc-overlay")) continue;
-    var el = svg, top = null, hops = 0;
-    while (el && el !== document.body && hops < 10) {
-      el = el.parentElement;
-      hops++;
-      if (!el || el === document.body) break;
-      if (el.id && el.id.indexOf("fire-desc") === 0) break;
-      var txt = el.textContent || "";
-      if (txt.length > 6000) break;
-      if (txt.indexOf("1220") === -1) continue;
-      if (el.querySelectorAll("svg").length < 2) continue;
-      if (el.querySelector("input, select, textarea")) break;
-      top = el;
-    }
-    if (top && (!best || (top.textContent || "").length < (best.textContent || "").length)) {
-      best = top;
-    }
+  var all = document.body.querySelectorAll("p, div, li, section, article");
+  var best = null, bestLen = Infinity;
+  for (var i = 0; i < all.length; i++) {
+    var el = all[i];
+    if (el.closest && el.closest("#fire-desc-overlay")) continue;
+    if (el.querySelector &&
+        el.querySelector("svg, canvas, img, input, select, textarea, button, a, table")) continue;
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt.length < 60 || txt.length > 1000) continue;
+    if (txt.indexOf("1220") === -1) continue;
+    if (txt.indexOf("DXF") === -1) continue;
+    if (txt.indexOf(".mpr") === -1) continue;
+    if (txt.length <= bestLen) { best = el; bestLen = txt.length; }
   }
-  if (!best) return null;
-  /* Przycisk tylko w formularzu edycji — w widoku szczegółów
-     opis zostaje inline, bez przycisku. */
-  var inForm = !!(best.closest && best.closest("form"));
-  if (!inForm) {
-    var p = best.parentElement, depth = 0;
-    while (p && depth < 4) {
-      if (p.querySelector && p.querySelector("input, select, textarea")) { inForm = true; break; }
-      p = p.parentElement;
-      depth++;
-    }
-  }
-  return inForm ? best : null;
+  return best;
 }
 /* Podświetlenie edytowanej wartości: wartość z pola formularza, na
    którym stoi fokus / które właśnie zmieniono, jest zaznaczana w klonie
@@ -393,20 +385,6 @@ function fireDescWrapTextNode(node, variants) {
 function fireDescApplyHighlight(clone) {
   var variants = fireDescHlVariants();
   if (!variants.length) return;
-  var texts = clone.querySelectorAll("text");
-  for (var i = 0; i < texts.length; i++) {
-    var t = texts[i].textContent || "";
-    for (var vi = 0; vi < variants.length; vi++) {
-      var start = 0, found = false;
-      while (start <= t.length - variants[vi].length) {
-        var at = t.indexOf(variants[vi], start);
-        if (at === -1) break;
-        if (fireDescTokenAt(t, at, variants[vi].length)) { found = true; break; }
-        start = at + variants[vi].length;
-      }
-      if (found) { texts[i].classList.add("fire-desc-hl-svg"); break; }
-    }
-  }
   if (!document.createTreeWalker) return;
   var walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, {
     acceptNode: function (node) {
@@ -429,28 +407,26 @@ function fireDescRenderClone() {
   var keepScroll = body.scrollTop;
   var clone = root.cloneNode(true);
   clone.removeAttribute("id");
+  clone.removeAttribute("style");
+  clone.classList.remove("fire-desc-src-hidden");
+  clone.classList.add("fire-desc-text");
   var all = clone.querySelectorAll("*");
   for (var i = 0; i < all.length; i++) all[i].removeAttribute("id");
-  /* Martwe przyciski w klonie tylko mylą — opis ma być do oglądania. */
   var dead = clone.querySelectorAll("button, a, input, select, textarea");
   for (var j = dead.length - 1; j >= 0; j--) dead[j].remove();
   fireDescApplyHighlight(clone);
   body.innerHTML = "";
   body.appendChild(clone);
-  var srcC = root.querySelectorAll("canvas");
-  var dstC = clone.querySelectorAll("canvas");
-  for (var k = 0; k < srcC.length && k < dstC.length; k++) {
-    try {
-      dstC[k].width = srcC[k].width;
-      dstC[k].height = srcC[k].height;
-      dstC[k].getContext("2d").drawImage(srcC[k], 0, 0);
-    } catch (e) {}
-  }
   body.scrollTop = keepScroll;
 }
 function fireDescRefresh() {
   var root = fireDescFindRoot();
+  if (fireDescState.root && fireDescState.root !== root) {
+    fireDescState.root.classList.remove("fire-desc-src-hidden");
+  }
   fireDescState.root = root;
+  /* Akapit znika z widoku głównego — wraca tylko w arkuszu. */
+  if (root) root.classList.add("fire-desc-src-hidden");
   var dict = fireDescDict();
   var fab = document.getElementById("fire-desc-fab");
   if (fab) {
@@ -459,10 +435,7 @@ function fireDescRefresh() {
     else fab.classList.remove("show");
   }
   var title = document.getElementById("fire-desc-title");
-  if (title) {
-    var plain = dict.label.replace(/^\S+\s+/, "");
-    if (title.textContent !== plain) title.textContent = plain;
-  }
+  if (title && title.textContent !== dict.label) title.textContent = dict.label;
   var closeBtn = document.getElementById("fire-desc-close");
   if (closeBtn && closeBtn.getAttribute("aria-label") !== dict.close) {
     closeBtn.setAttribute("aria-label", dict.close);

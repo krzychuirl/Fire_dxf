@@ -57,7 +57,7 @@
   }
   h1{margin:0;font-size:2.4rem;font-weight:800;letter-spacing:-.02em;line-height:1.05}
   h1 .fire{
-    background:linear-gradient(92deg,#fbbf24,#f97316 55%,#ef4444);
+    background:linear-gradient(92deg,#8ce3ae,#2f9e5f 55%,#1e7a46);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
   .sub{margin:.7rem 0 0;color:#c7cad4;font-size:.95rem;line-height:1.5}
@@ -71,7 +71,7 @@
     background:#141416;color:#f3f4f6;
     padding:.7rem 3.1rem .7rem .9rem;font-size:1.05rem;letter-spacing:.06em;outline:none;
   }
-  .pw-wrap input:focus{border-color:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.35)}
+  .pw-wrap input:focus{border-color:#2f9e5f;box-shadow:0 0 0 3px rgba(47,158,95,.35)}
   .pw-toggle{
     position:absolute;top:50%;right:.35rem;transform:translateY(-50%);
     width:2.6rem;height:2.6rem;border:0;border-radius:10px;cursor:pointer;
@@ -88,11 +88,11 @@
     margin-top:.9rem;font-size:.9rem;color:#c7cad4;cursor:pointer;
     min-height:2.5rem;
   }
-  .remember input{width:1.15rem;height:1.15rem;accent-color:#f97316;flex:none}
+  .remember input{width:1.15rem;height:1.15rem;accent-color:#2f9e5f;flex:none}
   button.unlock{
     width:100%;min-height:3rem;margin-top:1rem;
     border:0;border-radius:12px;cursor:pointer;
-    background:linear-gradient(92deg,#f59e0b,#f97316 60%,#ea580c);
+    background:linear-gradient(92deg,#46b873,#2f9e5f 60%,#227a47);
     color:#fff;font-size:1.05rem;font-weight:700;
   }
   button.unlock:disabled{opacity:.55;cursor:wait}
@@ -122,7 +122,7 @@
     position:fixed;right:.85rem;z-index:10001;
     bottom:calc(4.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     border:1px solid rgba(255,255,255,.22);border-radius:999px;
-    background:linear-gradient(92deg,#f59e0b,#f97316 60%,#ea580c);
+    background:linear-gradient(92deg,#46b873,#2f9e5f 60%,#227a47);
     color:#fff;font:700 .95rem system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     padding:.72rem 1.05rem;cursor:pointer;min-height:3rem;
     box-shadow:0 10px 28px rgba(0,0,0,.5);
@@ -130,7 +130,7 @@
   }
   #fire-desc-fab.show{display:flex}
   #fire-desc-fab:active{transform:scale(.97)}
-  #fire-desc-fab:focus-visible{outline:3px solid rgba(249,115,22,.6);outline-offset:2px}
+  #fire-desc-fab:focus-visible{outline:3px solid rgba(47,158,95,.6);outline-offset:2px}
   /* Kontener arkusza: tylko pasek przy dole ekranu, bez tła i bez
      przechwytywania dotyku — dotyk łapie wyłącznie sam arkusz. */
   #fire-desc-overlay{
@@ -164,7 +164,7 @@
     border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;
     font-size:1.25rem;line-height:1;display:flex;align-items:center;justify-content:center;
   }
-  #fire-desc-close:focus-visible{outline:3px solid rgba(249,115,22,.6);outline-offset:2px}
+  #fire-desc-close:focus-visible{outline:3px solid rgba(47,158,95,.6);outline-offset:2px}
   #fire-desc-body{
     overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     padding:1rem 1rem calc(1.1rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -175,46 +175,95 @@
   }
   /* Podświetlenie wartości właśnie edytowanej w formularzu. */
   #fire-desc-body .fire-desc-hl{
-    background:#f97316;color:#fff;border-radius:.25em;
+    background:#2f9e5f;color:#fff;border-radius:.25em;
     padding:0 .18em;font-weight:700;
   }
 </style>
-<style id="fire-graphite-orange-theme">
-  /* Motyw „Grafit i pomarańcz" (propozycja nr 1, wybrana 2026-12-21):
-     ciemne grafitowe tło warsztatowe i mocny pomarańczowo-bursztynowy
-     akcent maszyn CNC dla przycisków, ikon, nagłówków i podświetleń.
+<style id="fire-graphite-green-theme">
+  /* Motyw „Grafit i zieleń" (na bazie propozycji nr 1, wybranej
+     2026-12-21; tego samego dnia Chris zamienił pomarańczowy akcent
+     na spokojny zielony, bo pomarańcz męczył mu oczy — grafitowe
+     tło zostaje): ciemne grafitowe tło warsztatowe i spokojny
+     zielony akcent dla przycisków, ikon, nagłówków i podświetleń.
      Aplikacja po odblokowaniu buduje cały interfejs na zmiennych CSS
      z :root, więc nadpisanie tych zmiennych z !important (style osłony
      zostają w dokumencie po wstrzyknięciu aplikacji, a jej własne
      deklaracje nie mają !important) zmienia kolory całej strony —
      bez ruszania zaszyfrowanego kodu, funkcji, projektów ani
-     generowania DXF/.mpr/STL. Cofnięcie motywu = usunięcie tego bloku
+     generowania DXF/.mpr/STL. Bursztyn (--amber) zostaje bez zmian:
+     to kolor ostrzeżenia (m.in. wskaźnik Online powyżej 3 osób),
+     a nie akcent. Cofnięcie motywu = usunięcie tego bloku
      i przywrócenie granatowych odcieni ekranu blokady powyżej. */
   :root{
     --bg:#19191c !important;
-    --bg-grid:rgba(255,138,42,.05) !important;
+    --bg-grid:rgba(83,192,127,.05) !important;
     --surface:#232327 !important;
     --surface2:#2d2d32 !important;
     --text:#f4f2ed !important;
     --dim:#a8a49b !important;
     --border:#3f3f45 !important;
-    --accent:#f97316 !important;
-    --accent-hi:#fb923c !important;
-    --accent-soft:#3a2312 !important;
-    --accent-shadow:rgba(249,115,22,.5) !important;
+    --accent:#2f9e5f !important;
+    --accent-hi:#46b873 !important;
+    --accent-soft:#152b1e !important;
+    --accent-shadow:rgba(47,158,95,.45) !important;
     --on-accent:#ffffff !important;
     --amber:#f59e0b !important;
     --amber-hi:#fbbf24 !important;
     --amber-bg:#f59e0b !important;
     --on-amber:#241300 !important;
     --canvas:#121214 !important;
-    --line:#ff8a3d !important;
+    --line:#53c07f !important;
     --grid:#2e2e33 !important;
     --header-bg:#131315 !important;
     --header-text:#f5f3ef !important;
     --header-dim:#a39d92 !important;
     --header-line:rgba(255,255,255,.12) !important;
     --page-photo-shade:linear-gradient(180deg,rgba(15,15,17,.78),rgba(15,15,17,.93)) !important;
+  }
+  /* Naprawa wskaźnika „Online: N" (Supabase Realtime Presence,
+     pasek synchronizacji pod nagłówkiem). Przyczyna zniknięcia:
+     jedyną zmianą wersji z motywem było nadpisanie zmiennych :root
+     powyżej — wskaźnik bierze kolory tekstu i tła z tych samych
+     zmiennych, więc po zmianie palety jego tekst zlał się
+     z grafitowym tłem paska i przestał być widoczny. Osłona wymusza
+     więc na wskaźniku własne, niezależne od zmiennych kolory
+     pigułki z !important: jasny tekst na ciemnozielonym tle
+     z zieloną ramką (klasa doklejana przez skrypt osłony, który
+     znajduje wskaźnik po klasie/id albo po tekście „Online:").
+     Stan ostrzeżenia powyżej 3 osób dalej działa: skrypt dokleja
+     wtedy klasę .fire-online-fix-many z bursztynowymi kolorami. */
+  [id*="online" i],[class*="online" i]{
+    visibility:visible !important;
+    opacity:1 !important;
+  }
+  .fire-online-fix{
+    display:inline-flex !important;
+    align-items:center;gap:.45rem;
+    visibility:visible !important;opacity:1 !important;
+    position:relative;z-index:50;
+    color:#eaf7ee !important;
+    background:#1c2b21 !important;
+    border:1px solid rgba(83,192,127,.55) !important;
+    border-radius:999px;
+    padding:.3rem .75rem;
+    font-weight:700;white-space:nowrap;
+  }
+  .fire-online-fix [class*="dot" i]{
+    background:#3ddc74 !important;
+    color:#3ddc74 !important;
+  }
+  .fire-online-fix-many{
+    color:#fff7e6 !important;
+    background:#2e2410 !important;
+    border-color:rgba(245,158,11,.65) !important;
+  }
+  .fire-online-fix-many [class*="dot" i]{
+    background:#f59e0b !important;
+    color:#f59e0b !important;
+  }
+  .fire-online-ancestor{
+    visibility:visible !important;
+    opacity:1 !important;
   }
 </style>
 </head>
@@ -571,6 +620,73 @@ function setupFireDescSheet() {
   });
   fireDescRefresh();
 }
+/* Wskaźnik „Online: N": po zmianie palety na grafit jego kolory ze
+   zmiennych :root zlały się z tłem paska synchronizacji (patrz blok
+   motywu w <head>). Skrypt osłony znajduje wskaźnik w DOM aplikacji
+   — najpierw po id/klasie ze słowem „online", a gdy to zawiedzie,
+   po najmniejszym elemencie z tekstem „Online: <liczba>" — i dokleja
+   mu klasę .fire-online-fix z własnymi kolorami pigułki. Liczba > 3
+   dokleja dodatkowo .fire-online-fix-many (bursztyn, jak dawniej).
+   Przodkowie dostają .fire-online-ancestor, żeby żaden kontener nie
+   trzymał wskaźnika na visibility:hidden / opacity:0. Presence,
+   liczenie osób i reszta aplikacji bez zmian — skrypt tylko dokleja
+   klasy i obserwuje DOM, tak jak panel opisu profilu łukowego. */
+var fireOnlineState = { raf: 0 };
+function fireOnlineFind() {
+  if (!document.body) return null;
+  var best = null, bestLen = Infinity, i, el, txt;
+  var bySel = document.body.querySelectorAll('[id*="online" i], [class*="online" i]');
+  for (i = 0; i < bySel.length; i++) {
+    el = bySel[i];
+    if (el.closest && el.closest("#fire-desc-overlay")) continue;
+    txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt.length > 60 || !/\d/.test(txt)) continue;
+    if (txt.length < bestLen) { best = el; bestLen = txt.length; }
+  }
+  if (best) return best;
+  var all = document.body.querySelectorAll("span, div, p, li, a, button");
+  for (i = 0; i < all.length; i++) {
+    el = all[i];
+    if (el.closest && el.closest("#fire-desc-overlay")) continue;
+    if (el.querySelector &&
+        el.querySelector("input, select, textarea, table, svg, canvas, img")) continue;
+    txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt.length < 7 || txt.length > 40) continue;
+    if (!/online\s*:\s*\d+/i.test(txt)) continue;
+    if (txt.length < bestLen) { best = el; bestLen = txt.length; }
+  }
+  return best;
+}
+function fireOnlineApply() {
+  var el = fireOnlineFind();
+  if (!el) return;
+  var m = (el.textContent || "").match(/:\s*(\d+)/);
+  var n = m ? parseInt(m[1], 10) : NaN;
+  el.classList.add("fire-online-fix");
+  el.classList.toggle("fire-online-fix-many", !isNaN(n) && n > 3);
+  var p = el.parentElement;
+  while (p && p !== document.body) {
+    p.classList.add("fire-online-ancestor");
+    p = p.parentElement;
+  }
+}
+function fireOnlineSchedule() {
+  if (fireOnlineState.raf) return;
+  fireOnlineState.raf = requestAnimationFrame(function () {
+    fireOnlineState.raf = 0;
+    fireOnlineApply();
+  });
+}
+function setupFireOnlineFix() {
+  if (window.__fireOnlineFix) return;
+  window.__fireOnlineFix = true;
+  var obs = new MutationObserver(fireOnlineSchedule);
+  obs.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ["class", "style"]
+  });
+  fireOnlineApply();
+}
 async function inject(html) {
   var doc = new DOMParser().parseFromString(html, "text/html");
   if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
@@ -582,6 +698,7 @@ async function inject(html) {
   document.body.innerHTML = doc.body.innerHTML;
   addLockButton();
   setupFireDescSheet();
+  setupFireOnlineFix();
   for (var i = 0; i < scripts.length; i++) {
     var s = scripts[i];
     await new Promise(function (resolve) {
